@@ -1,0 +1,10 @@
+{
+  "validUser": {
+    "mobile-number": "9616913923",
+    "otp": "2248"
+  },
+  "prodUser": {
+    "email":"cc-qa@customer-capital.com",
+    "password":"Customer@1234"
+  }
+}

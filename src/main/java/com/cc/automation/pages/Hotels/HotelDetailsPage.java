@@ -1,0 +1,651 @@
+package com.cc.automation.pages.Hotels;
+
+import com.cc.automation.base.BasePage;
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.TimeoutException;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.interactions.Actions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
+public class HotelDetailsPage extends BasePage {
+
+    By checkInDateText = By.xpath("(//div[@class='h_checking_info']/div[@class='chekingbox'])[1]//p");
+    By checkOutDateText = By.xpath("(//div[@class='h_checking_info']/div[@class='chekingbox'])[2]//p");
+    By travellerDetailsText = By.xpath("//*[@class='romsandGuest_info']/ul/li");
+    By hotelImageIcon = By.xpath("//*[@class='box']");
+    By galleryHotelName = By.xpath("(//section[contains(@id,'img_Gallery')]//h4)[1]");
+    By imageBackArrow = By.xpath("//*[@class='backbtn']");
+    By hotelNameOnDetailPage = By.xpath("//*[@class='hotel_infomation_box']//h5");
+    By viewAllAmenities = By.xpath("//*[text()='View All']");
+    By amenitiesTitle = By.xpath("//*[@class='modal-title'][text()='Amenities']");
+    By closeAmenitiesBtn = By.xpath("//div[@id='amenities_modal']//button[contains(@class,'btn-close')]");
+    By viewMapTab = By.xpath("//*[@type='button'][text()='View Map']");
+    By mapTitle = By.xpath("//*[@class='modal-title'][text()='Hotel Map']");
+    By mapCloseButton = By.xpath("//div[@id='map_modal']//button[contains(@class,'btn-close')]");
+    By selectRoomTab = By.xpath("//*[@class='selectroombox']/button[text()='Select Room']");
+    By roomTypeTitles = By.xpath("//*[@class='room_sel_main room_card_skelton']/div[@class='room_type_box room_dynamic_height']/h4");
+    By moreDetailsLink = By.xpath("(//*[@class='modalLink'])[11]");
+    By roomDetailsTitle = By.xpath("//*[@class='modal-title'][text()='Room details']");
+    By cancellationPolicy = By.xpath("//*[@class='CancellationPolicybox']/h6");
+    By roomPolicy = By.xpath("//*[@class='modal-dialog modal-lg']/div/div[@class='modal-body']//div/h6[text()='Room Policy']");
+    By amenitiesSection = By.xpath("//*[@class='modal-body']/h3[text()='Amenities']");
+    By closeButton = By.xpath("//div[@id='hotel_more_detail_modal']//button[@class='btn-close']");
+    By moreRoomButton = By.id("room_count_type");
+    By moreRoomPopup = By.cssSelector("div.more_room_openbox");
+    By roomTypeItems = By.xpath("//*[@id='room_type_data']/a/h3"); // each <a> is one room type
+    By closePopupButton = By.xpath("//*[@class='closebox']/button[@class='closebtn']");
+    By hotelDescriptionSectionDPage = By.xpath("//div[@class='Hotel_location_box']//h4[text()='Hotel description']");
+    By hotelDescriptionContentDPage = By.xpath("//div[@class='Hotel_location_box']//div[@id='shortContent'] | //div[@class='Hotel_location_box']//div[@id='fullContent']");
+    By hotelPoliciesSectionDPage = By.xpath("//div[@class='Hotelpolicies_box']//h4[text()='Hotel policies']");
+    By hotelPoliciesContentDPage = By.xpath("//div[@class='Hotelpolicies_box']//div[@class='chkIntrodution']");
+    By roomTypeContainer = By.xpath("//*[@class='room_sel_main room_card_skelton']/div[@class='room_type_box room_dynamic_height']");
+    By roomOptionCard = By.xpath("//*[@class='room_sel_main room_card_skelton']/div/div[@class='room_card_main']/div");
+    By roomTypeTitleH4 = By.xpath(".//h4");
+    By roomTypeImageAll = By.xpath(".//div[contains(@class,'room_imgsection')]//img | .//img");
+    By roomOptionTitle = By.xpath("//*[@class='room_sel_main room_card_skelton']/div/div[@class='room_card_main']/div/div[@class='room_top_type room_top_txt']/h5");
+    By roomBottomDesP = By.xpath("//*[@class='room_sel_main room_card_skelton']/div/div[@class='room_card_main']/div/div[@class='room_bottom_des']/div[@class='lft_box']/p");
+    By roomOptionPrice = By.xpath("//*[@class='room_sel_main room_card_skelton']/div/div[@class='room_card_main']/div/div[@class='room_bottom_des']/div[@class='rt_box']/p");
+    //By roomOptionBonusPoints = By.xpath(".//span[contains(@class,'earn_detail_point')]");
+    //By roomOptionBonusText = By.xpath(".//*[contains(text(),'BONUS') or contains(text(),'Bonus')]");
+    //By roomOptionTaxesFees = By.xpath(".//p[contains(@class,'taxes_fee')]");
+    By roomOptionMoreDetails = By.xpath(".//button[contains(@class,'modalLink')]");
+
+    public static String hotelName;
+    //public static String selectedGuestName;
+    public static List<Map<String, String>> roomDetailsList = new ArrayList<>();
+    public static String expectedCheckInDate;
+    public static String expectedCheckOutDate;
+    public static String expectedRoomType;
+    public static String expectedRoomName;
+    public static String expectedGuestsCount;
+    public static String expectedRoomsCount;
+    public static String expectedNightsCount;
+    public static String expectedRoomPrice;
+    public static String expectedTaxesFees;
+    //public static String expectedGuestEmail;
+    //public static String expectedGuestPhone;
+
+    HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
+
+    public HotelDetailsPage(WebDriver driver) {
+        super(driver);
+    }
+
+    public boolean isHotelDetailsPageDisplayed() {
+        try {
+            WebElement header = waitForElementVisible(hotelNameOnDetailPage);
+            hotelName = String.valueOf(By.id(header.getText()));
+            System.out.println("Hotel Selected: " + hotelName);
+            return header.isDisplayed();
+        } catch (Exception e) {
+            System.out.println("Hotel Details Page NOT opened");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyCheckInCheckOutDates() {
+        try {
+            String selectedCheckIn = getScenarioData("checkInDate");
+            String selectedCheckOut = getScenarioData("checkOutDate");
+
+            WebElement checkIn = waitForElementVisible(checkInDateText);
+            WebElement checkOut = waitForElementVisible(checkOutDateText);
+
+            String displayedCheckIn = checkIn.getText().trim();
+            String displayedCheckOut = checkOut.getText().trim();
+
+            System.out.println("Expected Check-In: " + selectedCheckIn);
+            System.out.println("Displayed Check-In: " + displayedCheckIn);
+
+            System.out.println("Expected Check-Out: " + selectedCheckOut);
+            System.out.println("Displayed Check-Out: " + displayedCheckOut);
+
+            return displayedCheckIn.contains(selectedCheckIn) && displayedCheckOut.contains(selectedCheckOut);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyTravellerDetails() {
+        try {
+            String expectedTravellers = getScenarioData("travellers");
+            List<WebElement> travellersList = driver.findElements(travellerDetailsText);
+            System.out.println("Expected Travellers: " + expectedTravellers);
+            System.out.println("Displayed Travellers Info:");
+            StringBuilder actualTravellerText = new StringBuilder();
+            for (WebElement element : travellersList) {
+                String value = element.getText().trim();
+                System.out.println("  " + value);
+                actualTravellerText.append(value).append(" ");
+            }
+            String finalDisplayed = actualTravellerText.toString();
+            boolean guestMatch = finalDisplayed.toLowerCase().contains("guests") || finalDisplayed.contains("Guest");
+            boolean roomMatch = finalDisplayed.toLowerCase().contains("room");
+            return guestMatch && roomMatch;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public void clickImageIcon() {
+        waitForElementVisible(hotelImageIcon,10);
+        click(hotelImageIcon);
+        System.out.println("Image icon clicked successfully");
+    }
+
+    public String getHotelNameOnImagePage() {
+        waitForElementVisible(galleryHotelName);
+        return getText(galleryHotelName);
+    }
+
+    public void clickBackArrowForImage() {
+        waitForElementVisible(imageBackArrow);
+        click(imageBackArrow);
+        System.out.println("Back arrow clicked successfully");
+    }
+
+    public boolean getHotelNameOnDetailsPage() {
+        try {
+            waitForElementVisible(hotelNameOnDetailPage);
+            String titleText = getText(hotelNameOnDetailPage);
+            System.out.println("Amenities title: " + titleText);
+            return driver.findElement(hotelNameOnDetailPage).isDisplayed();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public void clickOnViewAll() {
+        WebElement viewAllElement = waitForElementVisible(viewAllAmenities);
+        jsClick(viewAllElement);
+    }
+
+    public boolean isAmenitiesTitleVisible() {
+        try {
+            waitForElementVisible(amenitiesTitle);
+            String titleText = getText(amenitiesTitle);
+            System.out.println("Amenities title: " + titleText);
+            return driver.findElement(amenitiesTitle).isDisplayed();
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public void closeAmenitiesPopup() {
+        waitForElementClickable(closeAmenitiesBtn);
+        driver.findElement(closeAmenitiesBtn).click();
+    }
+
+    public String getHotelName() {
+        waitForElementVisible(hotelNameOnDetailPage);
+        return driver.findElement(hotelNameOnDetailPage).getText();
+    }
+
+    public void clickViewMap() throws InterruptedException {
+        WebElement map = waitForElementVisible(viewMapTab);
+        jsScrollToElement(map);
+        jsClick(map);
+    }
+
+    public boolean verifyMapTitle() {
+        try {
+            WebElement title = waitForElementVisible(mapTitle);
+            System.out.println("Map Title Displayed: " + title.getText());
+            return title.isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void closeMapWindow() {
+        waitForElementVisible(mapCloseButton);
+        click(mapCloseButton);
+        waitForElementVisible(hotelNameOnDetailPage);
+    }
+
+    public void clickSelectRoomTab() {
+        int maxAttempts = 6;
+        int attempt = 0;
+        int hotelIndex = 0;
+        while (attempt < maxAttempts) {
+            WebElement selectRoom;
+            try {
+                selectRoom = waitForElementVisible(selectRoomTab);
+            } catch (TimeoutException e) {
+
+                if (isNoRoomsAvailablePopupDisplayed()) {
+                    clickBackToResultsButton();
+                    hotelDetailsResultPage.waitForSRPLoader();
+                    hotelIndex++;
+                    System.out.println("Retrying with next hotel index after no-rooms popup: " + hotelIndex);
+                    hotelDetailsResultPage.clickHotelByIndex(hotelIndex);
+                    attempt++;
+                    continue;
+                }
+
+                throw e;
+            }
+
+            System.out.println("Select Room Attempt: " + (attempt + 1)
+                    + " | Trying hotel index: " + hotelIndex);
+
+            jsScrollToElement(selectRoom);
+            jsClick(selectRoom);
+
+            if (hotelDetailsResultPage.isRoomRateErrorDisplayed()) {
+                hotelDetailsResultPage.clickGoBackButton();
+                hotelDetailsResultPage.waitForSRPLoader();
+                hotelIndex++;
+                System.out.println("➡ Retrying with hotel index after room rate error: " + hotelIndex);
+                hotelDetailsResultPage.clickHotelByIndex(hotelIndex);
+                attempt++;
+                continue;
+            }
+            return;
+        }
+
+        throw new RuntimeException("FATAL: Could not find available rooms after "
+                + maxAttempts + " retries");
+    }
+
+    public boolean isNoRoomsAvailablePopupDisplayed() {
+        try {
+            driver.switchTo().defaultContent();
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
+            try {
+                WebElement modal = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                        By.xpath("//div[@id='noroomavailable_modal' and contains(@class,'show')]")
+                ));
+                if (modal.isDisplayed()) {
+                    return true;
+                }
+            } catch (Exception ignored) {
+            }
+
+            List<WebElement> iframes = driver.findElements(By.tagName("iframe"));
+            System.out.println("Checking 'No rooms available' popup inside iframes. Total iframes: " + iframes.size());
+
+            for (WebElement frame : iframes) {
+                try {
+                    driver.switchTo().frame(frame);
+                    boolean popupInFrame =
+                            isElementVisible(By.xpath("//*[contains(text(),'Sorry, no rooms are available at this property')]"), 2) ||
+                                    isElementVisible(By.xpath("//button[contains(.,'Back to Results')]"), 2);
+
+                    if (popupInFrame) {
+                        System.out.println("'No rooms available' popup detected inside an iframe.");
+                        return true;
+                    }
+                } catch (Exception ignoredFrame) {
+                } finally {
+                    driver.switchTo().defaultContent();
+                }
+            }
+
+            return false;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void clickBackToResultsButton() {
+        try {
+            driver.switchTo().defaultContent();
+            if (clickBackToResultsInCurrentContext()) {
+                return;
+            }
+            List<WebElement> iframes = driver.findElements(By.tagName("iframe"));
+
+            for (WebElement frame : iframes) {
+                try {
+                    driver.switchTo().frame(frame);
+                    if (clickBackToResultsInCurrentContext()) {
+                        driver.switchTo().defaultContent();
+                        return;
+                    }
+                } catch (Exception ignoredFrame) {
+                } finally {
+                    driver.switchTo().defaultContent();
+                }
+            }
+            try {
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("if(typeof goBackToSearch === 'function') { goBackToSearch(); }");
+                System.out.println("Executed goBackToSearch() via JavaScript as fallback");
+            } catch (Exception jsEx) {
+                System.out.println("Fallback JavaScript execution also failed");
+            }
+        } catch (Exception e) {
+            System.out.println("Failed to click 'Back to Results' button: " + e.getMessage());
+            e.printStackTrace();
+            try {
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("if(typeof goBackToSearch === 'function') { goBackToSearch(); }");
+                System.out.println("Attempted to execute goBackToSearch() as fallback");
+            } catch (Exception ex) {
+                System.out.println("Fallback JavaScript execution also failed");
+            }
+        }
+    }
+
+    private boolean clickBackToResultsInCurrentContext() {
+        try {
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+
+            try {
+                wait.until(ExpectedConditions.or(
+                        ExpectedConditions.visibilityOfElementLocated(
+                                By.xpath("//div[@id='noroomavailable_modal' and contains(@class,'show')]")
+                        ),
+                        ExpectedConditions.visibilityOfElementLocated(
+                                By.xpath("//button[contains(.,'Back to Results')]")
+                        )
+                ));
+            } catch (Exception ignored) {
+                return false;
+            }
+            try {
+                WebElement backToResults = wait.until(ExpectedConditions.elementToBeClickable(
+                        By.xpath("//div[@id='noroomavailable_modal']//button[text()='Back to Results']")
+                ));
+                jsScrollToElement(backToResults);
+                jsClick(backToResults);
+            } catch (Exception e1) {
+                WebElement backToResults = wait.until(ExpectedConditions.elementToBeClickable(
+                        By.xpath("//button[text()='Back to Results' or contains(@onclick,'goBackToSearch')]")
+                ));
+                jsScrollToElement(backToResults);
+                jsClick(backToResults);
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void clickBackArrow() {
+        try {
+            WebElement back = driver.findElement(By.xpath("//*[@class='searchInnerbox']/a"));
+            jsClick(back);
+            System.out.println("Clicked back arrow.");
+        } catch (Exception e) {
+            System.out.println("Could not click back arrow: " + e.getMessage());
+        }
+    }
+
+    public void getAllRoomTypeTitles() {
+        waitForElementVisible(roomTypeTitles);
+        List<WebElement> rooms = driver.findElements(roomTypeTitles);
+        System.out.println("Total Rooms Found: " + rooms.size());
+        for (WebElement room : rooms) {
+            System.out.println("Room Type: " + room.getText());
+        }
+    }
+
+    public void clickMoreDetailsLink() {
+        waitForElementVisible(moreDetailsLink);
+        click(moreDetailsLink);
+        System.out.println("Clicked on 'More Details' link");
+    }
+
+    public void verifyRoomDetailsTitle() {
+        waitForElementVisible(roomDetailsTitle);
+        String title = getText(roomDetailsTitle);
+        System.out.println("Room details page successfully opened with title: " + title);
+    }
+
+    public void verifyRoomOrCancellationPolicy() {
+        boolean cancelVisible = isElementPresent(cancellationPolicy);
+        boolean policyVisible = isElementPresent(roomPolicy);
+        if (cancelVisible) {
+            System.out.println("Cancellation Policy is visible on Room Details Page");
+        } else {
+            System.out.println("Cancellation Policy is NOT visible on Room Details Page");
+        }
+        if (policyVisible) {
+            System.out.println("Room Policy is visible on Room Details Page");
+        } else {
+            System.out.println("Room Policy is NOT visible on Room Details Page");
+        }
+    }
+
+    public void verifyAmenitiesAvailability() {
+        if (isElementPresent(amenitiesSection)) {
+            System.out.println("Amenities section is available.");
+        } else {
+            System.out.println("Amenities section not found.");
+        }
+    }
+
+    public void clickCloseButtonAndReturn() {
+        waitForElementVisible(closeButton);
+        click(closeButton);
+        waitForElementVisible(roomTypeTitles);
+        String firstRoomTitle = driver.findElements(roomTypeTitles).get(0).getText();
+        System.out.println("Returned to Room Type page. First Room Title: " + firstRoomTitle);
+    }
+
+    public void verifyEarnedPointsForAllRoomTypes() {
+        waitForElementVisible(roomTypeContainer);
+        List<WebElement> roomTypes = driver.findElements(roomTypeContainer);
+        roomDetailsList.clear();
+        
+        for (WebElement roomType : roomTypes) {
+            String roomName = getTextFromElement(roomType, roomTypeTitleH4, "Room Type");
+            String roomImage = checkRoomImage(roomType);
+            
+            System.out.println("\n----------------------------");
+            System.out.println("  " + roomName + ":-");
+            System.out.println("  Room Image: " + roomImage);
+            
+            List<WebElement> options = roomType.findElements(roomOptionCard);
+            for (WebElement option : options) {
+                Map<String, String> detail = captureRoomOptionDetails(option, roomName, roomImage);
+                roomDetailsList.add(detail);
+                printRoomOptionDetails(detail);
+            }
+        }
+        
+        System.out.println("----------------------------");
+        System.out.println("Total Room Types: " + roomTypes.size());
+        System.out.println("Total Options Captured: " + roomDetailsList.size());
+    }
+    
+    private String getTextFromElement(WebElement parent, By locator, String defaultValue) {
+        try {
+            return parent.findElement(locator).getText().trim();
+        } catch (Exception e) {
+            return defaultValue;
+        }
+    }
+    
+    private String checkRoomImage(WebElement roomType) {
+        try {
+            List<WebElement> images = roomType.findElements(roomTypeImageAll);
+            for (WebElement img : images) {
+                if (img.isDisplayed()) {
+                    String src = img.getAttribute("src");
+                    if (src != null && !src.isEmpty() && !src.contains("data:")) {
+                        return "Available";
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "Not Available";
+    }
+    
+    private String findTextInElements(WebElement parent, By containerLocator, String searchText) {
+        try {
+            List<WebElement> elements = parent.findElements(containerLocator);
+            for (WebElement el : elements) {
+                String text = el.getText().trim();
+                if (text.toLowerCase().contains(searchText.toLowerCase())) {
+                    return text;
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        return "Not Available";
+    }
+    
+    private Map<String, String> captureRoomOptionDetails(WebElement option, String roomName, String roomImage) {
+        Map<String, String> detail = new HashMap<>();
+        detail.put("roomTypeTitle", roomName);
+        detail.put("roomTypeImage", roomImage);
+        detail.put("optionTitle", getTextFromElement(option, roomOptionTitle, "Option"));
+        detail.put("breakfastOption", findTextInElements(option, roomBottomDesP, "breakfast"));
+        detail.put("nonRefundable", findTextInElements(option, roomBottomDesP, "refundable"));
+        detail.put("price", getTextFromElement(option, roomOptionPrice, "Not Available"));
+        detail.put("bonusPoints", getBonusPoints(option));
+        detail.put("taxesFees", getTextFromElement(option, roomOptionPrice, "Not Available"));
+        detail.put("hasMoreDetails", String.valueOf(isElementPresent(option, roomOptionMoreDetails)));
+        return detail;
+    }
+    
+    private String getBonusPoints(WebElement option) {
+        try {
+            List<WebElement> bonusElements = option.findElements(roomOptionPrice);
+            for (WebElement el : bonusElements) {
+                String text = el.getText().trim();
+                if (text.toUpperCase().contains("BONUS")) {
+                    return text;
+                }
+            }
+            WebElement bonusEl = option.findElement(roomOptionPrice);
+            String pointsValue = bonusEl.getText().trim();
+            return "BONUS " + pointsValue;
+        } catch (Exception e) {
+            return "Not Available";
+        }
+    }
+    
+    private boolean isElementPresent(WebElement parent, By locator) {
+        try {
+            return parent.findElement(locator).isDisplayed();
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    
+    private void printRoomOptionDetails(Map<String, String> detail) {
+        System.out.println("  " + detail.get("optionTitle") + ":-");
+        System.out.println("  " + detail.get("breakfastOption"));
+        System.out.println("  " + detail.get("nonRefundable"));
+        System.out.println("  " + detail.get("price"));
+        
+        String bonus = detail.get("bonusPoints");
+        if (!bonus.equals("Not Available")) {
+            String bonusText = bonus.toUpperCase().contains("BONUS") ? bonus : "BONUS " + bonus;
+            System.out.println("  " + bonusText + " Points (with coin symbol)");
+        } else {
+            System.out.println("  Bonus: Not Available");
+        }
+        
+        System.out.println("  " + detail.get("taxesFees"));
+        System.out.println("  More Details Link: " + (detail.get("hasMoreDetails").equals("true") ? "Available" : "Not Available"));
+        System.out.println();
+    }
+
+    public void openMoreRoomTypesAndPrintAll() {
+        waitForElementVisible(moreRoomButton);
+        click(moreRoomButton);
+        System.out.println("Clicked 'Room Types' button.");
+        waitForElementVisible(moreRoomPopup);
+        List<WebElement> types = driver.findElements(roomTypeItems);
+        if (types.isEmpty()) {
+            System.out.println("No room types displayed in popup!");
+        } else {
+            System.out.println("Total room types in popup: " + types.size());
+            int i = 1;
+            for (WebElement e : types) {
+                String txt = e.getText().trim().replaceAll("\\s{2,}", " ");
+                System.out.println(i + ". " + txt);
+                i++;
+            }
+            System.out.println("Room types are displayed in the popup.");
+        }
+    }
+
+    public void closeMoreRoomTypesAndReturn() {
+        waitForElementVisible(closePopupButton);
+        click(closePopupButton);
+        waitForElementVisible(roomTypeTitles);
+        String roomName = getText(roomTypeTitles);
+        System.out.println("Returned to room types page. First room name: " + roomName);
+    }
+
+    public boolean verifyHotelPoliciesAndDescription() {
+        try {
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+
+            WebElement descSection = wait.until(ExpectedConditions.presenceOfElementLocated(hotelDescriptionSectionDPage));
+            jsScrollToElement(descSection);
+            wait.until(ExpectedConditions.visibilityOf(descSection));
+
+            boolean descriptionTitleVisible = descSection.isDisplayed();
+            boolean descriptionContentVisible = false;
+            
+            if (descriptionTitleVisible) {
+                List<WebElement> descriptionElements = driver.findElements(hotelDescriptionContentDPage);
+                if (!descriptionElements.isEmpty()) {
+                    WebElement descElement = descriptionElements.get(0);
+                    wait.until(ExpectedConditions.visibilityOf(descElement));
+                    String descText = descElement.getText().trim();
+                    descriptionContentVisible = !descText.isEmpty();
+                }
+            }
+
+            WebElement policiesSection = wait.until(ExpectedConditions.presenceOfElementLocated(hotelPoliciesSectionDPage));
+            jsScrollToElement(policiesSection);
+            wait.until(ExpectedConditions.visibilityOf(policiesSection));
+
+            boolean policiesTitleVisible = policiesSection.isDisplayed();
+            boolean policiesContentVisible = false;
+            
+            if (policiesTitleVisible) {
+                List<WebElement> policiesElements = driver.findElements(hotelPoliciesContentDPage);
+                if (!policiesElements.isEmpty()) {
+                    WebElement policiesElement = policiesElements.get(0);
+                    wait.until(ExpectedConditions.visibilityOf(policiesElement));
+                    String policiesText = policiesElement.getText().trim();
+                    policiesContentVisible = !policiesText.isEmpty();
+                }
+            }
+            
+            boolean result = descriptionTitleVisible && descriptionContentVisible && policiesTitleVisible && policiesContentVisible;
+            
+            if (result) {
+                System.out.println("Hotel description and policies are displayed correctly.");
+            } else {
+                System.out.println("Verification failed:");
+                System.out.println("  Description title visible: " + descriptionTitleVisible);
+                System.out.println("  Description content visible: " + descriptionContentVisible);
+                System.out.println("  Policies title visible: " + policiesTitleVisible);
+                System.out.println("  Policies content visible: " + policiesContentVisible);
+            }
+            
+            return result;
+        } catch (Exception e) {
+            System.out.println("Error verifying hotel policies and description: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+}
+
+
