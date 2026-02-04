@@ -1,0 +1,96 @@
+trigger: none   # Manual trigger only (like workflow_dispatch)
+
+pr: none
+
+parameters:
+  - name: executionEnvironment
+    displayName: Execution Environment
+    type: string
+    default: local
+    values:
+      - local
+      - lambdatest
+
+  - name: browserName
+    displayName: Browser Name
+    type: string
+    default: chrome
+    values:
+      - chrome
+      - firefox
+      - edge
+
+  - name: tags
+    displayName: Cucumber Tags
+    type: string
+    default: '@TC-7117'
+
+pool:
+  name: SS_WebServer_1   # Agent pool containing uat_server_1 & uat_server_2
+
+jobs:
+- job: Run_Cucumber_Tests
+  displayName: Run QA Automation Tests
+
+  steps:
+  - checkout: self
+    clean: true
+
+  - task: Cache@2
+    displayName: Cache Maven Dependencies
+    inputs:
+      key: 'maven | "$(Agent.OS)" | **/pom.xml'
+      restoreKeys: |
+        maven | "$(Agent.OS)"
+      path: ~/.m2
+
+  - task: PowerShell@2
+    displayName: Update config.properties
+    inputs:
+      targetType: inline
+      script: |
+        Write-Host "Updating config.properties..."
+
+        $configFile = "config\config.properties"
+
+        if (!(Test-Path $configFile)) {
+            Write-Host "config.properties not found. Creating new file."
+            New-Item -ItemType File -Path $configFile -Force
+        }
+
+        $content = Get-Content $configFile -ErrorAction SilentlyContinue
+
+        $executionEnv = "executionEnvironment=${{ parameters.executionEnvironment }}"
+        $browser = "browserName=${{ parameters.browserName }}"
+
+        if ($content -match "^executionEnvironment=") {
+            $content = $content -replace "^executionEnvironment=.*", $executionEnv
+        } else {
+            $content += $executionEnv
+        }
+
+        if ($content -match "^browserName=") {
+            $content = $content -replace "^browserName=.*", $browser
+        } else {
+            $content += $browser
+        }
+
+        $content | Set-Content $configFile
+
+        Write-Host "Final config.properties:"
+        Get-Content $configFile
+
+  - script: |
+      echo "Running Cucumber Tests with tags: ${{ parameters.tags }}"
+      mvn clean test -Dtest=runner.TestRunner -Dcucumber.filter.tags=${{ parameters.tags }}
+    displayName: Run Cucumber Tests
+    env:
+      LT_USERNAME: $(LT_USERNAME)
+      LT_ACCESS_KEY: $(LT_ACCESS_KEY)
+
+  - task: PublishPipelineArtifact@1
+    displayName: Publish Extent Report with Screenshots
+    condition: always()
+    inputs:
+      targetPath: reports
+      artifact: ExtentReport
