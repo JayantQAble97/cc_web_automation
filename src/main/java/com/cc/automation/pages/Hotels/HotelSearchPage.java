@@ -8,8 +8,11 @@ import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 
 
@@ -18,7 +21,7 @@ public class HotelSearchPage extends BasePage {
     By hotelsTab = By.xpath("//div[@id='search_area']//ul//li[contains(@class,'t-hotel')]");
     By calendarDoneButton = By.id("clendr-btn-hotel");
     By checkInDate = By.id("hotel_daterange");
-    By hotelCalendarContainer = By.id("calendar-content-hotel");
+    By hotelCalendarContainer = By.xpath("//*[@class='daterangepicker ltr auto-apply show-calendar opensright']");
     By destinationInput = By.id("location"); // trigger on page
     By destinationInputInModal = By.id("locationInputHotel");
     By possibleDestinationSuggestLists = By.xpath("//*[@id='hotel-autocomplete-results']/ul/li");
@@ -44,8 +47,9 @@ public class HotelSearchPage extends BasePage {
     By checkInDateHiddenInput = By.id("hotel_checkin");
     By checkOutDateHiddenInput = By.id("hotel_checkout");
     By roomAndGuestWindowOpen = By.id("room_and_guests");
-    //By adultIncrementEdit = By.xpath("//input[@type='button' and contains(@onclick,'adults_1') and contains(@onclick,'plus')]");
-    //By childernIncrementEdit = By.xpath("//input[@type='button' and contains(@onclick,'children_1') and contains(@onclick,'plus')]");
+    By monthLabel = By.xpath("//div[contains(@class,'daterangepicker')]//th[contains(@class,'month')]");
+    By nextButton = By.xpath("//div[contains(@class,'daterangepicker')]//th[contains(@class,'next') and contains(@class,'available')]");
+
 
     private static String selectedLocalityName;
     private static String selectedCategoryName;
@@ -61,12 +65,46 @@ public class HotelSearchPage extends BasePage {
     }
 
     private void selectHotelDateAfterNDays(int n) {
-        String targetDate = getDateAfterNDays(n, "yyyy-MM-dd");
-        By dateLocator = By.cssSelector("#calendar-content-hotel div.day-cell[data-date='" + targetDate + "']");
+        LocalDate targetDate = LocalDate.now().plusDays(n);
+        selectHotelDateByLocalDate(targetDate);
+    }
+    
+    private void selectHotelDateByLocalDate(LocalDate targetDate) {
+        int targetDay = targetDate.getDayOfMonth();
+        String targetMonth = targetDate.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        String targetYear = String.valueOf(targetDate.getYear());
         waitForElementVisible(hotelCalendarContainer);
+        navigateToMonth(targetMonth, targetYear);
+        By dateLocator = By.xpath("//div[contains(@class,'daterangepicker')]//td[contains(@class,'available') and not(contains(@class,'off')) and not(contains(@class,'disabled')) and normalize-space(text())='" + targetDay + "']");
+        
         waitForElementClickable(dateLocator);
         scrollToElement(dateLocator);
         click(dateLocator);
+    }
+    
+    private void navigateToMonth(String targetMonth, String targetYear) {
+        try {
+            int maxAttempts = 12;
+            int attempts = 0;
+            
+            while (attempts < maxAttempts) {
+                String displayedMonthYear = getElementText(monthLabel);
+                if (displayedMonthYear.contains(targetMonth) && displayedMonthYear.contains(targetYear)) {
+                    break;
+                }
+                try {
+                    waitForElementClickable(nextButton);
+                    click(nextButton);
+                } catch (Exception e) {
+                    System.out.println("Next button not clickable: " + e.getMessage());
+                    break;
+                }
+                
+                attempts++;
+            }
+        } catch (Exception e) {
+            System.out.println("Error navigating to month: " + e.getMessage());
+        }
     }
 
     public void openHotelsTab() {
@@ -79,50 +117,18 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void selectCheckInAndCheckOutDates(int checkInDays, int checkOutDays) throws InterruptedException {
-        boolean dateFieldFound = false;
-        int attempts = 0;
-        int maxAttempts = 3;
-        
-        while (!dateFieldFound && attempts < maxAttempts) {
-            attempts++;
-            List<WebElement> dateFields = driver.findElements(checkInDate);
-            
-            if (!dateFields.isEmpty()) {
-                try {
-                    WebElement dateField = waitForElementVisible(checkInDate);
-                    jsScrollToElement(dateField);
-                    jsClick(checkInDate);
-                    dateFieldFound = true;
-                } catch (Exception e) {
-                    System.out.println("Attempt " + attempts + ": Element found but not visible, trying direct JavaScript click");
-                    try {
-                        WebElement dateField = dateFields.get(0);
-                        jsScrollToElement(dateField);
-                        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", dateField);
-                        dateFieldFound = true;
-                    } catch (Exception e2) {
-                       System.out.println("Direct JavaScript click failed: " + e2.getMessage());
-                        if (attempts < maxAttempts) {
-                        }
-                    }
-                }
-            } else {
-                System.out.println("Attempt " + attempts + ": Date field not found, waiting for modal to load...");
-            }
-        }
-        
-        if (!dateFieldFound) {
-            throw new RuntimeException("Could not find or click date field after " + maxAttempts + " attempts");
-        }
-        
+        WebElement dateField = waitForElementVisible(checkInDate);
+        jsScrollToElement(dateField);
+        jsClick(checkInDate);
         waitForElementVisible(hotelCalendarContainer);
-        selectHotelDateAfterNDays(checkInDays);
-        System.out.println("Selected check-in: " + getDateAfterNDays(checkInDays, "yyyy-MM-dd"));
-        int totalDays = checkInDays + checkOutDays;
-        selectHotelDateAfterNDays(totalDays);
-        System.out.println("Selected check-out: " + getDateAfterNDays(totalDays, "yyyy-MM-dd"));
+        LocalDate checkInDate = LocalDate.now().plusDays(checkInDays);
+        selectHotelDateByLocalDate(checkInDate);
+        System.out.println("Selected check-in: " + checkInDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")));
 
-        clickCalendarDoneSafely();
+        LocalDate checkOutDate = checkInDate.plusDays(checkOutDays);
+        selectHotelDateByLocalDate(checkOutDate);
+        System.out.println("Selected check-out: " + checkOutDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+
     }
 
     public void openHotelsTabAndWait() {
@@ -590,7 +596,7 @@ public class HotelSearchPage extends BasePage {
                     checkOutValue = checkOutElements.get(0).getAttribute("value");
                 }
             } catch (Exception e) {
-                System.out.println("Hidden date inputs not accessible, retrying on visible elements only: " + e.getMessage());
+                System.out.println("Hidden date inputs not accessible: " + e.getMessage());
             }
             
             boolean datesHaveValues = checkInValue != null && !checkInValue.isEmpty() && 
