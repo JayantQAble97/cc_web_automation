@@ -37,7 +37,7 @@ public class HotelSearchSteps {
     }
 
     @And("I search Hotel by  {string}")
-    public void iSearchHotelByAndValidate(String query) {
+    public void iSearchHotelByAndValidate(String query) throws InterruptedException {
         boolean isPlaceholderVisible = hotelSearchPage.validateDestinationPlaceholder();
         Assert.assertTrue("Destination search bar placeholder is not visible on home page", isPlaceholderVisible);
 
@@ -66,7 +66,7 @@ public class HotelSearchSteps {
     }
 
     @And("I click on search button then validate header search result")
-    public void iClickOnSearchButtonThenValidateHeaderSearchResult() {
+    public void iClickOnSearchButtonThenValidateHeaderSearchResult() throws InterruptedException {
         boolean isSearchButtonVisible = hotelSearchPage.validateSearchButtonVisible();
         Assert.assertTrue("Search button is not visible", isSearchButtonVisible);
 

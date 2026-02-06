@@ -136,7 +136,7 @@ public class HotelSearchPage extends BasePage {
         waitForElementVisible(destinationInput);
     }
 
-    public void searchByDestination(String destination) {
+    public void searchByDestination(String destination) throws InterruptedException {
         lastUsedDestination = destination;
         boolean isModalAlreadyOpen = isElementVisible(destinationInput, 2);
         
@@ -144,9 +144,10 @@ public class HotelSearchPage extends BasePage {
             //click(destinationInput);
             waitForElementVisible(destinationInput, 5);
         }*/
-        
+
         clear(destinationInput);
         type(destinationInput, destination);
+        Thread.sleep(1000);
 
         waitForDestinationSuggestions();
         

@@ -8,15 +8,15 @@ Feature: Hotel search functionality
 
   @TC-7176 @TC-7177 @Hotel @Sanity @Page1 @prodsanity @regression @H_TC_002
   Scenario Outline: Verify user can search hotels by destination
-    #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
+    And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Delhi       | 2       | 3        |
-     # | ITC Maurya  | 3       | 1        |
-      #| Aerocity    | 4       | 1        |
+      | Mumbai      | 2       | 3        |
+      | ITC Maurya  | 3       | 1        |
+      | Aerocity    | 4       | 1        |
 
 
   @TC-7174 @Travellers @Hotel @Sanity @Page1 @prodsanity

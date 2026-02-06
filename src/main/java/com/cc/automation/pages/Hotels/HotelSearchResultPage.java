@@ -65,7 +65,7 @@ public class HotelSearchResultPage extends BasePage {
 
     private static final String[] FALLBACK_DESTINATIONS = {"Mumbai", "Delhi", "Bengaluru", "Chennai", "Pune"};
 
-    public boolean isResultsVisible() {
+    public boolean isResultsVisible() throws InterruptedException {
         String destination = HotelSearchPage.lastUsedDestination;
         if (destination == null || destination.trim().isEmpty()) {
             destination = "Mumbai";
@@ -666,7 +666,7 @@ public class HotelSearchResultPage extends BasePage {
         System.out.println("Edit search button clicked");
     }
 
-    public void editDestinationInModal(String destination) {
+    public void editDestinationInModal(String destination) throws InterruptedException {
         hotelSearchPage.searchByDestination("new delhi");
     }
 
