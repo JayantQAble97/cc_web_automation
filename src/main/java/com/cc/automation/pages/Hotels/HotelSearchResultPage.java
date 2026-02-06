@@ -74,14 +74,8 @@ public class HotelSearchResultPage extends BasePage {
         int attempt = 0;
         while (attempt < maxAttempts) {
             attempt++;
-            System.out.println("Checking results – Attempt " + attempt);
             if (isNoResultsErrorPresent()) {
-                System.out.println("No Results found – Retrying with a different destination...");
-
-                // Pick a random destination different from the last one
                 destination = getRandomDestinationExcluding(destination);
-                System.out.println("New random destination selected: " + destination);
-
                 hotelDetailsPage.clickBackArrow();
                 hotelSearchPage.openHotelsTab();
                 hotelSearchPage.searchByDestination(destination);
@@ -89,7 +83,6 @@ public class HotelSearchResultPage extends BasePage {
                 hotelDetailsResultPage.waitForSRPLoader();
                 continue;
             }
-            System.out.println("SRP loaded successfully.");
             return isElementVisible(possibleSearchHeader);
         }
         throw new RuntimeException("ERROR: Search failed after " + maxAttempts + " retries");
@@ -844,23 +837,18 @@ public class HotelSearchResultPage extends BasePage {
             if (!loaderVisible) {
                 boolean resultsAlreadyVisible = isElementVisible(possibleSearchHeader, 2) || isElementVisible(hotelResultsData, 2);
                 if (resultsAlreadyVisible) {
-                    System.out.println("Loader appeared after clicking search: true (results loaded instantly)");
                     return true;
                 }
             }
-            
-            System.out.println("Loader appeared after clicking search: " + loaderVisible);
             return loaderVisible;
         } catch (Exception e) {
             try {
                 boolean resultsVisible = isElementVisible(possibleSearchHeader, 2) || isElementVisible(hotelResultsData, 2);
                 if (resultsVisible) {
-                    System.out.println("Loader appeared after clicking search: true (results loaded instantly, exception caught)");
                     return true;
                 }
             } catch (Exception e2) {
             }
-            System.out.println("Error validating loader appearance: " + e.getMessage());
             return false;
         }
     }
@@ -869,9 +857,7 @@ public class HotelSearchResultPage extends BasePage {
         try {
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
             wait.until(ExpectedConditions.invisibilityOfElementLocated(loaderLocator));
-            System.out.println("Loader completed and disappeared.");
         } catch (Exception e) {
-            System.out.println("Loader not visible or timed out: " + e.getMessage());
         }
     }
 
@@ -880,11 +866,8 @@ public class HotelSearchResultPage extends BasePage {
             waitForLoaderToDisappear();
             boolean resultsVisible = isElementVisible(possibleSearchHeader, 10);
             boolean hotelResultsPresent = isElementVisible(hotelResultsData, 5);
-            System.out.println("Search header visible: " + resultsVisible);
-            System.out.println("Hotel results present: " + hotelResultsPresent);
             return resultsVisible && hotelResultsPresent;
         } catch (Exception e) {
-            System.out.println("Error validating results after loader: " + e.getMessage());
             return false;
         }
     }

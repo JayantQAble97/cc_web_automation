@@ -10,7 +10,7 @@ Feature: Hotel search functionality
   Scenario Outline: Verify user can search hotels by destination
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
-   # And I click on search button then validate header search result
+    And I click on search button then validate header search result
 
     Examples:
       | Destination | CheckIn | CheckOut |

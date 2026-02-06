@@ -23,7 +23,7 @@ public class HotelSearchPage extends BasePage {
     By checkInDate = By.id("hotel_daterange");
     By hotelCalendarContainer = By.xpath("//*[@class='daterangepicker ltr auto-apply show-calendar opensright']");
     By destinationInput = By.xpath("//*[@class='formDatabox']/input[@id='location']"); // trigger on page
-    By destinationInputInModal = By.id("locationInputHotel");
+   // By destinationInputInModal = By.id("locationInputHotel");
     By possibleDestinationSuggestLists = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']/li");
     //By roomAndGuestWindowOpen = By.xpath("//*[@class='inputgroup room_guest']");//used
     By adultsIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'adults_1')]"); //used for main page
@@ -138,15 +138,15 @@ public class HotelSearchPage extends BasePage {
 
     public void searchByDestination(String destination) {
         lastUsedDestination = destination;
-        boolean isModalAlreadyOpen = isElementVisible(destinationInputInModal, 2);
+        boolean isModalAlreadyOpen = isElementVisible(destinationInput, 2);
         
-        if (!isModalAlreadyOpen) {
-            click(destinationInput);
-            waitForElementVisible(destinationInputInModal, 5);
-        }
+   /*     if (!isModalAlreadyOpen) {
+            //click(destinationInput);
+            waitForElementVisible(destinationInput, 5);
+        }*/
         
-        clear(destinationInputInModal);
-        type(destinationInputInModal, destination);
+        clear(destinationInput);
+        type(destinationInput, destination);
 
         waitForDestinationSuggestions();
         
@@ -167,8 +167,6 @@ public class HotelSearchPage extends BasePage {
         WebElement selectedSuggestion = allSuggestions.get(1);
         selectedDestinationName = selectedSuggestion.getText().trim();
         selectedSuggestion.click();
-        
-        System.out.println("Selected destination: " + selectedDestinationName);
     }
 
     public void clickHotelSearch() {
@@ -635,10 +633,8 @@ public class HotelSearchPage extends BasePage {
     public boolean validateSearchButtonVisible() {
         try {
             boolean isVisible = isElementVisible(hotelSearchButtons, 5);
-            System.out.println("Search button visible: " + isVisible);
             return isVisible;
         } catch (Exception e) {
-            System.out.println("Error validating search button visibility: " + e.getMessage());
             return false;
         }
     }
@@ -646,19 +642,17 @@ public class HotelSearchPage extends BasePage {
     public boolean validateSearchButtonClickable() {
         try {
             boolean isClickable = isElementClickable(hotelSearchButtons);
-            System.out.println("Search button clickable: " + isClickable);
             return isClickable;
         } catch (Exception e) {
-            System.out.println("Error validating search button clickability: " + e.getMessage());
             return false;
         }
     }
 
     public boolean validateDestinationPlaceholderInModal() {
         try {
-            boolean modalVisible = isElementVisible(destinationInputInModal, 5);
+            boolean modalVisible = isElementVisible(destinationInput, 5);
             if (modalVisible) {
-                String placeholder = getElementAttribute("placeholder", destinationInputInModal);
+                String placeholder = getElementAttribute("placeholder", destinationInput);
                 boolean isPlaceholderVisible = placeholder != null && !placeholder.isEmpty();
                 System.out.println("Destination placeholder in modal: " + placeholder);
                 return isPlaceholderVisible;
@@ -672,9 +666,9 @@ public class HotelSearchPage extends BasePage {
 
     public String getDestinationPlaceholderValueInModal() {
         try {
-            boolean modalVisible = isElementVisible(destinationInputInModal, 5);
+            boolean modalVisible = isElementVisible(destinationInput, 5);
             if (modalVisible) {
-                String placeholder = getElementAttribute("placeholder", destinationInputInModal);
+                String placeholder = getElementAttribute("placeholder", destinationInput);
                 System.out.println("Destination placeholder value in modal: " + placeholder);
                 return placeholder != null ? placeholder : "";
             }
@@ -688,8 +682,6 @@ public class HotelSearchPage extends BasePage {
     public void clickDestinationInputForPopularLocations() {
         waitForElementVisible(destinationInput);
         click(destinationInput);
-       // waitForElementVisible(popularSearchesContainer, 5);
     }
-
 }
 
