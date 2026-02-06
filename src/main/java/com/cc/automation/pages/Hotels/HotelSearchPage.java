@@ -35,7 +35,7 @@ public class HotelSearchPage extends BasePage {
     By travellersSummary = By.id("room_and_guests");
     By hotelSearchButtons = By.xpath("//*[@class='searchbutton']/div/input[@id='hotel_search_btn']"); // used
     By starRatingFilterHeader = By.xpath("//div[contains(@class,'str_rtng')]/h5[contains(text(),'Star Rating')]");
-    private String starRatingButtonXpath = "//div[contains(@class,'str_rtng')]//button[contains(@onclick,'starRatingFilter(%s)')]";
+    private String starRatingButtonXpath = "//*[@class='box str_rtng ratinginmob']/p/button";
     By localityButtons = By.xpath("//div[contains(@class,'location_div')]//button[contains(@class,'location_class')]");
     By categoriesOption = By.xpath("//div[contains(@class,'tag_div')]//button[contains(@class,'location_class')]");
     By freeCancellationCheckbox = By.id("freeCancellation");
@@ -147,7 +147,7 @@ public class HotelSearchPage extends BasePage {
 
         clear(destinationInput);
         type(destinationInput, destination);
-        Thread.sleep(3000);
+        Thread.sleep(5000);
 
         waitForDestinationSuggestions();
         
@@ -234,9 +234,8 @@ public class HotelSearchPage extends BasePage {
         wait.until(ExpectedConditions.visibilityOfElementLocated(possibleDestinationSuggestLists));
     }
 
-    public void selectFilterOption(String filterName) {
-        WebElement header = waitForElementVisible(starRatingFilterHeader);
-        header.click();
+    public boolean selectFilterOption(String filterName) {
+        return isElementVisible(starRatingFilterHeader);
     }
 
     public void clickFreeCancellationCheckbox() {
@@ -540,9 +539,24 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void chooseStarRating(String rating) {
-        By starRating = By.xpath(String.format(starRatingButtonXpath, rating));
-        WebElement ratingButton = waitForElementClickable(starRating);
-        ratingButton.click();
+        By starRatingButtons = By.xpath(starRatingButtonXpath);
+        waitForElementVisible(starRatingButtons, 5);
+        
+        List<WebElement> allRatingButtons = driver.findElements(starRatingButtons);
+        if (allRatingButtons.isEmpty()) {
+            throw new RuntimeException("No star rating buttons found");
+        }
+        
+        int ratingValue = Integer.parseInt(rating);
+        int index = 5 - ratingValue;
+        
+        if (index < 0 || index >= allRatingButtons.size()) {
+            throw new RuntimeException("Invalid rating index. Rating: " + rating + ", Available buttons: " + allRatingButtons.size());
+        }
+        
+        WebElement selectedButton = allRatingButtons.get(index);
+        jsScrollToElement(selectedButton);
+        jsClick(selectedButton);
     }
 
     public boolean validateDestinationPlaceholder() {

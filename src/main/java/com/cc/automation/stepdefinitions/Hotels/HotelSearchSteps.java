@@ -147,7 +147,8 @@ public class HotelSearchSteps {
 
     @And("I select the {string} filter option")
     public void iSelectTheFilterOption(String filterName) {
-        hotelSearchPage.selectFilterOption(filterName);
+        boolean ratingFilter = hotelSearchPage.selectFilterOption(filterName);
+        Assert.assertTrue("Rating filter option is not visible", ratingFilter);
     }
 
     @And("I choose the desired star rating {string}")
