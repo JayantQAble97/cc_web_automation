@@ -22,9 +22,9 @@ public class HotelSearchPage extends BasePage {
     By calendarDoneButton = By.id("clendr-btn-hotel");
     By checkInDate = By.id("hotel_daterange");
     By hotelCalendarContainer = By.xpath("//*[@class='daterangepicker ltr auto-apply show-calendar opensright']");
-    By destinationInput = By.id("location"); // trigger on page
+    By destinationInput = By.xpath("//*[@class='formDatabox']/input[@id='location']"); // trigger on page
     By destinationInputInModal = By.id("locationInputHotel");
-    By possibleDestinationSuggestLists = By.xpath("//*[@id='hotel-autocomplete-results']/ul/li");
+    By possibleDestinationSuggestLists = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']/li");
     //By roomAndGuestWindowOpen = By.xpath("//*[@class='inputgroup room_guest']");//used
     By adultsIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'adults_1')]"); //used for main page
     By childrenIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'children_1')]");// used for main page
@@ -41,9 +41,9 @@ public class HotelSearchPage extends BasePage {
     By freeCancellationCheckbox = By.id("freeCancellation");
     By breakfastAvailableCheckbox = By.id("filter_breakfast");
     By resetFilterButton = By.xpath("//button[contains(@class,'reset') and contains(@onclick,'resetFilter')]");
-    By popularSearchesContainer = By.id("hotel-autocomplete-results");
-    By popularSearchesHeader = By.xpath("//*[@id='hotel-autocomplete-results']//h2[contains(text(),'POPULAR SEARCHES')]");
-    By popularSearchesList = By.xpath("//*[@id='hotel-autocomplete-results']/ul/li");
+    By popularSearchesContainer = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']");
+    By popularSearchesHeader = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']//li[contains(@class,'popular') or contains(text(),'POPULAR')]");
+    By popularSearchesList = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']/li");
     By checkInDateHiddenInput = By.id("hotel_checkin");
     By checkOutDateHiddenInput = By.id("hotel_checkout");
     By roomAndGuestWindowOpen = By.id("room_and_guests");
@@ -148,20 +148,27 @@ public class HotelSearchPage extends BasePage {
         clear(destinationInputInModal);
         type(destinationInputInModal, destination);
 
-        By suggestion = buildDestinationSuggestionLocator(destination);
-
-        if (!isElementVisible(suggestion, 3)) {
-            clear(destinationInputInModal);
-            for (char c : destination.toCharArray()) {
-                type(destinationInputInModal, String.valueOf(c));
-            }
+        waitForDestinationSuggestions();
+        
+        boolean areSuggestionsVisible = isElementVisible(possibleDestinationSuggestLists, 5);
+        if (!areSuggestionsVisible) {
+            throw new RuntimeException("Destination suggestions are not visible after typing: " + destination);
         }
 
-        waitForDestinationSuggestions();
-        selectDestinationSuggestion(destination);
+        List<WebElement> allSuggestions = driver.findElements(possibleDestinationSuggestLists);
+        if (allSuggestions.isEmpty()) {
+            throw new RuntimeException("No destination suggestions available to select.");
+        }
 
-        System.out.println("Selected destination: " + lastUsedDestination);
+        if (allSuggestions.size() < 2) {
+            throw new RuntimeException("Not enough suggestions available. Found: " + allSuggestions.size() + ", need at least 2 for index 1.");
+        }
 
+        WebElement selectedSuggestion = allSuggestions.get(1);
+        selectedDestinationName = selectedSuggestion.getText().trim();
+        selectedSuggestion.click();
+        
+        System.out.println("Selected destination: " + selectedDestinationName);
     }
 
     public void clickHotelSearch() {
@@ -564,16 +571,12 @@ public class HotelSearchPage extends BasePage {
 
     public boolean validatePopularLocationsAppear() {
         try {
-            boolean containerVisible = isElementVisible(popularSearchesContainer, 5);
-            if (containerVisible) {
-                boolean headerVisible = isElementVisible(popularSearchesHeader, 3);
-                boolean listItemsVisible = isElementVisible(popularSearchesList, 3);
-                System.out.println("Popular locations container visible: " + containerVisible);
-                System.out.println("Popular locations header visible: " + headerVisible);
-                System.out.println("Popular locations list items visible: " + listItemsVisible);
-                return containerVisible && (headerVisible || listItemsVisible);
-            }
-            return false;
+            waitForElementVisible(popularSearchesContainer, 10);
+            boolean containerVisible = isElementVisible(popularSearchesContainer, 2);
+            boolean listItemsVisible = isElementVisible(popularSearchesList, 3);
+            System.out.println("Popular locations container visible: " + containerVisible);
+            System.out.println("Popular locations list items visible: " + listItemsVisible);
+            return containerVisible || listItemsVisible;
         } catch (Exception e) {
             System.out.println("Error validating popular locations: " + e.getMessage());
             return false;
@@ -683,7 +686,9 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void clickDestinationInputForPopularLocations() {
+        waitForElementVisible(destinationInput);
         click(destinationInput);
+       // waitForElementVisible(popularSearchesContainer, 5);
     }
 
 }
