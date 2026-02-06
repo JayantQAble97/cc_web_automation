@@ -43,7 +43,7 @@ Feature: Hotel search functionality
       | Destination | CheckIn | CheckOut |
       | Mumbai      | 1       | 1        |
 
-  #@TC-7164 @Sorting @Hotel @Sanity @Page1 @prodsanity @regression @H_TC_008
+  @TC-7164 @Sorting @Hotel @Sanity @Page1 @prodsanity @regression @H_TC_008
   Scenario Outline: Verify that sorting options like price
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"

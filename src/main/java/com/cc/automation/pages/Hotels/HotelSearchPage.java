@@ -147,7 +147,7 @@ public class HotelSearchPage extends BasePage {
 
         clear(destinationInput);
         type(destinationInput, destination);
-        Thread.sleep(1000);
+        Thread.sleep(3000);
 
         waitForDestinationSuggestions();
         
