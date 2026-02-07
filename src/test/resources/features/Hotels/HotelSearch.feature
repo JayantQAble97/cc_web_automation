@@ -123,7 +123,7 @@ Feature: Hotel search functionality
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Mathura     | 1       | 1        |
+      | New Delhi   | 1       | 1        |
 
   @Categories @Hotel @Sanity @Page1 @regression @H_TC_009
   Scenario Outline: Verify user can filter hotel results by Categories

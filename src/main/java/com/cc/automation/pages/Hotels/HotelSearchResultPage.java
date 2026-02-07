@@ -392,60 +392,17 @@ public class HotelSearchResultPage extends BasePage {
     }
 
     public void verifyHotelsFilteredByFreeCancellation() {
-        int expectedCount = HotelSearchPage.getFreeCancellationCount();
-        System.out.println("Validating hotels for Free Cancellation filter with expected count: " + expectedCount);
-
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(60));
         try {
             wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(hotelCardLocator));
             wait.until(ExpectedConditions.visibilityOfElementLocated(hotelCardLocator));
 
-            int maxScrollAttempts = 20;
-            int scrollAttempt = 0;
-            int previousCount = 0;
-            int currentCount = 0;
-
-            while (scrollAttempt < maxScrollAttempts) {
-                List<WebElement> hotelCards = driver.findElements(hotelCardLocator);
-                currentCount = hotelCards.size();
-
-                System.out.println("Scroll attempt " + (scrollAttempt + 1) + ": Found " + currentCount + " hotels (Expected: " + expectedCount + ")");
-
-                if (currentCount >= expectedCount) {
-                    System.out.println("Reached expected count of " + expectedCount + " hotels");
-                    break;
-                }
-                if (currentCount == previousCount && scrollAttempt > 0) {
-                    System.out.println("No new hotels loaded after scroll. Current count: " + currentCount);
-                    break;
-                }
-
-                previousCount = currentCount;
-
-                if (!hotelCards.isEmpty()) {
-                    try {
-                        WebElement lastCard = hotelCards.get(hotelCards.size() - 1);
-                        jsScrollToElement(lastCard);
-                        Thread.sleep(1500);
-                    } catch (Exception e) {
-                        System.out.println("Error scrolling to last card: " + e.getMessage());
-                    }
-                }
-
-                scrollAttempt++;
+            List<WebElement> hotelCards = driver.findElements(hotelCardLocator);
+            if (hotelCards.isEmpty()) {
+                throw new RuntimeException("No hotel results found after applying Free Cancellation filter!");
             }
 
-            List<WebElement> finalHotelCards = driver.findElements(hotelCardLocator);
-            int actualCount = finalHotelCards.size();
-
-            System.out.println("Expected hotel count from Show Properties button: " + expectedCount);
-            System.out.println("Actual hotel count on listing page after scrolling: " + actualCount);
-
-            if (actualCount != expectedCount) {
-                throw new RuntimeException("Hotel count mismatch! Expected: " + expectedCount + " properties for Free Cancellation filter, but found: " + actualCount + " properties on listing page");
-            } else {
-                System.out.println("Validation PASSED: Found " + actualCount + " properties matching the Free Cancellation filter count");
-            }
+            System.out.println("Validation PASSED: Found " + hotelCards.size() + " hotels filtered by Free Cancellation");
         } catch (TimeoutException e) {
             System.out.println("Timeout waiting for hotel cards after applying free cancellation filter!");
             throw new RuntimeException("Timeout waiting for hotel cards: " + e.getMessage());

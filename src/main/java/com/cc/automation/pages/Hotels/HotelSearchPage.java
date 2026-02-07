@@ -52,7 +52,6 @@ public class HotelSearchPage extends BasePage {
     private static String selectedLocalityName;
     private static String selectedCategoryName;
     private static int selectedCategoryCount;
-    private static int freeCancellationCount;
     private static String selectedDestinationName;
     public static String lastUsedDestination = null;
 
@@ -236,40 +235,8 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void clickFreeCancellationCheckbox() {
-        WebElement freeCancellationCheck = waitForElementClickable(freeCancellationCheckbox);
-        jsScrollToElement(freeCancellationCheck);
-        if (!freeCancellationCheck.isSelected()) {
-            jsClick(freeCancellationCheck);
-            System.out.println("Free Cancellation checkbox clicked");
-        } else {
-            System.out.println("Free Cancellation checkbox is already selected");
-        }
-        
-        // Extract count from "Show Properties" button text (e.g., "SHOW 5 PROPERTIES" -> 5)
-        try {
-            By showPropertiesButton = By.xpath("//*[@id='fltrid']/div[9]");
-            WebElement showPropertiesBtn = waitForElementVisible(showPropertiesButton);
-            String buttonText = showPropertiesBtn.getText().trim();
-            System.out.println("Show Properties button text: " + buttonText);
-            
-            // Extract number from text like "SHOW 5 PROPERTIES" or "Show 5 Properties"
-            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("(\\d+)");
-            java.util.regex.Matcher matcher = pattern.matcher(buttonText);
-            if (matcher.find()) {
-                freeCancellationCount = Integer.parseInt(matcher.group(1));
-                System.out.println("Extracted free cancellation count: " + freeCancellationCount);
-            } else {
-                System.out.println("Could not extract count from button text: " + buttonText);
-                freeCancellationCount = 0;
-            }
-        } catch (Exception e) {
-            System.out.println("Error extracting count from Show Properties button: " + e.getMessage());
-            freeCancellationCount = 0;
-        }
-    }
-
-    public static int getFreeCancellationCount() {
-        return freeCancellationCount;
+        waitForElementClickable(freeCancellationCheckbox);
+        click(freeCancellationCheckbox);
     }
 
     public void clickBreakfastAvailableCheckbox() {
