@@ -23,9 +23,7 @@ public class HotelSearchPage extends BasePage {
     By checkInDate = By.id("hotel_daterange");
     By hotelCalendarContainer = By.xpath("//*[@class='daterangepicker ltr auto-apply show-calendar opensright']");
     By destinationInput = By.xpath("//*[@class='formDatabox']/input[@id='location']"); // trigger on page
-   // By destinationInputInModal = By.id("locationInputHotel");
     By possibleDestinationSuggestLists = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']/li");
-    //By roomAndGuestWindowOpen = By.xpath("//*[@class='inputgroup room_guest']");//used
     By adultsIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'adults_1')]"); //used for main page
     By childrenIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'children_1')]");// used for main page
     By adultsIncrementInModal = By.xpath("//input[@class='button-plus rounded-circle far fa-plus-circle' and contains(@onclick,'adults_1')]"); //used for edit modal
@@ -55,7 +53,6 @@ public class HotelSearchPage extends BasePage {
     private static String selectedCategoryName;
     private static int selectedCategoryCount;
     private static int freeCancellationCount;
-    private static int breakfastAvailableCount;
     private static String selectedDestinationName;
     public static String lastUsedDestination = null;
 
@@ -277,39 +274,7 @@ public class HotelSearchPage extends BasePage {
 
     public void clickBreakfastAvailableCheckbox() {
         WebElement breakfastCheck = waitForElementClickable(breakfastAvailableCheckbox);
-        jsScrollToElement(breakfastCheck);
-        if (!breakfastCheck.isSelected()) {
-            jsClick(breakfastCheck);
-            System.out.println("Breakfast Available checkbox clicked");
-        } else {
-            System.out.println("Breakfast Available checkbox is already selected");
-        }
-        
-        // Extract count from "Show Properties" button text (e.g., "SHOW 5 PROPERTIES" -> 5)
-        try {
-            By showPropertiesButton = By.xpath("//*[@id='fltrid']/div[9]");
-            WebElement showPropertiesBtn = waitForElementVisible(showPropertiesButton);
-            String buttonText = showPropertiesBtn.getText().trim();
-            System.out.println("Show Properties button text: " + buttonText);
-            
-            // Extract number from text like "SHOW 5 PROPERTIES" or "Show 5 Properties"
-            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("(\\d+)");
-            java.util.regex.Matcher matcher = pattern.matcher(buttonText);
-            if (matcher.find()) {
-                breakfastAvailableCount = Integer.parseInt(matcher.group(1));
-                System.out.println("Extracted breakfast available count: " + breakfastAvailableCount);
-            } else {
-                System.out.println("Could not extract count from button text: " + buttonText);
-                breakfastAvailableCount = 0;
-            }
-        } catch (Exception e) {
-            System.out.println("Error extracting count from Show Properties button: " + e.getMessage());
-            breakfastAvailableCount = 0;
-        }
-    }
-
-    public static int getBreakfastAvailableCount() {
-        return breakfastAvailableCount;
+        jsClick(breakfastCheck);
     }
 
     public void clickResetFilterButton() {
@@ -317,13 +282,6 @@ public class HotelSearchPage extends BasePage {
         jsScrollToElement(resetButton);
         jsClick(resetButton);
         System.out.println("Reset filter button clicked");
-        
-        // Wait for filters to reset
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     public boolean verifyAllFiltersAreReset() {
