@@ -36,14 +36,14 @@ public class HotelDetailsPage extends BasePage {
     By backToImageButton = By.xpath("//*[contains(@class,'back_map ')]/button[@onclick='viewImage()']");
     By mapTitle = By.xpath("//*[@class='modal-title'][text()='Hotel Map']");
     By mapCloseButton = By.xpath("//div[@id='map_modal']//button[contains(@class,'btn-close')]");
-    By selectRoomTab = By.xpath("//*[@class='selectroombox']/button[text()='Select Room']");
-    By roomTypeTitles = By.xpath("//*[@class='room_sel_main room_card_skelton']/div[@class='room_type_box room_dynamic_height']/h4");
-    By moreDetailsLink = By.xpath("(//*[@class='modalLink'])[11]");
-    By roomDetailsTitle = By.xpath("//*[@class='modal-title'][text()='Room details']");
-    By cancellationPolicy = By.xpath("//*[@class='CancellationPolicybox']/h6");
-    By roomPolicy = By.xpath("//*[@class='modal-dialog modal-lg']/div/div[@class='modal-body']//div/h6[text()='Room Policy']");
-    By amenitiesSection = By.xpath("//*[@class='modal-body']/h3[text()='Amenities']");
-    By closeButton = By.xpath("//div[@id='hotel_more_detail_modal']//button[@class='btn-close']");
+    By selectRoomTab = By.xpath("//a[text()='Select Room']");
+    By roomTypeTitles = By.xpath("//*[@class='room_list_html']/div/div/div/h2");
+    By moreDetailsLink = By.xpath("(//*[contains(@class,'roomslectionbox')]/div[@class='row bordertop']/p/a)[1]");
+    By hotelPolicyTitle = By.xpath("//*[contains(@class,'modal-content')]/div[@class='modal-header']/h5[text()='Hotel Policy']");
+    By cancellationPolicy = By.xpath("//*[contains(@class,'modal-content')]/div[@class='modal-body']/h5[text()='Cancellation Policy:']");
+    //By amenities = By.xpath("//*[contains(@class,'modal-content')]/div[@class='modal-body']/h5[text()='Amenities:']");
+    By amenitiesSection = By.xpath("//*[contains(@class,'modal-content')]/div[@class='modal-body']/h5[text()='Amenities:']");
+    By closeButton = By.xpath("(//*[contains(@class,'modal-content')]/div[@class='modal-header']/button)[1]");
     By moreRoomButton = By.id("room_count_type");
     By moreRoomPopup = By.cssSelector("div.more_room_openbox");
     By roomTypeItems = By.xpath("//*[@id='room_type_data']/a/h3"); // each <a> is one room type
@@ -463,29 +463,24 @@ public class HotelDetailsPage extends BasePage {
     }
 
     public void clickMoreDetailsLink() {
-        waitForElementVisible(moreDetailsLink);
-        click(moreDetailsLink);
+        WebElement moreDetailsElement = waitForElementVisible(moreDetailsLink);
+        jsScrollToElement(moreDetailsElement);
+        jsClick(moreDetailsElement);
         System.out.println("Clicked on 'More Details' link");
     }
 
     public void verifyRoomDetailsTitle() {
-        waitForElementVisible(roomDetailsTitle);
-        String title = getText(roomDetailsTitle);
+        waitForElementVisible(hotelPolicyTitle);
+        String title = getText(hotelPolicyTitle);
         System.out.println("Room details page successfully opened with title: " + title);
     }
 
-    public void verifyRoomOrCancellationPolicy() {
+    public void verifyCancellationPolicy() {
         boolean cancelVisible = isElementPresent(cancellationPolicy);
-        boolean policyVisible = isElementPresent(roomPolicy);
         if (cancelVisible) {
             System.out.println("Cancellation Policy is visible on Room Details Page");
         } else {
             System.out.println("Cancellation Policy is NOT visible on Room Details Page");
-        }
-        if (policyVisible) {
-            System.out.println("Room Policy is visible on Room Details Page");
-        } else {
-            System.out.println("Room Policy is NOT visible on Room Details Page");
         }
     }
 

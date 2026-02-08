@@ -121,7 +121,7 @@ public class HotelDetailsPageSteps {
     public void iClickOnMoreDetailsLinkForRoomsDetailsAndAmenitiesDetails() {
         hotelDetailsPage.clickMoreDetailsLink();
         hotelDetailsPage.verifyRoomDetailsTitle();
-        hotelDetailsPage.verifyRoomOrCancellationPolicy();
+        hotelDetailsPage.verifyCancellationPolicy();
         hotelDetailsPage.verifyAmenitiesAvailability();
     }
 
