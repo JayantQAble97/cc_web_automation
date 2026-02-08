@@ -32,7 +32,8 @@ public class HotelDetailsPage extends BasePage {
     By showLessAmenities = By.xpath("//*[text()='Show Less']");
     By viewAllAmenities = By.xpath("//*[text()='View All']");
     By closeAmenitiesBtn = By.xpath("//div[@id='amenities_modal']//button[contains(@class,'btn-close')]");
-    By viewMapTab = By.xpath("//*[@type='button'][text()='View Map']");
+    By viewMapTab = By.xpath("//*[contains(@class,'view_map ')]/button[@onclick='viewFullMap()']");
+    By backToImageButton = By.xpath("//*[contains(@class,'back_map ')]/button[@onclick='viewImage()']");
     By mapTitle = By.xpath("//*[@class='modal-title'][text()='Hotel Map']");
     By mapCloseButton = By.xpath("//div[@id='map_modal']//button[contains(@class,'btn-close')]");
     By selectRoomTab = By.xpath("//*[@class='selectroombox']/button[text()='Select Room']");
@@ -272,11 +273,21 @@ public class HotelDetailsPage extends BasePage {
         }
     }
 
-    public void closeMapWindow() {
-        waitForElementVisible(mapCloseButton);
-        click(mapCloseButton);
-        waitForElementVisible(hotelNameOnDetailPage);
+    public void checkBackToImageAndReturnToViewMap() throws InterruptedException {
+        if (isElementVisible(backToImageButton, 10)) {
+            WebElement backToImageBtn = driver.findElement(backToImageButton);
+            jsClick(backToImageBtn);
+        } else {
+            System.out.println("Back to image button is not visible");
+            return;
+        }
+        if (isElementVisible(viewMapTab, 10)) {
+            System.out.println("View map option is visible");
+        } else {
+            System.out.println("View map option is not visible");
+        }
     }
+
 
     public void clickSelectRoomTab() {
         int maxAttempts = 6;

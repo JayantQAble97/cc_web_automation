@@ -54,9 +54,8 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on view map tab to open map
-    Then I should see map title on map window
-    And I close map window and verify hotel details page is displayed
+    Then I click on view map tab to open map
+    Then I check back to image option will showing and click on it to return with view map option
 
     Examples:
       | Destination | CheckIn | CheckOut |

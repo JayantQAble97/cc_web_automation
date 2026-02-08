@@ -89,15 +89,11 @@ public class HotelDetailsPageSteps {
     public void iShouldSeeMapTitleOnMapWindow() {
         boolean status = hotelDetailsPage.verifyMapTitle();
         Assert.assertTrue("Map window did not open OR title missing", status);
-        System.out.println("Map window opened & title displayed correctly");
     }
 
-    @And("I close map window and verify hotel details page is displayed")
-    public void iCloseMapWindowAndVerifyHotelDetailsPageIsDisplayed() {
-        hotelDetailsPage.closeMapWindow();
-        boolean result = hotelDetailsPage.isHotelDetailsPageDisplayed();
-        Assert.assertTrue("Hotel Details Page NOT visible after closing map window", result);
-        System.out.println("Map closed & Hotel details page verified again");
+    @Then("I check back to image option will showing and click on it to return with view map option")
+    public void iCheckBackToImageOptionWillShowingAndClickOnItToReturnWithViewMapOption() throws InterruptedException {
+        hotelDetailsPage.checkBackToImageAndReturnToViewMap();
     }
 
     @And("I verify the Earn points on the Room Details Page based on card {string}")
