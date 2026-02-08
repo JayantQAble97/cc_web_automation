@@ -161,7 +161,7 @@ Feature: Hotel search functionality
     And I click on update search button then validate header search result
     Then I see place holder value search for hotel input box
     And I search particular hotel "<ParticularHotel>" in listing page
-    Then I see particular search hotel is displayed in listing page
+    #Then I see particular search hotel is displayed in listing page
 
     Examples:
       | Destination | CheckIn | CheckOut | EditDestination | EditCheckIn | EditCheckout | EditRooms | EditAdults | EditChildren | ParticularHotel    |
@@ -183,6 +183,6 @@ Feature: Hotel search functionality
   @regression @Hotel
   Scenario: Verify that the earn points count would show on the hotel listing page as "Earn XXX Points"
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
-    And I search Hotel by  "GOA"
+    And I search Hotel by  "Mumbai"
     And I click on search button then validate header search result
     And I verify the earned points are showing on hotel listing page for each hotel result

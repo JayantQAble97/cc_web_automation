@@ -3,6 +3,7 @@ package com.cc.automation.pages.Hotels;
 import com.cc.automation.base.BasePage;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -137,22 +138,24 @@ public class HotelSearchPage extends BasePage {
     public void searchByDestination(String destination) throws InterruptedException {
         lastUsedDestination = destination;
         
-        boolean isEditMode = isElementVisible(destinationInputInEditMode, 2);
-        By destinationLocator = isEditMode ? destinationInputInEditMode : destinationInput;
-        By suggestionsLocator = isEditMode ? possibleDestinationSuggestListsEdit : possibleDestinationSuggestLists;
+        By destinationLocator;
+        By suggestionsLocator;
+        
+        List<WebElement> editModeElements = driver.findElements(destinationInputInEditMode);
+        if (!editModeElements.isEmpty()) {
+            destinationLocator = destinationInputInEditMode;
+            suggestionsLocator = possibleDestinationSuggestListsEdit;
+        } else {
+            destinationLocator = destinationInput;
+            suggestionsLocator = possibleDestinationSuggestLists;
+        }
 
-        waitForElementVisible(destinationLocator, 5);
         clear(destinationLocator);
         type(destinationLocator, destination);
         Thread.sleep(10000);
 
         waitForDestinationSuggestions(suggestionsLocator);
         
-        boolean areSuggestionsVisible = isElementVisible(suggestionsLocator, 5);
-        if (!areSuggestionsVisible) {
-            throw new RuntimeException("Destination suggestions are not visible after typing: " + destination);
-        }
-
         List<WebElement> allSuggestions = driver.findElements(suggestionsLocator);
         if (allSuggestions.isEmpty()) {
             throw new RuntimeException("No destination suggestions available to select.");

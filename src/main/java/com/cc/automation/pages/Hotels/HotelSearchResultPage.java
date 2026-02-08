@@ -53,6 +53,7 @@ public class HotelSearchResultPage extends BasePage {
     By loaderLocator = By.xpath("//div[contains(@class,'loader') or contains(@class,'spinner')]");
     By hotelCardFooter = By.xpath("//div[contains(@class,'hotelListView card-footer')]");
     By bonusPoints = By.xpath(".//*[contains(@id,'hotel_id_bonus')]");
+    By editModeDestination = By.xpath("//*[@class='input-group text-white location-group']/input[@id='location']");
 
     HotelSearchPage hotelSearchPage = new HotelSearchPage(driver);
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
@@ -577,10 +578,14 @@ public class HotelSearchResultPage extends BasePage {
         WebElement editButton = waitForElementClickable(editSearchButton);
         jsScrollToElement(editButton);
         jsClick(editButton);
-        System.out.println("Edit search button clicked");
     }
 
     public void editDestinationInModal(String destination) throws InterruptedException {
+        try {
+            waitForElementVisible(editModeDestination, 10);
+        } catch (Exception e) {
+            System.out.println("Waiting for edit modal to load...");
+        }
         hotelSearchPage.searchByDestination(destination);
     }
 
