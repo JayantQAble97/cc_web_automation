@@ -43,8 +43,6 @@ Feature: Hotel Details Page functionality
     And I get all hotels from hotel result list and click on first hotel
     And I click on view all link to open amenities modal
     Then I should see amenities title on amenities window
-    And I close amenities modal and verify hotel details page is displayed
-
 
     Examples:
       | Destination | CheckIn | CheckOut |

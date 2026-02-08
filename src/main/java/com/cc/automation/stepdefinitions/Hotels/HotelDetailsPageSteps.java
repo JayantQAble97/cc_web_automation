@@ -67,23 +67,16 @@ public class HotelDetailsPageSteps {
     }
 
     @And("I click on view all link to open amenities modal")
-    public void clickViewAllAmenitiesLink() {
+    public void clickViewAllAmenitiesLink() throws InterruptedException {
         selectedHotelName = hotelDetailsPage.getHotelName();
         System.out.println("Hotel before opening amenities: " + selectedHotelName);
-        hotelDetailsPage.clickOnViewAll();
+        hotelDetailsPage.clickOnAmenities();
     }
 
     @Then("I should see amenities title on amenities window")
     public void verifyAmenitiesTitle() {
         Assert.assertTrue("Amenities modal not visible!",
                 hotelDetailsPage.isAmenitiesTitleVisible());
-    }
-
-    @And("I close amenities modal and verify hotel details page is displayed")
-    public void verifyReturnToHotelDetailsPage() {
-        hotelDetailsPage.closeAmenitiesPopup();
-        String hotelAfterReturn = hotelDetailsPage.getHotelName();
-        Assert.assertEquals("Returned to wrong page!", selectedHotelName, hotelAfterReturn);
     }
 
     @And("I click on view map tab to open map")

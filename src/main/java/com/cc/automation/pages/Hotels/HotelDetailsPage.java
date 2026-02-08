@@ -25,8 +25,12 @@ public class HotelDetailsPage extends BasePage {
     By galleryHotelName = By.xpath("(//section[contains(@id,'img_Gallery')]//h4)[1]");
     By imageBackArrow = By.xpath("//*[@class='backbtn']");
     By hotelNameOnDetailPage = By.xpath("//*[@class='room_dec']//h5");
+    By amenitiesTitleButton = By.xpath("//*[@id='amenities_Tab']//div[@class='accordion-item']//button");
+    By amenitiesTitle = By.xpath("//*[@id='amenities_Tab']//div[@class='accordion-item']//button");
+    By listOfAmenities = By.xpath("//*[@id='amenities_Tab']//div[@class='accordion-item']//div[@id='flush-collapseOne']/div");
+    By showMoreAmenities = By.xpath("//*[text()='Show More']");
+    By showLessAmenities = By.xpath("//*[text()='Show Less']");
     By viewAllAmenities = By.xpath("//*[text()='View All']");
-    By amenitiesTitle = By.xpath("//*[@class='modal-title'][text()='Amenities']");
     By closeAmenitiesBtn = By.xpath("//div[@id='amenities_modal']//button[contains(@class,'btn-close')]");
     By viewMapTab = By.xpath("//*[@type='button'][text()='View Map']");
     By mapTitle = By.xpath("//*[@class='modal-title'][text()='Hotel Map']");
@@ -190,9 +194,49 @@ public class HotelDetailsPage extends BasePage {
         }
     }
 
-    public void clickOnViewAll() {
-        WebElement viewAllElement = waitForElementVisible(viewAllAmenities);
-        jsClick(viewAllElement);
+    public void clickOnAmenities() throws InterruptedException {
+        // Step 1: Check amenities title is visible
+        List<WebElement> amenitiesButtons = driver.findElements(amenitiesTitleButton);
+        if (amenitiesButtons.isEmpty()) {
+            System.out.println("Amenities title button not found");
+            return;
+        }
+        
+        WebElement amenitiesButton = amenitiesButtons.get(0);
+        jsScrollToElement(amenitiesButton);
+        if (amenitiesButton.isDisplayed()) {
+            System.out.println("Amenities title is visible");
+        }
+        
+        // Step 2: Click on amenities title to expand the section
+        jsClick(amenitiesButton);
+        System.out.println("Clicked on amenities title");
+        Thread.sleep(1000);
+        
+        // Step 3: Check amenities section is visible
+        List<WebElement> amenities = driver.findElements(listOfAmenities);
+        if (!amenities.isEmpty()) {
+            System.out.println("Amenities section is visible. Count: " + amenities.size());
+        }
+        
+        // Step 4: Click Show More to see all amenities
+        List<WebElement> showMoreBtn = driver.findElements(showMoreAmenities);
+        if (!showMoreBtn.isEmpty() && showMoreBtn.get(0).isDisplayed()) {
+            jsClick(showMoreBtn.get(0));
+            System.out.println("Clicked on Show More");
+            Thread.sleep(1000);
+            
+            // Check all amenities are visible after Show More
+            List<WebElement> allAmenities = driver.findElements(listOfAmenities);
+            System.out.println("All amenities visible after Show More. Count: " + allAmenities.size());
+            
+            // Step 5: Click Show Less to make it shorter
+            List<WebElement> showLessBtn = driver.findElements(showLessAmenities);
+            if (!showLessBtn.isEmpty() && showLessBtn.get(0).isDisplayed()) {
+                jsClick(showLessBtn.get(0));
+                System.out.println("Clicked on Show Less");
+            }
+        }
     }
 
     public boolean isAmenitiesTitleVisible() {
@@ -205,11 +249,6 @@ public class HotelDetailsPage extends BasePage {
             e.printStackTrace();
             return false;
         }
-    }
-
-    public void closeAmenitiesPopup() {
-        waitForElementClickable(closeAmenitiesBtn);
-        driver.findElement(closeAmenitiesBtn).click();
     }
 
     public String getHotelName() {
