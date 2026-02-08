@@ -41,21 +41,7 @@ public class HotelSearchSteps {
         boolean isPlaceholderVisible = hotelSearchPage.validateDestinationPlaceholder();
         Assert.assertTrue("Destination search bar placeholder is not visible on home page", isPlaceholderVisible);
 
-        // Validate placeholder value on home page
-       // String placeholderValue = hotelSearchPage.getDestinationPlaceholderValue();
-        //Assert.assertNotNull("Destination placeholder value should not be null on home page", placeholderValue);
-       // Assert.assertFalse("Destination placeholder value should not be empty on home page", placeholderValue.isEmpty());
-        //System.out.println("Verified destination placeholder value on home page: " + placeholderValue);
-
         hotelSearchPage.clickDestinationInputForPopularLocations();
-
-        //boolean isPlaceholderVisibleInModal = hotelSearchPage.validateDestinationPlaceholderInModal();
-        //Assert.assertTrue("Destination search bar placeholder is not visible on suggestion page", isPlaceholderVisibleInModal);
-
-       // String placeholderValueInModal = hotelSearchPage.getDestinationPlaceholderValueInModal();
-       // Assert.assertNotNull("Destination placeholder value should not be null on suggestion page", placeholderValueInModal);
-       //Assert.assertFalse("Destination placeholder value should not be empty on suggestion page", placeholderValueInModal.isEmpty());
-        //System.out.println("Verified destination placeholder value on suggestion page: " + placeholderValueInModal);
 
         boolean arePopularLocationsVisible = hotelSearchPage.validatePopularLocationsAppear();
         Assert.assertTrue("Popular locations list did not appear after clicking destination input", arePopularLocationsVisible);

@@ -21,7 +21,7 @@ public class HotelDetailsPage extends BasePage {
     By checkInDateText = By.xpath("(//*[contains(@class,'htl_check ')]/div[@class='h_chk_in']/h6)[1]");
     By checkOutDateText = By.xpath("(//*[contains(@class,'htl_check ')]/div[@class='h_chk_in']/h6)[2]");
     By travellerDetailsText = By.xpath("//*[@class='room_dec']/ul/li");
-    By hotelImageIcon = By.xpath("//*[@class='box']");
+    By hotelImageIcon = By.xpath("//*[@class='moreimgmodal show_imgs']");
     By galleryHotelName = By.xpath("(//section[contains(@id,'img_Gallery')]//h4)[1]");
     By imageBackArrow = By.xpath("//*[@class='backbtn']");
     By hotelNameOnDetailPage = By.xpath("//*[@class='room_dec']//h5");
@@ -58,6 +58,7 @@ public class HotelDetailsPage extends BasePage {
     //By roomOptionBonusText = By.xpath(".//*[contains(text(),'BONUS') or contains(text(),'Bonus')]");
     //By roomOptionTaxesFees = By.xpath(".//p[contains(@class,'taxes_fee')]");
     By roomOptionMoreDetails = By.xpath(".//button[contains(@class,'modalLink')]");
+    By backFromImagePage = By.xpath("//*[@id='img_Gallery']//div[@class='container']//span[@class='backbtn']");
 
     public static String hotelName;
     //public static String selectedGuestName;
@@ -399,13 +400,7 @@ public class HotelDetailsPage extends BasePage {
     }
 
     public void clickBackArrow() {
-        try {
-            WebElement back = driver.findElement(By.xpath("//*[@class='searchInnerbox']/a"));
-            jsClick(back);
-            System.out.println("Clicked back arrow.");
-        } catch (Exception e) {
-            System.out.println("Could not click back arrow: " + e.getMessage());
-        }
+        click(backFromImagePage);
     }
 
     public void getAllRoomTypeTitles() {
