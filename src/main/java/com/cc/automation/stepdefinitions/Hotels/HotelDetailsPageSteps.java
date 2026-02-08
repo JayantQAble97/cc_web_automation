@@ -46,7 +46,6 @@ public class HotelDetailsPageSteps {
     public void iVerifyTravellerDetailsAreDisplayedCorrectly() {
         boolean result = hotelDetailsPage.verifyTravellerDetails();
         Assert.assertTrue("Traveller details are not displayed correctly on the Hotel Details Page.", result);
-        System.out.println("Traveller details are displayed correctly.");
     }
 
     @And("I click on image icon and redirect to next page")
