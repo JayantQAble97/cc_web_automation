@@ -48,7 +48,7 @@ public class HotelSearchResultPage extends BasePage {
     By searchHotelInputOnListingPage = By.id("search-input");
     By hotelNameInCard = By.xpath("(//h5[contains(@class,'card-title') and normalize-space()!=''])[9]");
     By viewMapButton = By.id("view_map");
-    By mapViewContainer = By.xpath("//div[contains(@class,'map_view') and contains(@class,'map_view_new')]");
+    By mapViewContainer = By.xpath("//div[@class='result resultSection']");
     By mapMarkers = By.xpath("//gmp-advanced-marker[@aria-label]");
     By loaderLocator = By.xpath("//div[contains(@class,'loader') or contains(@class,'spinner')]");
     By hotelCardFooter = By.xpath("//div[contains(@class,'hotelListView card-footer')]");
@@ -581,7 +581,7 @@ public class HotelSearchResultPage extends BasePage {
     }
 
     public void editDestinationInModal(String destination) throws InterruptedException {
-        hotelSearchPage.searchByDestination("new delhi");
+        hotelSearchPage.searchByDestination(destination);
     }
 
     public void clickUpdateSearchButton() {

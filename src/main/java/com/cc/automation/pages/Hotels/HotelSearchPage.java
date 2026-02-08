@@ -23,7 +23,9 @@ public class HotelSearchPage extends BasePage {
     By checkInDate = By.id("hotel_daterange");
     By hotelCalendarContainer = By.xpath("//*[@class='daterangepicker ltr auto-apply show-calendar opensright']");
     By destinationInput = By.xpath("//*[@class='formDatabox']/input[@id='location']"); // trigger on page
+    By destinationInputInEditMode = By.xpath("//*[@class='input-group text-white location-group']/input[@id='location']"); // edit mode
     By possibleDestinationSuggestLists = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']/li");
+    By possibleDestinationSuggestListsEdit = By.xpath("//*[@class='ui-menu ui-widget ui-widget-content ui-autocomplete ui-front']/li"); // edit mode
     By adultsIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'adults_1')]"); //used for main page
     By childrenIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'children_1')]");// used for main page
     By adultsIncrementInModal = By.xpath("//input[@class='button-plus rounded-circle far fa-plus-circle' and contains(@onclick,'adults_1')]"); //used for edit modal
@@ -134,25 +136,24 @@ public class HotelSearchPage extends BasePage {
 
     public void searchByDestination(String destination) throws InterruptedException {
         lastUsedDestination = destination;
-        boolean isModalAlreadyOpen = isElementVisible(destinationInput, 2);
         
-   /*     if (!isModalAlreadyOpen) {
-            //click(destinationInput);
-            waitForElementVisible(destinationInput, 5);
-        }*/
+        boolean isEditMode = isElementVisible(destinationInputInEditMode, 2);
+        By destinationLocator = isEditMode ? destinationInputInEditMode : destinationInput;
+        By suggestionsLocator = isEditMode ? possibleDestinationSuggestListsEdit : possibleDestinationSuggestLists;
 
-        clear(destinationInput);
-        type(destinationInput, destination);
-        Thread.sleep(5000);
+        waitForElementVisible(destinationLocator, 5);
+        clear(destinationLocator);
+        type(destinationLocator, destination);
+        Thread.sleep(10000);
 
-        waitForDestinationSuggestions();
+        waitForDestinationSuggestions(suggestionsLocator);
         
-        boolean areSuggestionsVisible = isElementVisible(possibleDestinationSuggestLists, 5);
+        boolean areSuggestionsVisible = isElementVisible(suggestionsLocator, 5);
         if (!areSuggestionsVisible) {
             throw new RuntimeException("Destination suggestions are not visible after typing: " + destination);
         }
 
-        List<WebElement> allSuggestions = driver.findElements(possibleDestinationSuggestLists);
+        List<WebElement> allSuggestions = driver.findElements(suggestionsLocator);
         if (allSuggestions.isEmpty()) {
             throw new RuntimeException("No destination suggestions available to select.");
         }
@@ -226,8 +227,18 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void waitForDestinationSuggestions() {
+        By suggestionsLocator;
+        if (isElementVisible(possibleDestinationSuggestListsEdit, 2)) {
+            suggestionsLocator = possibleDestinationSuggestListsEdit;
+        } else {
+            suggestionsLocator = possibleDestinationSuggestLists;
+        }
+        waitForDestinationSuggestions(suggestionsLocator);
+    }
+
+    private void waitForDestinationSuggestions(By suggestionsLocator) {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(possibleDestinationSuggestLists));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(suggestionsLocator));
     }
 
     public boolean selectFilterOption(String filterName) {

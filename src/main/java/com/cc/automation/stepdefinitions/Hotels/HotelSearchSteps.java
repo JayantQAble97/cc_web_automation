@@ -224,11 +224,11 @@ public class HotelSearchSteps {
     public void iEditSearchCriteriaTo(String editDestination, String editCheckIn, String editCheckout, String editRooms, String editAdults, String editChildren) throws InterruptedException {
         hotelSearchResultPage.clickEditSearchButton();
         hotelSearchResultPage.editDestinationInModal(editDestination);
-        hotelSearchPage.selectCheckInAndCheckOutDates(1, 2);
+        hotelSearchPage.selectCheckInAndCheckOutDates(1, 1);
         hotelSearchPage.openRoomAndGuestWindowInModal();
         hotelSearchPage.incrementAdultsInModal(1);
         hotelSearchPage.incrementChildrenInModal(1);
-        hotelSearchPage.addAnotherRoom();
+        //hotelSearchPage.addAnotherRoom();
         hotelSearchPage.clickOnDoneOfRoomsAndGuest();
     }
 

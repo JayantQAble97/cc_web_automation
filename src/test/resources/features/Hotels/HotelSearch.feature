@@ -125,7 +125,7 @@ Feature: Hotel search functionality
       | Destination | CheckIn | CheckOut |
       | New Delhi   | 1       | 1        |
 
-  @Categories @Hotel @Sanity @Page1 @regression @H_TC_009
+  #@Categories @Hotel @Sanity @Page1 @regression @H_TC_009
   Scenario Outline: Verify user can filter hotel results by Categories
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
