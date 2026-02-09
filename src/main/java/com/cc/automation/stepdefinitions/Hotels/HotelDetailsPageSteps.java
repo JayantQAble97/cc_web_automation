@@ -114,6 +114,12 @@ public class HotelDetailsPageSteps {
         hotelDetailsPage.getAllRoomTypeTitles();
     }
 
+    @And("I click on continue button to redirect on Guest Details page")
+    public void clickContinueButtonToGuestDetailsPage() {
+        hotelDetailsPage.clickOnContinueButton();
+        System.out.println("Clicked on Continue button and navigating to Guest Details Page...");
+    }
+
     @Then("I should verify that each room types have earned points displayed")
     public void verifyPointsEarnedForEachRoomType() {
         hotelDetailsPage.verifyEarnedPointsForAllRoomTypes();

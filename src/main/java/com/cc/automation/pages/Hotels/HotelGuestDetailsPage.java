@@ -16,7 +16,6 @@ import static java.lang.Thread.sleep;
 
 public class HotelGuestDetailsPage extends BasePage {
 
-    By continueButton = By.xpath("//button[@type='button'][text()='Continue']");
     By nextButton = By.xpath("//button[@type='button'][text()='Next']");
     By hotelNameGuestDetails = By.xpath("//*[@class='h_detail_info']/h5");
     By roomTypeGuestDetails = By.xpath("(//*[@class='roomname']/h3)[1]");
@@ -56,11 +55,6 @@ public class HotelGuestDetailsPage extends BasePage {
 
     public HotelGuestDetailsPage(WebDriver driver) {
         super(driver);
-    }
-
-
-    public void clickOnContinueButton(){
-        click(continueButton);
     }
 
     public void clickNextButton() {

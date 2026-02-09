@@ -156,10 +156,10 @@ public class HotelSearchPage extends BasePage {
         clear(destinationLocator);
         type(destinationLocator, destination);
 
-        Thread.sleep(3000);
+        Thread.sleep(5000);
         waitForDestinationSuggestions(suggestionsLocator);
 
-        Thread.sleep(2000);
+        Thread.sleep(3000);
         
         List<WebElement> allSuggestions = driver.findElements(suggestionsLocator);
         if (allSuggestions.isEmpty()) {

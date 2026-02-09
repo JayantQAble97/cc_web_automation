@@ -65,6 +65,7 @@ public class HotelDetailsPage extends BasePage {
     //By roomOptionTaxesFees = By.xpath(".//p[contains(@class,'taxes_fee')]");
     By roomOptionMoreDetails = By.xpath(".//button[contains(@class,'modalLink')]");
     By backFromImagePage = By.xpath("//*[@id='img_Gallery']//div[@class='container']//span[@class='backbtn']");
+    By continueButton = By.xpath("//button[@type='button'][text()='Continue']");
 
     public static String hotelName;
     //public static String selectedGuestName;
@@ -376,6 +377,11 @@ public class HotelDetailsPage extends BasePage {
             return false;
         }
     }
+
+    public void clickOnContinueButton(){
+        click(continueButton);
+    }
+
 
     public void clickBackToResultsButton() {
         try {

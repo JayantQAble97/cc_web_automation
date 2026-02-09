@@ -14,12 +14,6 @@ public class HotelGuestDetailsSteps {
     WebDriver driver = DriverFactory.getDriver();
     HotelGuestDetailsPage guestDetailsPage = new HotelGuestDetailsPage(driver);
 
-    @And("I click on continue button to redirect on Guest Details page")
-    public void clickContinueButtonToGuestDetailsPage() {
-        guestDetailsPage.clickOnContinueButton();
-        System.out.println("Clicked on Continue button and navigating to Guest Details Page...");
-    }
-
     @And("I click on Next button to redirect on Checkout page")
     public void clickNextButtonToGuestDetailsPage() {
         guestDetailsPage.clickNextButton();
