@@ -149,9 +149,4 @@ public class HotelDetailsPageSteps {
         Assert.assertTrue("Hotel policies and/or description are not displayed correctly on the Hotel Details Page.", result);
     }
 
-    @And("I click on continue button to redirect on Guest Details page")
-    public void clickContinueButtonToGuestDetailsPage() {
-        hotelDetailsPage.clickOnContinueButton();
-        System.out.println("Clicked on Continue button and navigating to Guest Details Page...");
-    }
 }
