@@ -12,8 +12,7 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I verify that selected hotel name is displayed correctly on guest details page
     And I verify that selected room type name is displayed correctly on Guest details page

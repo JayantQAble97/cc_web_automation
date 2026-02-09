@@ -122,12 +122,15 @@ public class HotelSearchPage extends BasePage {
         waitForElementVisible(hotelCalendarContainer);
         LocalDate checkInDate = LocalDate.now().plusDays(checkInDays);
         selectHotelDateByLocalDate(checkInDate);
-        System.out.println("Selected check-in: " + checkInDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+        String checkInFormatted = checkInDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        System.out.println("Selected check-in: " + checkInFormatted);
+        setScenarioData("checkInDate", checkInFormatted);
 
         LocalDate checkOutDate = checkInDate.plusDays(checkOutDays);
         selectHotelDateByLocalDate(checkOutDate);
-        System.out.println("Selected check-out: " + checkOutDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd")));
-
+        String checkOutFormatted = checkOutDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        System.out.println("Selected check-out: " + checkOutFormatted);
+        setScenarioData("checkOutDate", checkOutFormatted);
     }
 
     public void openHotelsTabAndWait() {
@@ -152,24 +155,39 @@ public class HotelSearchPage extends BasePage {
 
         clear(destinationLocator);
         type(destinationLocator, destination);
-        waitForElementVisible(destinationLocator);
 
-        Thread.sleep(12000);
-
+        Thread.sleep(3000);
         waitForDestinationSuggestions(suggestionsLocator);
+
+        Thread.sleep(2000);
         
         List<WebElement> allSuggestions = driver.findElements(suggestionsLocator);
         if (allSuggestions.isEmpty()) {
             throw new RuntimeException("No destination suggestions available to select.");
         }
-
-        if (allSuggestions.size() < 2) {
-            throw new RuntimeException("Not enough suggestions available. Found: " + allSuggestions.size() + ", need at least 2 for index 1.");
+        WebElement selectedSuggestion = null;
+        String destinationLower = destination.toLowerCase();
+        
+        for (WebElement suggestion : allSuggestions) {
+            String suggestionText = suggestion.getText().trim().toLowerCase();
+            if (suggestionText.contains(destinationLower)) {
+                selectedSuggestion = suggestion;
+                selectedDestinationName = suggestion.getText().trim();
+                System.out.println("Found matching destination: " + selectedDestinationName);
+                break;
+            }
         }
-
-        WebElement selectedSuggestion = allSuggestions.get(1);
-        selectedDestinationName = selectedSuggestion.getText().trim();
-        selectedSuggestion.click();
+        if (selectedSuggestion == null) {
+            if (allSuggestions.size() < 2) {
+                throw new RuntimeException("Not enough suggestions available. Found: " + allSuggestions.size() + ", and no match for: " + destination);
+            }
+            selectedSuggestion = allSuggestions.get(1);
+            selectedDestinationName = selectedSuggestion.getText().trim();
+            System.out.println("No exact match found, using suggestion at index 1: " + selectedDestinationName);
+        }
+        
+        jsScrollToElement(selectedSuggestion);
+        jsClick(selectedSuggestion);
     }
 
     public void clickHotelSearch() {

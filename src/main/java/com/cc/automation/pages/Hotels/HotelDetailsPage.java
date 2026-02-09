@@ -90,8 +90,10 @@ public class HotelDetailsPage extends BasePage {
     public boolean isHotelDetailsPageDisplayed() {
         try {
             WebElement header = waitForElementVisible(hotelNameOnDetailPage);
-            hotelName = String.valueOf(By.id(header.getText()));
-            System.out.println("Hotel Selected: " + hotelName);
+            String hotelNameText = header.getText().trim();
+            hotelName = String.valueOf(By.id(hotelNameText));
+            setScenarioData("hotelName", hotelNameText);
+            System.out.println("Hotel Selected: " + hotelNameText);
             return header.isDisplayed();
         } catch (Exception e) {
             System.out.println("Hotel Details Page NOT opened");

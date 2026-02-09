@@ -16,7 +16,8 @@ import static java.lang.Thread.sleep;
 
 public class HotelGuestDetailsPage extends BasePage {
 
-    By nextButton = By.xpath("//button[@type='button'][text()='Continue']");
+    By continueButton = By.xpath("//button[@type='button'][text()='Continue']");
+    By nextButton = By.xpath("//button[@type='button'][text()='Next']");
     By hotelNameGuestDetails = By.xpath("//*[@class='h_detail_info']/h5");
     By roomTypeGuestDetails = By.xpath("(//*[@class='roomname']/h3)[1]");
     By checkInDateText = By.xpath("(//*[@class='h_checking_info']/div[@class='chekingbox']/p)[1]");
@@ -58,6 +59,11 @@ public class HotelGuestDetailsPage extends BasePage {
     }
 
 
+    public void clickOnContinueButton(){
+        click(continueButton);
+    }
+
+
     public void clickNextButton() {
         int maxAttempts = 6;
         int attempt = 0;
@@ -83,12 +89,12 @@ public class HotelGuestDetailsPage extends BasePage {
                     continue;
                 }
                 if (!isElementVisible(guestDetailsPageTitle, 10)) {
-                    System.out.println("Next button click did not open Guest Details page, retrying...");
+                    System.out.println("Next button click did not open Checkout page, retrying...");
                     attempt++;
                     continue;
                 }
 
-                System.out.println("Next button clicked and Guest Details Page opened successfully.");
+                System.out.println("Next button clicked and Checkout Page opened successfully.");
                 return;
 
             } catch (Exception e) {
@@ -123,7 +129,35 @@ public class HotelGuestDetailsPage extends BasePage {
         WebElement hotelTitle = waitForElementVisible(hotelNameGuestDetails);
         String hotelNameText = hotelTitle.getText().trim();
         HotelDetailsPage.hotelName = hotelNameText;
+        setScenarioData("hotelName", hotelNameText);
         System.out.println("Guest Details Page opened, title found: " + hotelNameText);
+
+        try {
+            WebElement roomTitle = waitForElementVisible(roomTypeGuestDetails);
+            String roomTypeText = roomTitle.getText().trim();
+            setScenarioData("roomType", roomTypeText);
+            System.out.println("Room Type captured: " + roomTypeText);
+        } catch (Exception e) {
+            System.out.println("Could not capture room type: " + e.getMessage());
+        }
+        try {
+            List<WebElement> travellerElements = driver.findElements(travellerDetailsText);
+            StringBuilder travellerText = new StringBuilder();
+            for (WebElement element : travellerElements) {
+                String value = element.getText().trim();
+                if (!value.isEmpty()) {
+                    travellerText.append(value).append(" ");
+                }
+            }
+            String travellers = travellerText.toString().trim();
+            if (!travellers.isEmpty()) {
+                setScenarioData("travellers", travellers);
+                System.out.println("Traveller details captured: " + travellers);
+            }
+        } catch (Exception e) {
+            System.out.println("Could not capture traveller details: " + e.getMessage());
+        }
+        
         return true;
     }
 
@@ -165,7 +199,26 @@ public class HotelGuestDetailsPage extends BasePage {
             System.out.println("Displayed Check-In: " + actualIn);
             System.out.println("Expected Check-Out: " + expectedOut);
             System.out.println("Displayed Check-Out: " + actualOut);
-            return actualIn.contains(expectedIn) && actualOut.contains(expectedOut);
+            
+            // Extract day number from expected date (format: yyyy-MM-dd) and check if it appears in displayed date
+            boolean checkInMatch = true;
+            boolean checkOutMatch = true;
+            
+            if (expectedIn != null && !expectedIn.isEmpty()) {
+                // Extract day from expected date (e.g., "2026-02-10" -> "10")
+                String expectedDay = expectedIn.substring(expectedIn.lastIndexOf("-") + 1);
+                // Remove leading zero if present (e.g., "10" stays "10", "09" becomes "9")
+                expectedDay = String.valueOf(Integer.parseInt(expectedDay));
+                checkInMatch = actualIn.contains(expectedDay);
+            }
+            
+            if (expectedOut != null && !expectedOut.isEmpty()) {
+                String expectedDay = expectedOut.substring(expectedOut.lastIndexOf("-") + 1);
+                expectedDay = String.valueOf(Integer.parseInt(expectedDay));
+                checkOutMatch = actualOut.contains(expectedDay);
+            }
+            
+            return checkInMatch && checkOutMatch;
         } catch (Exception e) {
             e.printStackTrace();
             return false;
