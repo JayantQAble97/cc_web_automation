@@ -152,6 +152,7 @@ public class HotelSearchPage extends BasePage {
 
         clear(destinationLocator);
         type(destinationLocator, destination);
+        waitForElementVisible(destinationLocator);
 
         Thread.sleep(12000);
 

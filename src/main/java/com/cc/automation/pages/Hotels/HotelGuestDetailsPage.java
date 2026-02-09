@@ -16,7 +16,7 @@ import static java.lang.Thread.sleep;
 
 public class HotelGuestDetailsPage extends BasePage {
 
-    By nextButton = By.xpath("//button[@type='button'][text()='Next']");
+    By nextButton = By.xpath("//button[@type='button'][text()='Continue']");
     By hotelNameGuestDetails = By.xpath("//*[@class='h_detail_info']/h5");
     By roomTypeGuestDetails = By.xpath("(//*[@class='roomname']/h3)[1]");
     By checkInDateText = By.xpath("(//*[@class='h_checking_info']/div[@class='chekingbox']/p)[1]");
