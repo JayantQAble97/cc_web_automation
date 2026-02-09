@@ -624,33 +624,20 @@ public class HotelDetailsPage extends BasePage {
     }
 
     public void openMoreRoomTypesAndPrintAll() throws InterruptedException {
-        // Step 1: Check View More option is visible
         if (isElementVisible(moreRoomButton, 10)) {
             System.out.println("View more rooms option is visible");
-            
-            // Step 2: Click on View More
             WebElement viewMoreBtn = driver.findElement(moreRoomButton);
             jsClick(viewMoreBtn);
             System.out.println("Clicked on View more rooms");
-            Thread.sleep(1000);
-            
-            // Step 3: Check more rooms are visible
             List<WebElement> rooms = driver.findElements(roomTypeTitles);
             if (!rooms.isEmpty()) {
                 System.out.println("More rooms are visible. Total rooms: " + rooms.size());
             }
-            
-            // Step 4: Check View Less Rooms option is showing
             if (isElementVisible(lessRoomsButton, 10)) {
                 System.out.println("View Less Rooms option is visible");
-                
-                // Step 5: Click on View Less Rooms
                 WebElement viewLessBtn = driver.findElement(lessRoomsButton);
                 jsClick(viewLessBtn);
                 System.out.println("Clicked on View Less Rooms");
-                Thread.sleep(1000);
-                
-                // Step 6: Check View more rooms is showing again
                 if (isElementVisible(moreRoomButton, 10)) {
                     System.out.println("View more rooms option is visible again");
                 }
