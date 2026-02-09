@@ -1,7 +1,6 @@
 package com.cc.automation.stepdefinitions.Hotels;
 
 import com.cc.automation.pages.Hotels.HotelCheckoutPage;
-import com.cc.automation.pages.Hotels.HotelDetailsPage;
 import com.cc.automation.pages.Hotels.HotelDetailsResultPage;
 import com.cc.automation.pages.Hotels.HotelGuestDetailsPage;
 import com.cc.automation.utils.DriverFactory;
@@ -14,13 +13,6 @@ public class HotelGuestDetailsSteps {
 
     WebDriver driver = DriverFactory.getDriver();
     HotelGuestDetailsPage guestDetailsPage = new HotelGuestDetailsPage(driver);
-    HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
-
-    @And("I click on continue button to redirect on Guest Details page")
-    public void clickContinueButtonToGuestDetailsPage() {
-        hotelDetailsPage.clickOnContinueButton();
-        System.out.println("Clicked on Continue button and navigating to Guest Details Page...");
-    }
 
     @And("I click on Next button to redirect on Checkout page")
     public void clickNextButtonToGuestDetailsPage() {
