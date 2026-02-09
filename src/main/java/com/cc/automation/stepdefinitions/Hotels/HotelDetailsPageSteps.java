@@ -131,7 +131,7 @@ public class HotelDetailsPageSteps {
     }
 
     @Then("I click on room types and should see more room types displayed")
-    public void openMoreRoomTypesAndVerify() {
+    public void openMoreRoomTypesAndVerify() throws InterruptedException {
         hotelDetailsPage.openMoreRoomTypesAndPrintAll();
     }
 

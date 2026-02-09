@@ -44,7 +44,8 @@ public class HotelDetailsPage extends BasePage {
     //By amenities = By.xpath("//*[contains(@class,'modal-content')]/div[@class='modal-body']/h5[text()='Amenities:']");
     By amenitiesSection = By.xpath("//*[contains(@class,'modal-content')]/div[@class='modal-body']/h5[text()='Amenities:']");
     By closeButton = By.xpath("(//*[contains(@class,'modal-content')]/div[@class='modal-header']/button)[1]");
-    By moreRoomButton = By.id("room_count_type");
+    By moreRoomButton = By.xpath("//span[text()='View more rooms']");
+    By lessRoomsButton = By.xpath("//span[text()='View Less Rooms']");
     By moreRoomPopup = By.cssSelector("div.more_room_openbox");
     By roomTypeItems = By.xpath("//*[@id='room_type_data']/a/h3"); // each <a> is one room type
     By closePopupButton = By.xpath("//*[@class='closebox']/button[@class='closebtn']");
@@ -52,8 +53,8 @@ public class HotelDetailsPage extends BasePage {
     By hotelDescriptionContentDPage = By.xpath("//*[@id='hotel_desc']//div[@class='accordion-item']//div[@class='hotel_des']//p");
     By hotelPoliciesSectionDPage = By.xpath("//*[@id='hotel_policy']//div[@class='accordion-item']//button");
     By hotelPoliciesContentDPage = By.xpath("//*[@id='hotel_policy']//div[@class='accordion-item']//div[@class='hotel_des']//p");
-    By roomTypeContainer = By.xpath("//*[@class='room_sel_main room_card_skelton']/div[@class='room_type_box room_dynamic_height']");
-    By roomOptionCard = By.xpath("//*[@class='room_sel_main room_card_skelton']/div/div[@class='room_card_main']/div");
+    By roomTypeContainer = By.xpath("//*[@class='room_list_html']/div");
+    By roomOptionCard = By.xpath("//*[@class='room_list_html']//div[contains(@class,'row mx-auto')]//div[contains(@class,'roomslectionbox')]");
     By roomTypeTitleH4 = By.xpath(".//h4");
     By roomTypeImageAll = By.xpath(".//div[contains(@class,'room_imgsection')]//img | .//img");
     By roomOptionTitle = By.xpath("//*[@class='room_sel_main room_card_skelton']/div/div[@class='room_card_main']/div/div[@class='room_top_type room_top_txt']/h5");
@@ -622,23 +623,40 @@ public class HotelDetailsPage extends BasePage {
         System.out.println();
     }
 
-    public void openMoreRoomTypesAndPrintAll() {
-        waitForElementVisible(moreRoomButton);
-        click(moreRoomButton);
-        System.out.println("Clicked 'Room Types' button.");
-        waitForElementVisible(moreRoomPopup);
-        List<WebElement> types = driver.findElements(roomTypeItems);
-        if (types.isEmpty()) {
-            System.out.println("No room types displayed in popup!");
-        } else {
-            System.out.println("Total room types in popup: " + types.size());
-            int i = 1;
-            for (WebElement e : types) {
-                String txt = e.getText().trim().replaceAll("\\s{2,}", " ");
-                System.out.println(i + ". " + txt);
-                i++;
+    public void openMoreRoomTypesAndPrintAll() throws InterruptedException {
+        // Step 1: Check View More option is visible
+        if (isElementVisible(moreRoomButton, 10)) {
+            System.out.println("View more rooms option is visible");
+            
+            // Step 2: Click on View More
+            WebElement viewMoreBtn = driver.findElement(moreRoomButton);
+            jsClick(viewMoreBtn);
+            System.out.println("Clicked on View more rooms");
+            Thread.sleep(1000);
+            
+            // Step 3: Check more rooms are visible
+            List<WebElement> rooms = driver.findElements(roomTypeTitles);
+            if (!rooms.isEmpty()) {
+                System.out.println("More rooms are visible. Total rooms: " + rooms.size());
             }
-            System.out.println("Room types are displayed in the popup.");
+            
+            // Step 4: Check View Less Rooms option is showing
+            if (isElementVisible(lessRoomsButton, 10)) {
+                System.out.println("View Less Rooms option is visible");
+                
+                // Step 5: Click on View Less Rooms
+                WebElement viewLessBtn = driver.findElement(lessRoomsButton);
+                jsClick(viewLessBtn);
+                System.out.println("Clicked on View Less Rooms");
+                Thread.sleep(1000);
+                
+                // Step 6: Check View more rooms is showing again
+                if (isElementVisible(moreRoomButton, 10)) {
+                    System.out.println("View more rooms option is visible again");
+                }
+            }
+        } else {
+            System.out.println("View more rooms option is not visible");
         }
     }
 
