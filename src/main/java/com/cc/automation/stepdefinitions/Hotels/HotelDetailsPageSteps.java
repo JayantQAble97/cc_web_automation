@@ -3,6 +3,7 @@ package com.cc.automation.stepdefinitions.Hotels;
 import com.cc.automation.enums.CardType;
 import com.cc.automation.pages.Hotels.HotelDetailsPage;
 import com.cc.automation.pages.Hotels.HotelDetailsResultPage;
+import com.cc.automation.pages.Hotels.HotelGuestDetailsPage;
 import com.cc.automation.utils.DriverFactory;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -14,6 +15,7 @@ public class HotelDetailsPageSteps {
     WebDriver driver = DriverFactory.getDriver();
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
     HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
+    HotelGuestDetailsPage hotelGuestDetailsPage = new HotelGuestDetailsPage(driver);
     private CardType selectedCard;
 
     String selectedHotelName;
@@ -145,4 +147,5 @@ public class HotelDetailsPageSteps {
         boolean result = hotelDetailsPage.verifyHotelPoliciesAndDescription();
         Assert.assertTrue("Hotel policies and/or description are not displayed correctly on the Hotel Details Page.", result);
     }
+
 }

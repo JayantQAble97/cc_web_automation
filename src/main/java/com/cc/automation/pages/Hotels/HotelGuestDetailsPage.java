@@ -63,7 +63,6 @@ public class HotelGuestDetailsPage extends BasePage {
         click(continueButton);
     }
 
-
     public void clickNextButton() {
         int maxAttempts = 6;
         int attempt = 0;
