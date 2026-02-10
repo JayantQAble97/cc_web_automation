@@ -32,7 +32,6 @@ public class HotelGuestDetailsSteps {
     public void verifyGuestDetailsPageOpened() {
         boolean result = guestDetailsPage.verifyGuestDetailsPageOpened();
         Assert.assertTrue("Guest Details Page not opened successfully!", result);
-       // System.out.println("Guest Details Page opened successfully.");
     }
 
     @And("I verify that selected hotel name is displayed correctly on guest details page")
@@ -60,34 +59,6 @@ public class HotelGuestDetailsSteps {
         System.out.println("Traveller details displayed correctly.");
     }
 
-    @And("I click on add Guest button and redirect to room page")
-    public void clickAddGuestBtnAndRedirect() {
-        //guestDetailsPage.clickAddGuestButton();
-        boolean result = guestDetailsPage.verifyRoomPageOpened();
-        Assert.assertTrue("Room page did not open after clicking Add Guest button", result);
-        System.out.println("Successfully navigated to Room page");
-    }
-
-    @And("I click on first Guest from saved guest list")
-    public void clickFirstSavedGuest() {
-        boolean result = guestDetailsPage.selectFirstSavedGuest();
-        Assert.assertTrue("Unable to click first saved guest from list", result);
-        System.out.println("First saved guest clicked successfully");
-    }
-
-    @And("I click on Add button and redirect to Guest Details page")
-    public void clickAddBtnAndRedirectToGuestDetails() {
-        boolean result = guestDetailsPage.clickAddButtonAndReturn();
-        Assert.assertTrue("Did not return to Guest Details page after clicking Add button", result);
-        System.out.println("Successfully returned to Guest Details Page");
-    }
-
-    @And("I click on Add New Guest hyper link")
-    public void clickAddNewGuestLink() {
-        guestDetailsPage.clickAddNewGuest();
-        System.out.println("Add New Guest hyperlink clicked successfully");
-    }
-
     @And("I click on radio button to provide suffix")
     public void selectSuffixRadio() {
         boolean result = guestDetailsPage.selectSuffixRadio();
@@ -97,11 +68,29 @@ public class HotelGuestDetailsSteps {
 
     @And("I enter a first name and last name")
     public void enterFirstAndLastName() {
-        String firstName = "John";
-        String lastName = "Doe";
-        boolean result = guestDetailsPage.enterFirstAndLastName(firstName, lastName);
-        Assert.assertTrue("Failed to enter first and last name", result);
+        boolean isInternationalBooking = guestDetailsPage.isPanFieldVisibleInPrimaryGuestSection();
+        
+        String firstName;
+        String lastName;
+        
+        if (isInternationalBooking) {
+            firstName = "Lata";
+            lastName = "Kumari";
+            boolean result = guestDetailsPage.enterFirstAndLastNameForInternational(firstName, lastName);
+            Assert.assertTrue("Failed to enter first and last name for international booking", result);
+        } else {
+            firstName = "John";
+            lastName = "Doe";
+            boolean result = guestDetailsPage.enterFirstAndLastName(firstName, lastName);
+            Assert.assertTrue("Failed to enter first and last name", result);
+        }
         System.out.println("First and Last name entered successfully: " + firstName + " " + lastName);
+    }
+
+    @And("I enter the PAN card details for internation destination")
+    public void enterPanCardDetailsForInternationalDestination() {
+        boolean result = guestDetailsPage.enterPanCardDetailsForInternationalDestination();
+        Assert.assertTrue("Failed to enter PAN card details for international destination. PAN field may not be visible or details could not be entered.", result);
     }
 
     @And("I enter email id after clearing existing email id")

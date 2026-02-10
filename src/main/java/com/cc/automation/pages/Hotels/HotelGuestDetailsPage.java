@@ -39,26 +39,17 @@ public class HotelGuestDetailsPage extends BasePage {
     By priceEarnBox = By.xpath("//*[@class='price_earnbox']");
     By nextButtonToCheckout = By.xpath("//*[@type='button'][text()='Next']");
     By checkoutPageTitle = By.xpath("//*[text()='Checkout']");
-    
-    // Locators for total amount and earned points on Guest Details page
-    By totalAmountGuestDetailsPage = By.xpath("//*[@class=\"point_amountbox\"]/span[@class=\"grandtotal_after_red\"]");
-    By earnedPointsGuestDetailsPage = By.xpath("//*[@class=\"price_earnbox\"]/p[contains(@class,'show_on_price_summary')]");
-    // PAN card related locators
-    By panMandatoryMessage = By.xpath("//*[text()='PAN details required for international booking']");
+    By totalAmountGuestDetailsPage = By.xpath("//*[@class='point_amountbox']/span[@class='grandtotal_after_red']");
+    By earnedPointsGuestDetailsPage = By.xpath("//*[@class='price_earnbox']/p[contains(@class,'show_on_price_summary')]");
+    By panMandatoryMessage = By.id("pan_numberer-error");
     By panNumberField = By.id("pan_number");
     By panCheckbox = By.id("pan_checkbox");
     By msRadioButton = By.xpath("//*[@class='formradio']/label[@class='radio-custom-label'][text()='Ms.']");
     By newGuestDetailsSection = By.id("add_guest_form");
-
-    // Primary guest section locators (top of Guest Details / Checkout page)
     By primaryGuestSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'primary guest details')]");
     By primaryGuestFirstNameField = By.xpath("//input[contains(@class,'adult-first-name') and contains(@id,'first_name')]");
     By primaryGuestLastNameField = By.xpath("//input[contains(@class,'adult-last-name') and contains(@id,'last_name')]");
-
-    // Your information section locators
     By yourInformationSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'your information')]");
-
-    // GST information section locators
     By gstInformationSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'gst information')]");
 
     HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
@@ -234,7 +225,7 @@ public class HotelGuestDetailsPage extends BasePage {
         while (attempt < maxAttempts) {
             try {
                 WebElement nextBtn = waitForElementVisible(continueButton);
-                System.out.println("Clicking Next button to go to Guest Details Page | Attempt: "
+                System.out.println("Clicking Continue button to navigate on Guest Details Page | Attempt: "
                         + (attempt + 1) + " | Hotel index: " + currentIndex);
                 jsScrollToElement(nextBtn);
                 jsClick(nextBtn);
@@ -251,16 +242,16 @@ public class HotelGuestDetailsPage extends BasePage {
                     continue;
                 }
                 if (!isElementVisible(guestDetailsPageTitle, 10)) {
-                    System.out.println("Next button click did not open Checkout page, retrying...");
+                    System.out.println("Continue button click did not open Guest datails page, retrying...");
                     attempt++;
                     continue;
                 }
 
-                System.out.println("Next button clicked and Checkout Page opened successfully.");
+                System.out.println("Continue button clicked and Guest Details Page opened successfully.");
                 return;
 
             } catch (Exception e) {
-                System.out.println("Failed to click Next button (attempt " + (attempt + 1) + ")");
+                System.out.println("Failed to click Continue button (attempt " + (attempt + 1) + ")");
                 e.printStackTrace();
                 attempt++;
             }
@@ -361,15 +352,12 @@ public class HotelGuestDetailsPage extends BasePage {
             System.out.println("Displayed Check-In: " + actualIn);
             System.out.println("Expected Check-Out: " + expectedOut);
             System.out.println("Displayed Check-Out: " + actualOut);
-            
-            // Extract day number from expected date (format: yyyy-MM-dd) and check if it appears in displayed date
+
             boolean checkInMatch = true;
             boolean checkOutMatch = true;
             
             if (expectedIn != null && !expectedIn.isEmpty()) {
-                // Extract day from expected date (e.g., "2026-02-10" -> "10")
                 String expectedDay = expectedIn.substring(expectedIn.lastIndexOf("-") + 1);
-                // Remove leading zero if present (e.g., "10" stays "10", "09" becomes "9")
                 expectedDay = String.valueOf(Integer.parseInt(expectedDay));
                 checkInMatch = actualIn.contains(expectedDay);
             }
@@ -409,161 +397,56 @@ public class HotelGuestDetailsPage extends BasePage {
         }
     }
 
-    public void clickAddGuestButton() {
-        WebElement addGuest = waitForElementVisible(addGuestButton);
-        jsClick(addGuest);
-        System.out.println("Add Guest button clicked successfully");
-    }
-
-    public boolean verifyRoomPageOpened() {
+    public boolean isPanFieldVisibleInPrimaryGuestSection() {
         try {
-            WebElement title = waitForElementVisible(roomPageTitle);
-            System.out.println("Redirected to Room Page. Title displayed: " + title.getText());
-            return true;
+            return isElementVisible(panNumberField, 5);
         } catch (Exception e) {
-            System.out.println("Failed to redirect to Room page");
             return false;
         }
     }
 
-    public boolean selectFirstSavedGuest() {
+    public boolean enterPanCardDetailsForInternationalDestination() {
         try {
-            List<WebElement> guests = waitForAllElementsVisible(savedGuestList);
-
-            if (guests.size() > 0) {
-                WebElement firstGuest = guests.get(0);
-                String guestName = firstGuest.getText().trim();
-                WebElement radioBtn = waitForElementClickable(radioButton);
-                System.out.println(" Selecting saved guest: " + guestName);
-                jsClick(radioBtn);
-                System.out.println(" Guest selected: " + guestName);
-                setScenarioData("selectedGuestName", guestName);
-                HotelGuestDetailsPage.selectedGuestName = guestName;
-                return true;
-            } else {
-                System.out.println(" No saved guests found");
+            boolean primaryGuestSectionVisible = isPrimaryGuestSectionVisible();
+            if (!primaryGuestSectionVisible) {
+                System.out.println("Primary guest details section is not visible");
                 return false;
             }
-        } catch (Exception e) {
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public boolean clickAddButtonAndReturn() {
-        WebElement addBtn = waitForElementVisible(addButton);
-        jsClick(addBtn);
-
-        if (isPanMandatoryMessageDisplayed()) {
-            System.out.println("PAN card mandatory validation detected for international booking");
-            handlePanMandatoryFlow();
-        } else {
-            System.out.println("No PAN card mandatory validation - continuing with normal flow");
-        }
-
-        boolean landedOnGuestPage = isElementVisible(guestDetailsPageTitle, 15);
-        if (landedOnGuestPage) {
-            String titleText = driver.findElement(guestDetailsPageTitle).getText();
-            System.out.println("Redirected back to Guest Details Page. Title: " + titleText);
-        } else {
-            System.out.println("Guest Details page title not visible within timeout.");
-        }
-        return landedOnGuestPage;
-    }
-
-    public boolean isPanMandatoryMessageDisplayed() {
-        try {
-            return isElementVisible(panMandatoryMessage, 3);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    public void handlePanMandatoryFlow() {
-        try {
-            WebElement panMessage = waitForElementVisible(panMandatoryMessage);
-            jsScrollToElement(panMessage);
-            clickAddNewGuest();
-
-            if (isNewGuestDetailsSectionOpened()) {
-                //System.out.println("New guest details section opened successfully");
-                selectMsRadioButton();
-
-                String firstName = "Lata";
-                String lastName = "Kumari";
-                enterFirstAndLastName(firstName, lastName);
-                enterPanNumber("IMLPK5974G");
-                clickPanCheckbox();
-                WebElement addBtn = waitForElementVisible(addButton);
-                jsScrollToElement(addBtn);
-                jsClick(addBtn);
-                System.out.println("Add button clicked after filling PAN details");
-            } else {
-                System.out.println("New guest details section not opened");
+            boolean panFieldVisible = isElementVisible(panNumberField, 10);
+            if (!panFieldVisible) {
+                System.out.println("PAN card field is not visible in primary guest details section for international booking");
+                return false;
             }
-        } catch (Exception e) {
-            System.out.println("Error handling PAN mandatory flow: " + e.getMessage());
-            e.printStackTrace();
-        }
-    }
-
-    public boolean isNewGuestDetailsSectionOpened() {
-        try {
-            return isElementVisible(newGuestDetailsSection, 5);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    public void selectMsRadioButton() {
-        WebElement msRadio = waitForElementClickable(msRadioButton);
-        jsScrollToElement(msRadio);
-        jsClick(msRadio);
-}
-
-    public boolean enterPanNumber(String panNumber) {
-        try {
+            String panNumber = "IMLPK5974G";
             WebElement panField = waitForElementVisible(panNumberField);
             jsScrollToElement(panField);
             type(panNumberField, panNumber);
             System.out.println("PAN Number entered successfully: " + panNumber);
-            return true;
-        } catch (Exception e) {
-            System.out.println("Failed to enter PAN Number");
-            e.printStackTrace();
-            return false;
-        }
-    }
-
-    public boolean clickPanCheckbox() {
-        try {
-            WebElement panCheck = waitForElementClickable(panCheckbox);
-            jsScrollToElement(panCheck);
-            if (!panCheck.isSelected()) {
-                jsClick(panCheck);
-                System.out.println("PAN checkbox clicked successfully");
+            boolean panCheckboxVisible = isElementVisible(panCheckbox, 5);
+            if (panCheckboxVisible) {
+                WebElement panCheck = waitForElementClickable(panCheckbox);
+                jsScrollToElement(panCheck);
+                if (!panCheck.isSelected()) {
+                    jsClick(panCheck);
+                    System.out.println("PAN checkbox clicked successfully");
+                } else {
+                    System.out.println("PAN checkbox already selected");
+                }
             } else {
-                System.out.println("PAN checkbox already selected");
+                System.out.println("PAN checkbox is not visible, but continuing...");
             }
-            return true;
+            String enteredPan = getElementAttribute("value", panNumberField);
+            if (enteredPan == null || enteredPan.isEmpty()) {
+                enteredPan = getElementAttribute("data-value", panNumberField);
+            }
+            boolean panEnteredCorrectly = panNumber.equals(enteredPan);
+            System.out.println("PAN Number verification - Expected: " + panNumber + ", Actual: " + enteredPan);
+
+            return panEnteredCorrectly;
         } catch (Exception e) {
-            System.out.println("Failed to click PAN checkbox");
+            System.out.println("Error entering PAN card details for international destination: " + e.getMessage());
             e.printStackTrace();
             return false;
-        }
-    }
-
-    public void clickAddNewGuest() {
-        try {
-            WebElement addGuest = waitForElementVisible(addNewGuestLink);
-            System.out.println(" Scrolling to Add New Guest hyperlink ...");
-            jsScrollToElement(addGuest);
-            System.out.println(" Clicking on Add New Guest hyperlink ...");
-            jsClick(addGuest);
-            System.out.println(" Add New Guest hyperlink clicked successfully");
-        } catch (Exception e) {
-            System.out.println(" Error clicking Add New Guest hyperlink");
-            e.printStackTrace();
         }
     }
 
@@ -603,6 +486,39 @@ public class HotelGuestDetailsPage extends BasePage {
             HotelGuestDetailsPage.selectedGuestName = fullName;
             return true;
         } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean enterFirstAndLastNameForInternational(String firstName, String lastName) {
+        try {
+            boolean primaryGuestSectionVisible = isPrimaryGuestSectionVisible();
+            if (!primaryGuestSectionVisible) {
+                System.out.println("Primary guest details section is not visible");
+                return false;
+            }
+            WebElement firstNameInput = waitForElementVisible(primaryGuestFirstNameField);
+            WebElement lastNameInput = waitForElementVisible(primaryGuestLastNameField);
+            
+            jsScrollToElement(firstNameInput);
+            clear(primaryGuestFirstNameField);
+            type(primaryGuestFirstNameField, firstName);
+            
+            jsScrollToElement(lastNameInput);
+            clear(primaryGuestLastNameField);
+            type(primaryGuestLastNameField, lastName);
+            
+            System.out.println("Entered First Name for international booking: " + firstName);
+            System.out.println("Entered Last Name for international booking: " + lastName);
+            
+            setScenarioData("newGuestFirstName", firstName);
+            setScenarioData("newGuestLastName", lastName);
+            String fullName = firstName + " " + lastName;
+            HotelGuestDetailsPage.selectedGuestName = fullName;
+            return true;
+        } catch (Exception e) {
+            System.out.println("Error entering first and last name for international booking: " + e.getMessage());
             e.printStackTrace();
             return false;
         }
@@ -755,36 +671,6 @@ public class HotelGuestDetailsPage extends BasePage {
             System.out.println("Failed to enter Company Name");
             e.printStackTrace();
             return false;
-        }
-    }
-
-    public boolean captureAmountAndPointsOnRoomPage() {
-        try {
-            WebElement priceBox = waitForElementVisible(priceEarnBox);
-            jsScrollToElement(priceBox);
-            sleep(1000);
-            String value = priceBox.getText().trim();
-            System.out.println("Captured on Room Page: " + value);
-            setScenarioData("roomAmountPoints", value);
-            return true;
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-
-    public boolean validateAmountAndPointsOnGuestDetailsPage() {
-        String expected = getScenarioData("roomAmountPoints");
-        try {
-            jsScrollToElement(driver.findElement(priceEarnBox));
-            String displayed = driver.findElement(priceEarnBox).getText().trim();
-            System.out.println("Expected: " + expected);
-            System.out.println("Displayed: " + displayed);
-            return displayed.contains(expected);
-        } catch (Exception e) {
-            System.out.println("Amount bar not visible on Guest Details Page");
-            System.out.println("Validate in booking summary instead");
-            return true;
         }
     }
 
@@ -946,28 +832,23 @@ public class HotelGuestDetailsPage extends BasePage {
             jsScrollToElement(next);
             jsClick(next);
             System.out.println("Next button clicked successfully");
+            isPanCardErrorMessageDisplayed();
+
         } catch (Exception e) {
             System.out.println("Failed to click Next button for Checkout Page navigation");
             e.printStackTrace();
         }
     }
 
-/*    public boolean verifyCheckoutPageOpened() {
-        try {
-            WebElement title = waitForElementVisible(checkoutPageTitle);
-            System.out.println("Checkout Page opened successfully. Title: " + title.getText());
-            return true;
-        } catch (Exception e) {
-            System.out.println("sCheckout Page did not open!!");
-            return false;
-        }
-    }*/
-
-    // Handles the WebEngage marketing popup shown in an iframe on Checkout.
+    public void isPanCardErrorMessageDisplayed(){
+        isElementVisible(panMandatoryMessage);
+        clear(firstNameField);
+        type(firstNameField,"Lata");
+        click(nextButtonToCheckout);
+    }
 
     public void handleMarketingPopup() {
         try {
-            // Short wait so the iframe + popup can render
             Thread.sleep(800);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

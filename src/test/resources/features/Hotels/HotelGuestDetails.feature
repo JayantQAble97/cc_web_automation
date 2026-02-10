@@ -120,18 +120,18 @@ Feature: Hotel Details Page functionality
       | Mumbai      | 1       | 1        |
 
   @Hotel @regression @prodsanity
-  Scenario Outline: Verify that the PAN Card field would show for the international hotel bookings
+  Scenario Outline: Verify that the PAN Card field would show for the international hotel bookings and able to redirect on checkout page after entering PAN card details
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    #And I click on select room tab to view room types
     And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
+    And I enter the PAN card details for internation destination
+    And I click on Next button to redirect to Checkout page
+    Then I should see the Checkout page opened successfully
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Dubai       | 1       | 1        |
+      | Singapore    | 1       | 1        |
