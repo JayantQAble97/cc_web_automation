@@ -30,8 +30,8 @@ public class HotelGuestDetailsPage extends BasePage {
     By radioButton = By.xpath("//*[@class='roomgestinner']/div[@class='GuestInfoLeft']/div/input[@type='radio']");
     By addNewGuestLink = By.id("add_guest_btn");
     By suffixRadioGroup = By.xpath("//*[@class='formRadiosection salutation']/div");
-    By firstNameField = By.id("first_name");
-    By lastNameField = By.id("last_name");
+    By firstNameField = By.xpath("//*[@class='formSection row main_guest_div']//div[contains(@class,'form-floating')]/input[contains(@class,'adult-first-name')]");
+    By lastNameField = By.xpath("//*[@class='formSection row main_guest_div']//div[contains(@class,'form-floating')]/input[contains(@class,'adult-last-name')]");
     By emailField = By.xpath("//*[@id='floatemail']");
     By phoneField = By.xpath("//*[@id='floatphone']");
     By gstNumberField = By.xpath("//*[@id='gst_number']");
@@ -591,7 +591,9 @@ public class HotelGuestDetailsPage extends BasePage {
         try {
             waitForElementVisible(firstNameField);
             waitForElementVisible(lastNameField);
+            clear(firstNameField);
             type(firstNameField, firstName);
+            clear(lastNameField);
             type(lastNameField, lastName);
             System.out.println("Entered First Name: " + firstName);
             System.out.println("Entered Last Name: " + lastName);
@@ -1037,10 +1039,8 @@ public class HotelGuestDetailsPage extends BasePage {
 
     public void waitForPageLoadComplete() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        // Wait for document.readyState == complete
         wait.until(driver -> ((JavascriptExecutor) driver)
                 .executeScript("return document.readyState").equals("complete"));
-        // Wait for jQuery/Ajax (if available)
         try {
             wait.until(driver -> (Boolean) ((JavascriptExecutor) driver)
                     .executeScript("return (window.jQuery != null) && (jQuery.active === 0);"));
