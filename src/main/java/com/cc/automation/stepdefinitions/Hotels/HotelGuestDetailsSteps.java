@@ -16,13 +16,7 @@ public class HotelGuestDetailsSteps {
     HotelGuestDetailsPage guestDetailsPage = new HotelGuestDetailsPage(driver);
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
 
-    @And("I click on continue button to redirect on Guest Details page")
-    public void clickContinueButtonToGuestDetailsPage() {
-        hotelDetailsPage.clickOnContinueButton();
-        System.out.println("Clicked on Continue button and navigating to Guest Details Page...");
-    }
-
-    @And("I click on Next button to redirect on Checkout page")
+    @And("I click on Next button to redirect on Guest Details page")
     public void clickNextButtonToGuestDetailsPage() {
         guestDetailsPage.clickNextButton();
         System.out.println("Clicked on Next button and navigating to Checkout Page...");

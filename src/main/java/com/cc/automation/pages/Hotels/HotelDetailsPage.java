@@ -378,19 +378,6 @@ public class HotelDetailsPage extends BasePage {
         }
     }
 
-    public void clickOnContinueButton(){
-        try {
-            WebElement continueBtn = waitForElementVisible(continueButton);
-            jsScrollToElement(continueBtn);
-            jsClick(continueBtn);
-            System.out.println("Clicked on Continue button");
-        } catch (Exception e) {
-            System.out.println("Error clicking Continue button: " + e.getMessage());
-            throw e;
-        }
-    }
-
-
     public void clickBackToResultsButton() {
         try {
             driver.switchTo().defaultContent();
