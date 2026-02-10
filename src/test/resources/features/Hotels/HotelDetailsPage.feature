@@ -94,7 +94,7 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
+    #And I click on select room tab to view room types
     Then I click on room types and should see more room types displayed
     #And I click on close button and return room types of page
 
