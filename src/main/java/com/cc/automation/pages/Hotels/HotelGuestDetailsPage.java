@@ -39,6 +39,10 @@ public class HotelGuestDetailsPage extends BasePage {
     By priceEarnBox = By.xpath("//*[@class='price_earnbox']");
     By nextButtonToCheckout = By.xpath("//*[@type='button'][text()='Next']");
     By checkoutPageTitle = By.xpath("//*[text()='Checkout']");
+    
+    // Locators for total amount and earned points on Guest Details page
+    By totalAmountGuestDetailsPage = By.xpath("//*[@class=\"point_amountbox\"]/span[@class=\"grandtotal_after_red\"]");
+    By earnedPointsGuestDetailsPage = By.xpath("//*[@class=\"price_earnbox\"]/p[contains(@class,'show_on_price_summary')]");
     // PAN card related locators
     By panMandatoryMessage = By.xpath("//*[text()='PAN details required for international booking']");
     By panNumberField = By.id("pan_number");
@@ -766,6 +770,7 @@ public class HotelGuestDetailsPage extends BasePage {
         }
     }
 
+
     public boolean validateAmountAndPointsOnGuestDetailsPage() {
         String expected = getScenarioData("roomAmountPoints");
         try {
@@ -778,6 +783,59 @@ public class HotelGuestDetailsPage extends BasePage {
             System.out.println("Amount bar not visible on Guest Details Page");
             System.out.println("Validate in booking summary instead");
             return true;
+        }
+    }
+
+    public boolean validateTotalAmountAndEarnedPointsOnGuestDetailsPage() {
+        String expectedTotalAmount = getScenarioData("hotelDetailsTotalAmount");
+        String expectedEarnedPoints = getScenarioData("hotelDetailsEarnedPoints");
+        
+        if (expectedTotalAmount == null || expectedTotalAmount.trim().isEmpty()) {
+            System.out.println("No Total Amount captured from Hotel Details Page in scenario data.");
+            return false;
+        }
+        if (expectedEarnedPoints == null || expectedEarnedPoints.trim().isEmpty()) {
+            System.out.println("No Earned Points captured from Hotel Details Page in scenario data.");
+            return false;
+        }
+        
+        try {
+            WebElement totalAmountElement = waitForElementVisible(totalAmountGuestDetailsPage);
+            jsScrollToElement(totalAmountElement);
+            String actualTotalAmount = totalAmountElement.getText().trim();
+            System.out.println("Expected Total Amount (Hotel Details): " + expectedTotalAmount);
+            System.out.println("Actual Total Amount (Guest Details): " + actualTotalAmount);
+            WebElement earnedPointsElement = waitForElementVisible(earnedPointsGuestDetailsPage);
+            jsScrollToElement(earnedPointsElement);
+            String actualEarnedPoints = earnedPointsElement.getText().trim();
+            System.out.println("Expected Earned Points (Hotel Details): " + expectedEarnedPoints);
+            System.out.println("Actual Earned Points (Guest Details): " + actualEarnedPoints);
+            String expectedAmountNumeric = expectedTotalAmount.replaceAll("[^0-9]", "");
+            String actualAmountNumeric = actualTotalAmount.replaceAll("[^0-9]", "");
+            
+            String expectedPointsNumeric = expectedEarnedPoints.replaceAll("[^0-9]", "");
+            String actualPointsNumeric = actualEarnedPoints.replaceAll("[^0-9]", "");
+            
+            boolean amountMatches = expectedAmountNumeric.equals(actualAmountNumeric);
+            boolean pointsMatches = expectedPointsNumeric.equals(actualPointsNumeric);
+            
+            if (amountMatches && pointsMatches) {
+                System.out.println("✓ Total Amount and Earned Points match between Hotel Details and Guest Details pages");
+                return true;
+            } else {
+                System.out.println("✗ Mismatch detected:");
+                if (!amountMatches) {
+                    System.out.println("  - Total Amount mismatch: Expected=" + expectedAmountNumeric + ", Actual=" + actualAmountNumeric);
+                }
+                if (!pointsMatches) {
+                    System.out.println("  - Earned Points mismatch: Expected=" + expectedPointsNumeric + ", Actual=" + actualPointsNumeric);
+                }
+                return false;
+            }
+        } catch (Exception e) {
+            System.out.println("Error validating Total Amount and Earned Points on Guest Details Page: " + e.getMessage());
+            e.printStackTrace();
+            return false;
         }
     }
 

@@ -139,16 +139,16 @@ public class HotelGuestDetailsSteps {
         System.out.println("Company Name entered successfully: " + companyName);
     }
 
-    @And("I capture total amount and earned points on room selection page")
-    public void captureAmountBeforeNavigating() {
-        boolean roomCapture = guestDetailsPage.captureAmountAndPointsOnRoomPage();
-        Assert.assertTrue("Unable to capture Amount + Points on Room Page before next", roomCapture);
+    @And("I captured total amount and earned points from Hotel details page")
+    public void captureTotalAmountAndEarnedPointsFromHotelDetailsPage() {
+        boolean captured = hotelDetailsPage.captureTotalAmountAndEarnedPointsFromHotelDetailsPage();
+        Assert.assertTrue("Unable to capture Total Amount and Earned Points on Hotel Details page", captured);
     }
 
-    @And("I verify total amount & earned points match room selection page")
-    public void verifyAmountPointsMatch() throws InterruptedException {
-        boolean matchResult = guestDetailsPage.validateAmountAndPointsOnGuestDetailsPage();
-        Assert.assertTrue("Total Amount or Earned Points mismatch!", matchResult);
+    @Then("I check that total amount and earned points are displayed correctly on Guest details page")
+    public void verifyTotalAmountAndEarnedPointsOnGuestDetailsPageFromHotelDetails() {
+        boolean match = guestDetailsPage.validateTotalAmountAndEarnedPointsOnGuestDetailsPage();
+        Assert.assertTrue("Total Amount or Earned Points mismatch between Hotel Details and Guest Details page", match);
     }
 
     @And("I check the primary guest details section")

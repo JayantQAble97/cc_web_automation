@@ -66,6 +66,10 @@ public class HotelDetailsPage extends BasePage {
     By roomOptionMoreDetails = By.xpath(".//button[contains(@class,'modalLink')]");
     By backFromImagePage = By.xpath("//*[@id='img_Gallery']//div[@class='container']//span[@class='backbtn']");
     By continueButton = By.xpath("//button[@type='button'][text()='Continue']");
+    
+    // Locators for capturing total amount and earned points on Hotel Details page
+    By totalAmountHotelPage = By.xpath("//*[@class=\"pricerightbox\"]//div[@class=\"price_earnbox\"]/p[@class=\"first_roomprice_earn\"]");
+    By earnedPointsHotelPage = By.xpath("//*[@class=\"hotelearnpoint\"]/p[@class=\"earn_mob\"]");
 
     public static String hotelName;
     //public static String selectedGuestName;
@@ -721,6 +725,27 @@ public class HotelDetailsPage extends BasePage {
             
         } catch (Exception e) {
             System.out.println("Error: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean captureTotalAmountAndEarnedPointsFromHotelDetailsPage() {
+        try {
+            WebElement totalAmountElement = waitForElementVisible(totalAmountHotelPage);
+            jsScrollToElement(totalAmountElement);
+            String totalAmount = totalAmountElement.getText().trim();
+            System.out.println("Captured Total Amount from Hotel Details Page: " + totalAmount);
+            setScenarioData("hotelDetailsTotalAmount", totalAmount);
+            WebElement earnedPointsElement = waitForElementVisible(earnedPointsHotelPage);
+            jsScrollToElement(earnedPointsElement);
+            String earnedPoints = earnedPointsElement.getText().trim();
+            System.out.println("Captured Earned Points from Hotel Details Page: " + earnedPoints);
+            setScenarioData("hotelDetailsEarnedPoints", earnedPoints);
+            
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to capture Total Amount and Earned Points from Hotel Details Page: " + e.getMessage());
+            e.printStackTrace();
             return false;
         }
     }
