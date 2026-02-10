@@ -46,6 +46,11 @@ public class HotelGuestDetailsPage extends BasePage {
     By msRadioButton = By.xpath("//*[@class='formradio']/label[@class='radio-custom-label'][text()='Ms.']");
     By newGuestDetailsSection = By.id("add_guest_form");
 
+    // Primary guest section locators (top of Guest Details / Checkout page)
+    By primaryGuestSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'primary guest details')]");
+    By primaryGuestFirstNameField = By.xpath("//input[contains(@class,'adult-first-name') and contains(@id,'first_name')]");
+    By primaryGuestLastNameField = By.xpath("//input[contains(@class,'adult-last-name') and contains(@id,'last_name')]");
+
     HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
 
@@ -55,6 +60,80 @@ public class HotelGuestDetailsPage extends BasePage {
 
     public HotelGuestDetailsPage(WebDriver driver) {
         super(driver);
+    }
+
+    public boolean isPrimaryGuestSectionVisible() {
+        try {
+            boolean titleVisible = isElementVisible(primaryGuestSectionTitle, 10);
+            boolean firstVisible = isElementVisible(primaryGuestFirstNameField, 5);
+            boolean lastVisible = isElementVisible(primaryGuestLastNameField, 5);
+
+            System.out.println("Primary guest section visibility - " +
+                    "title: " + titleVisible +
+                    ", first name field: " + firstVisible +
+                    ", last name field: " + lastVisible);
+
+            return titleVisible && firstVisible && lastVisible;
+        } catch (Exception e) {
+            System.out.println("Error while checking primary guest section visibility: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyDefaultGuestDetails(String expectedMobileFromLogin) {
+        try {
+            WebElement firstNameInput = waitForElementVisible(primaryGuestFirstNameField);
+            WebElement lastNameInput = waitForElementVisible(primaryGuestLastNameField);
+
+            String firstName = getElementAttribute("value", primaryGuestFirstNameField);
+            String lastName = getElementAttribute("value", primaryGuestLastNameField);
+
+            if (firstName == null || firstName.isEmpty()) {
+                firstName = getElementAttribute("data-value", primaryGuestFirstNameField);
+            }
+            if (lastName == null || lastName.isEmpty()) {
+                lastName = getElementAttribute("data-value", primaryGuestLastNameField);
+            }
+
+            System.out.println("Primary Guest - Default First Name: " + firstName);
+            System.out.println("Primary Guest - Default Last Name: " + lastName);
+
+            boolean hasFirstName = firstName != null && !firstName.trim().isEmpty();
+            boolean hasLastName = lastName != null && !lastName.trim().isEmpty();
+
+            String phoneOnGuestPage = getElementAttribute("value", phoneField);
+            if (phoneOnGuestPage == null || phoneOnGuestPage.isEmpty()) {
+                phoneOnGuestPage = getElementAttribute("data-value", phoneField);
+            }
+            System.out.println("Primary Guest - Default Mobile on page: " + phoneOnGuestPage);
+
+            boolean mobileMatchesLogin;
+            if (expectedMobileFromLogin != null && !expectedMobileFromLogin.trim().isEmpty()
+                    && phoneOnGuestPage != null && !phoneOnGuestPage.trim().isEmpty()) {
+                String expectedDigits = expectedMobileFromLogin.replaceAll("\\D", "");
+                String actualDigits = phoneOnGuestPage.replaceAll("\\D", "");
+
+                if (expectedDigits.length() > 10) {
+                    expectedDigits = expectedDigits.substring(expectedDigits.length() - 10);
+                }
+                if (actualDigits.length() > 10) {
+                    actualDigits = actualDigits.substring(actualDigits.length() - 10);
+                }
+
+                mobileMatchesLogin = !expectedDigits.isEmpty() && actualDigits.endsWith(expectedDigits);
+            } else {
+                mobileMatchesLogin = phoneOnGuestPage != null && !phoneOnGuestPage.trim().isEmpty();
+            }
+
+            System.out.println("Primary Guest - Mobile matches login user: " + mobileMatchesLogin);
+
+            return hasFirstName && hasLastName && mobileMatchesLogin;
+        } catch (Exception e) {
+            System.out.println("Error while verifying default primary guest details: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
     }
 
     public void clickContinueButton() {

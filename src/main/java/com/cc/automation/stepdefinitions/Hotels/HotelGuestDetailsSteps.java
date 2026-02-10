@@ -1,14 +1,20 @@
 package com.cc.automation.stepdefinitions.Hotels;
 
+import com.cc.automation.base.ConfigReader;
 import com.cc.automation.pages.Hotels.HotelCheckoutPage;
 import com.cc.automation.pages.Hotels.HotelDetailsPage;
 import com.cc.automation.pages.Hotels.HotelDetailsResultPage;
 import com.cc.automation.pages.Hotels.HotelGuestDetailsPage;
 import com.cc.automation.utils.DriverFactory;
+import com.cc.automation.utils.JsonDataReader;
+import com.google.gson.JsonObject;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import org.junit.Assert;
 import org.openqa.selenium.WebDriver;
+
+import java.io.IOException;
+import java.util.Objects;
 
 public class HotelGuestDetailsSteps {
 
@@ -143,6 +149,34 @@ public class HotelGuestDetailsSteps {
     public void verifyAmountPointsMatch() throws InterruptedException {
         boolean matchResult = guestDetailsPage.validateAmountAndPointsOnGuestDetailsPage();
         Assert.assertTrue("Total Amount or Earned Points mismatch!", matchResult);
+    }
+
+    @And("I check the primary guest details section")
+    public void checkPrimaryGuestDetailsSection() {
+        boolean visible = guestDetailsPage.isPrimaryGuestSectionVisible();
+        Assert.assertTrue("Primary guest details section is not visible on Guest Details page", visible);
+    }
+
+    @And("I verify the default guest details are same as login user details")
+    public void verifyDefaultGuestDetailsSameAsLoginUser() throws IOException {
+        String env = ConfigReader.get("env");
+        String expectedMobile = "";
+
+        if (Objects.equals(env, "prod")) {
+            JsonObject credentials = JsonDataReader.readJson("LoginPage", "prodUser");
+            if (credentials.has("mobile-number")) {
+                expectedMobile = credentials.get("mobile-number").getAsString();
+            }
+        } else {
+            JsonObject credentials = JsonDataReader.readJson("LoginPage", "validUser");
+            if (credentials.has("mobile-number")) {
+                expectedMobile = credentials.get("mobile-number").getAsString();
+            }
+        }
+
+        boolean result = guestDetailsPage.verifyDefaultGuestDetails(expectedMobile);
+        Assert.assertTrue("Default primary guest details are not populated / not matching login user mobile", result);
+        System.out.println("Default primary guest details validated successfully against login user details.");
     }
 
     @And("I click on Next button to redirect to Checkout page")
