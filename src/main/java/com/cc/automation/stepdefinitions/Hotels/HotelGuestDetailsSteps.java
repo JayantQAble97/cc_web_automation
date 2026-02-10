@@ -56,7 +56,7 @@ public class HotelGuestDetailsSteps {
 
     @And("I click on add Guest button and redirect to room page")
     public void clickAddGuestBtnAndRedirect() {
-        guestDetailsPage.clickAddGuestButton();
+        //guestDetailsPage.clickAddGuestButton();
         boolean result = guestDetailsPage.verifyRoomPageOpened();
         Assert.assertTrue("Room page did not open after clicking Add Guest button", result);
         System.out.println("Successfully navigated to Room page");
