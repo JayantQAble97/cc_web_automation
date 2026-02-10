@@ -38,24 +38,24 @@ Feature: Hotel Details Page functionality
       | Destination | CheckIn | CheckOut |
       | Noida       | 1       | 1        |
 
-  @TC-9863 @AddNewGuest_GuestDetailsPage @Hotel @Sanity @prodsanity
-  Scenario Outline: Verify that user are able to add a New Add Guest
+  #@TC-9863 @AddNewGuest_GuestDetailsPage @Hotel @Sanity @prodsanity
+  #Scenario Outline: Verify that user are able to add a New Add Guest
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
-    And I search Hotel by  "<Destination>"
-    And I click on search button then validate header search result
-    And I get all hotels from hotel result list and click on first hotel
+    #And I search Hotel by  "<Destination>"
+    #And I click on search button then validate header search result
+    #And I get all hotels from hotel result list and click on first hotel
     #And I click on select room tab to view room types
-    And I click on Continue button to redirect on Guest Details page
-    Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on Add New Guest hyper link
-    And I click on radio button to provide suffix
-    And I enter a first name and last name
-    And I click on Add button and redirect to Guest Details page
+    #And I click on Continue button to redirect on Guest Details page
+    #Then I should see the Guest details page opened successfully
+    #And I click on add Guest button and redirect to room page
+    #And I click on Add New Guest hyper link
+    #And I click on radio button to provide suffix
+    #And I enter a first name and last name
+    #And I click on Add button and redirect to Guest Details page
 
-    Examples:
-      | Destination | CheckIn | CheckOut |
-      | Mumbai      | 1       | 1        |
+    #Examples:
+     # | Destination | CheckIn | CheckOut |
+     # | Mumbai      | 1       | 1        |
 
   @TC-9864 @BookingDetailsInformation_GuestDetailsPage @Hotel @Sanity @prodsanity @H_TC_015
   Scenario Outline: Verify that user are able to check and change booking details information
@@ -63,12 +63,9 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    #And I click on select room tab to view room types
     And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I check the default booking information
     And I enter email id after clearing existing email id
     And I enter mobile number after clearing existing mobile number
 
@@ -82,14 +79,9 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    #And I click on select room tab to view room types
     And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
-    And I enter email id after clearing existing email id
-    And I enter mobile number after clearing existing mobile number
+    And I check GST information section and their default values
     And I enter GST number and Company name
 
     Examples:

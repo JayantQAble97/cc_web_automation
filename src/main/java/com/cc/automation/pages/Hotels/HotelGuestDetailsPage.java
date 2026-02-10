@@ -51,6 +51,12 @@ public class HotelGuestDetailsPage extends BasePage {
     By primaryGuestFirstNameField = By.xpath("//input[contains(@class,'adult-first-name') and contains(@id,'first_name')]");
     By primaryGuestLastNameField = By.xpath("//input[contains(@class,'adult-last-name') and contains(@id,'last_name')]");
 
+    // Your information section locators
+    By yourInformationSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'your information')]");
+
+    // GST information section locators
+    By gstInformationSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'gst information')]");
+
     HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
 
@@ -131,6 +137,86 @@ public class HotelGuestDetailsPage extends BasePage {
             return hasFirstName && hasLastName && mobileMatchesLogin;
         } catch (Exception e) {
             System.out.println("Error while verifying default primary guest details: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean checkDefaultBookingInformation() {
+        try {
+            boolean sectionVisible = isElementVisible(yourInformationSectionTitle, 10);
+            System.out.println("Your information section visible: " + sectionVisible);
+            
+            if (!sectionVisible) {
+                return false;
+            }
+
+            boolean emailVisible = isElementVisible(emailField, 5);
+            boolean phoneVisible = isElementVisible(phoneField, 5);
+            System.out.println("Email field visible: " + emailVisible + ", Phone field visible: " + phoneVisible);
+            
+            if (!emailVisible || !phoneVisible) {
+                return false;
+            }
+
+            WebElement emailElement = waitForElementVisible(emailField);
+            WebElement phoneElement = waitForElementVisible(phoneField);
+
+            String defaultEmail = getElementAttribute("value", emailField);
+            if (defaultEmail == null || defaultEmail.isEmpty()) {
+                defaultEmail = getElementAttribute("data-value", emailField);
+            }
+            
+            String defaultPhone = getElementAttribute("value", phoneField);
+            if (defaultPhone == null || defaultPhone.isEmpty()) {
+                defaultPhone = getElementAttribute("data-value", phoneField);
+            }
+            
+            System.out.println("Default Email: " + defaultEmail);
+            System.out.println("Default Phone: " + defaultPhone);
+            
+            boolean hasDefaultEmail = defaultEmail != null && !defaultEmail.trim().isEmpty();
+            boolean hasDefaultPhone = defaultPhone != null && !defaultPhone.trim().isEmpty();
+            
+            boolean emailEditable = emailElement.isEnabled();
+            boolean phoneEditable = phoneElement.isEnabled();
+            
+            System.out.println("Email has default value: " + hasDefaultEmail + ", Email is editable: " + emailEditable);
+            System.out.println("Phone has default value: " + hasDefaultPhone + ", Phone is editable: " + phoneEditable);
+            
+            return hasDefaultEmail && hasDefaultPhone && emailEditable && phoneEditable;
+        } catch (Exception e) {
+            System.out.println("Error while checking default booking information: " + e.getMessage());
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean checkGSTInformationSectionAndDefaultValues() {
+        try {
+            boolean sectionVisible = isElementVisible(gstInformationSectionTitle, 10);
+            System.out.println("GST information section visible: " + sectionVisible);
+
+            if (!sectionVisible) {
+                return false;
+            }
+            boolean fieldsVisible = verifyGSTFieldsVisibleByDefault();
+            if (!fieldsVisible) {
+                return false;
+            }
+
+            WebElement gstElement = waitForElementVisible(gstNumberField);
+            WebElement companyElement = waitForElementVisible(companyNameField);
+
+            boolean gstEditable = gstElement.isEnabled();
+            boolean companyEditable = companyElement.isEnabled();
+
+            System.out.println("GST Number field editable: " + gstEditable);
+            System.out.println("Company Name field editable: " + companyEditable);
+
+            return gstEditable && companyEditable;
+        } catch (Exception e) {
+            System.out.println("Error while checking GST information section and default values: " + e.getMessage());
             e.printStackTrace();
             return false;
         }

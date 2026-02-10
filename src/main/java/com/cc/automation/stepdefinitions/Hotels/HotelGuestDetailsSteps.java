@@ -109,7 +109,7 @@ public class HotelGuestDetailsSteps {
         boolean byDefaultValue = guestDetailsPage.verifyEmailAndPhoneVisibleByDefault();
         Assert.assertTrue("Email and Phone numver is not visible by default", byDefaultValue);
 
-        String newEmail = "test.user" + System.currentTimeMillis() + "@mail.com"; // Dynamic email
+        String newEmail = "test.user" + System.currentTimeMillis() + "@mail.com";
         boolean result = guestDetailsPage.updateEmail(newEmail);
         Assert.assertTrue("Failed to update email field", result);
         System.out.println("Email updated successfully: " + newEmail);
@@ -177,6 +177,18 @@ public class HotelGuestDetailsSteps {
         boolean result = guestDetailsPage.verifyDefaultGuestDetails(expectedMobile);
         Assert.assertTrue("Default primary guest details are not populated / not matching login user mobile", result);
         System.out.println("Default primary guest details validated successfully against login user details.");
+    }
+
+    @And("I check GST information section and their default values")
+    public void checkGSTInformationSectionAndTheirDefaultValues() {
+        boolean result = guestDetailsPage.checkGSTInformationSectionAndDefaultValues();
+        Assert.assertTrue("GST information section or its default values are not displayed / editable as expected", result);
+    }
+
+    @And("I check the default booking information")
+    public void checkDefaultBookingInformation() {
+        boolean result = guestDetailsPage.checkDefaultBookingInformation();
+        Assert.assertTrue("Default booking information section is not visible or fields are not editable", result);
     }
 
     @And("I click on Next button to redirect to Checkout page")
