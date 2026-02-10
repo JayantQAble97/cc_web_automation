@@ -12,8 +12,8 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    #And I click on select room tab to view room types
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I verify that selected hotel name is displayed correctly on guest details page
     And I verify that selected room type name is displayed correctly on Guest details page
@@ -21,7 +21,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Noida           | 1       | 1        |
+      | Goa           | 1       | 1        |
 
   @TC-9862 @AddGuest_GuestDetailsPage @Hotel @Sanity @prodsanity
   Scenario Outline: Verify that user are able to add guest details
@@ -30,7 +30,7 @@ Feature: Hotel Details Page functionality
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
     And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I click on add Guest button and redirect to room page
     And I click on first Guest from saved guest list
@@ -47,7 +47,7 @@ Feature: Hotel Details Page functionality
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
     And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I click on add Guest button and redirect to room page
     And I click on Add New Guest hyper link
@@ -66,7 +66,7 @@ Feature: Hotel Details Page functionality
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
     And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I click on add Guest button and redirect to room page
     And I click on first Guest from saved guest list
@@ -85,7 +85,7 @@ Feature: Hotel Details Page functionality
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
     And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I click on add Guest button and redirect to room page
     And I click on first Guest from saved guest list
@@ -107,7 +107,7 @@ Feature: Hotel Details Page functionality
     And I click on select room tab to view room types
     And I capture total amount and earned points on room selection page
     And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I verify total amount & earned points match room selection page
 
@@ -122,7 +122,7 @@ Feature: Hotel Details Page functionality
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
     And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I click on add Guest button and redirect to room page
     And I click on first Guest from saved guest list
@@ -141,7 +141,7 @@ Feature: Hotel Details Page functionality
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
     And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I click on add Guest button and redirect to room page
     And I click on first Guest from saved guest list

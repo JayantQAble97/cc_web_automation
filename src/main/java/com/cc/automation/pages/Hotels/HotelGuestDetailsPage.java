@@ -16,7 +16,7 @@ import static java.lang.Thread.sleep;
 
 public class HotelGuestDetailsPage extends BasePage {
 
-    By nextButton = By.xpath("//button[@type='button'][text()='Next']");
+    By continueButton = By.xpath("//button[@type='button'][text()='Continue']");
     By hotelNameGuestDetails = By.xpath("//*[@class='h_detail_info']/h5");
     By roomTypeGuestDetails = By.xpath("(//*[@class='roomname']/h3)[1]");
     By checkInDateText = By.xpath("(//*[@class='h_checking_info']/div[@class='chekingbox']/p)[1]");
@@ -57,14 +57,14 @@ public class HotelGuestDetailsPage extends BasePage {
         super(driver);
     }
 
-    public void clickNextButton() {
+    public void clickContinueButton() {
         int maxAttempts = 6;
         int attempt = 0;
         int currentIndex = 0;
 
         while (attempt < maxAttempts) {
             try {
-                WebElement nextBtn = waitForElementVisible(nextButton);
+                WebElement nextBtn = waitForElementVisible(continueButton);
                 System.out.println("Clicking Next button to go to Guest Details Page | Attempt: "
                         + (attempt + 1) + " | Hotel index: " + currentIndex);
                 jsScrollToElement(nextBtn);
