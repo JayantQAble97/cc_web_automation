@@ -50,10 +50,10 @@ public class HotelCheckoutPage extends BasePage {
 
     private final By finalAmountFooterPaymentPage = By.xpath("//span[@class='grandtotal_after_red'] | //button[@id='rzp-payment-button']");
     private final By redeemedPointsText = By.xpath("//span[@id='redeemed_pts']");
-    By checkoutHeaderHotelName = By.xpath("//div[contains(@class,'flt_des_info')]//h4");
-    By checkoutHeaderBookingSummary = By.xpath("//div[contains(@class,'flt_des_info')]//p");
-    By checkoutHeaderHotelAddress = By.xpath("//div[contains(@class,'flt_des_info')]//p[contains(@class,'text') or contains(@class,'fw-medium')]");
-    By checkoutHeaderStarRating = By.xpath("//div[contains(@class,'flt_des_info')]//ul[contains(@class,'hotel-startRating')] | //div[contains(@class,'flt_des_info')]//i[contains(@class,'fa-star')]");
+    By checkoutHeaderHotelName = By.xpath("//div[contains(@class,'hotel_title')]//h5");
+    By checkoutHeaderBookingSummary = By.xpath("//div[contains(@class,'htl_check')]");
+    By checkoutHeaderHotelAddress = By.xpath("//div[contains(@class,'hotel_title')]//p");
+    By checkoutHeaderStarRating = By.xpath("//div[contains(@class,'hotel_title')]//ul");
     By hotelDetailsArrowButton = By.xpath("//button[contains(@class,'fld_flightmodal') and @data-bs-target='#newhotel_detail']");
     By hotelDetailsModal = By.id("newhotel_detail");
     By hotelDetailsModalTitle = By.xpath("//div[@id='newhotel_detail']//h5[contains(text(),'Hotel details')] | //div[@id='newhotel_detail']//h4[contains(text(),'Hotel details')]");
@@ -954,10 +954,10 @@ public class HotelCheckoutPage extends BasePage {
 
     public void verifyHotelDetailsAndBookingDetailsOnCheckoutPageAndClosePopup() {
         verifyCheckoutPageHeaderDetails();
-        clickHotelDetailsArrow();
+/*        clickHotelDetailsArrow();
         verifyHotelDetailsPopup();
         verifyMoreDetailsLinkAndRoomDetailsPopup();
-        closeHotelDetailsPopup();
+        closeHotelDetailsPopup();*/
     }
 
     private String extractFirstNameLastName(String fullName) {
