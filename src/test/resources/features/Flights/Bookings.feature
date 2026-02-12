@@ -21,9 +21,9 @@ Feature: Search Result feature functionality
     And I should redirect to search results page
     And I should see the selected travellers and Class on SRP
     And User selects the layOver filter as "<layOver>"
-    And User clicks on Next Button on SRP
+    And User clicks on Book Now Button on SRP
     And User gets the Fare Details
-    And User clicks on Book Button
+    And User clicks on First Book Now Button
     And User clicks on Continue button on Flight Details Page
     And User handles multiple travellers selection with <adults>, <child>, and <infant>
     And User enters GST if Required "<GST>"
@@ -55,12 +55,9 @@ Feature: Search Result feature functionality
     And I should redirect to search results page
     And I should see the selected travellers and Class on SRP
     And User selects the layOver filter as "<layOver>"
-    And User clicks on Next Button on SRP
-    And User clicks on Book Button on SRP for Round Trip
+    And User clicks on Book Now Button on SRP
     And User gets the Fare Details
-    And User clicks on Book Button
-    And User gets the Fare Details for Return leg
-    And User clicks on Book Button
+    And User clicks on First Book Now Button
     And User clicks on Continue button on Flight Details Page
     And User handles multiple travellers selection with <adults>, <child>, and <infant>
     And User enters GST if Required "<GST>"

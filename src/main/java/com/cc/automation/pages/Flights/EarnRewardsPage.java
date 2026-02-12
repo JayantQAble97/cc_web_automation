@@ -32,7 +32,7 @@ public class EarnRewardsPage extends BasePage {
     By addOnModalBonusFooter = By.xpath("//div[@id='travelerDetailsModal']//p[@class='fl_det_footer_pt']//strong");
     By priceTravellerDetailsFooter = By.xpath("//div[@id='travelerDetailsModal']//h4[@class='fl_det_footer']");
     By bonusTravellerDetailsFooter = By.xpath("//div[@id='travelerDetailsModal']//p[@class='fl_det_footer_pt']//strong");
-    By bonusPointCheckoutFooter = By.xpath("//span[contains(@class,'bounspoint')]");
+    By bonusPointsCheckout = By.xpath("//div[@id='brandbadge_point_banner']//strong[contains(@class,'earn_pt_popup')]");
     By priceCheckoutFooter = By.xpath("//button[@id='rzp-payment-button']");
 
     public static String displayPointsCheckout;
@@ -96,8 +96,8 @@ public class EarnRewardsPage extends BasePage {
     }
 
     public void getEarnPointsCheckout() {
-        if (isElementVisible(bonusPointCheckoutFooter, 3))
-            displayPointsCheckout = getElementText(bonusPointCheckoutFooter).replaceAll("[^0-9]", "");
+        if (isElementVisible(bonusPointsCheckout, 3))
+            displayPointsCheckout = getElementText(bonusPointsCheckout).replaceAll("[^0-9]", "");
     }
 
     public void verifyEarnPointsFooterSRP(CardType card) {
@@ -152,7 +152,7 @@ public class EarnRewardsPage extends BasePage {
     public void verifyEarnPointsPaymentPage(CardType card) {
         double price = getCurrentPayableAmount(priceCheckoutFooter);
         int expectedPoints = card.calculateFlightPoints(price);
-        int displayedPoints = getDisplayedEarnedPoints(bonusPointCheckoutFooter);
+        int displayedPoints = getDisplayedEarnedPoints(bonusPointsCheckout);
         boolean pass = Math.abs(expectedPoints - displayedPoints) <= 1;
         assertTrue("Points mismatch for card " + card.name() + ". Expected: " + expectedPoints + " (allowed range: " + (expectedPoints - 1) + " to " + (expectedPoints + 1) + ")" + ", Displayed: " + displayedPoints, pass);
     }

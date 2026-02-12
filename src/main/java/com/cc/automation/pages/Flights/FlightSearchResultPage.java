@@ -34,23 +34,18 @@ public class FlightSearchResultPage extends BasePage {
     By firstBookNowButton = By.xpath("(//div[@class='mrinfrmtn newCardBottom']//button)[1]");
     By bookButtonSRP = By.xpath("//section[contains(@class,'search-result')]//div[@class='flbuttonbox']/button[text()='Book']");
     By fareBoxes = By.xpath("//div[contains(@class,'servicePriceBox')]");
-    By fareTitle = By.xpath(".//div[@class='nameandOffrt']/h4");
-    By fareAttributes = By.xpath(".//div[contains(@class,'flightserviceInBox')]//div[(@class='entbox')]");
-    By farePrice = By.xpath(".//*[contains(@class,'flightRate')]");
-    By activeFare = By.xpath(".//div[contains(@class,'servicePriceBox') and contains(@class,'active')]");
-    By footerPrice = By.xpath("//*[contains(@class,'modal_total_price_footer')]");
-    By bookButton = By.xpath("//button[contains(@class,'footer_onward_btn') and text()='Book']");
-    By loaderBar = By.xpath("//div[@id='ldr_prog']");
-
+    By fareTitle = By.xpath("//div[@class='nameandOffrt']/h4");
+    By fareAttributes = By.xpath("//div[contains(@class,'flightserviceInBox')]//div[(@class='entbox')]");
+    By farePrice = By.xpath("//*[contains(@class,'flightRate')]");
+    By activeFare = By.xpath("//div[contains(@class,'servicePriceBox') and contains(@class,'active')]");
+    By bookButton = By.xpath("(//a[contains(@class,'btn_book')])[1]");
     By firstNonStopFlight = By.xpath("(//div[contains(@class,'stop_zero')])[1]");
     String selectedFlightCard = "//div[contains(@class,'active')]//div[@class='flightInfoCard']";
     String selectedFareType = "//div[contains(@class,'servicePriceBox active')]";
-    By durationTimeText = By.xpath(selectedFlightCard + "//div[contains(@class,'durtntime')]");
+    By durationTimeText = By.xpath("(//div[contains(@class,'durtntime')])[1]");
     By editButtonSearch = By.xpath("//div[@class='modify_iconbox']");
-    By departureAirportName = By.xpath("//div[contains(@class,'info_box')][1]//p[@class='fl_terminal_info'][1]");
-    By arrivalAirportName = By.xpath("//div[contains(@class,'info_box right')][1]//p[@class='fl_terminal_info'][1]");
-    By departureTerminal = By.xpath("//div[contains(@class,'info_box')][1]//p[@class='fl_terminal_info'][2]");
-    By arrivalTerminal = By.xpath("//div[contains(@class,'info_box right')][1]//p[@class='fl_terminal_info'][2]");
+    By departureAirportCode = By.xpath("(//div[@class='insidesame _dep']//div[contains(@class,'smalairport_code dep2')])[1]");
+    By arrivalAirportCode = By.xpath("(//div[@class='insidesame _arr']//div[contains(@class,'smalairport_code arr2')])[1]");
     By searchCollapsedBtn = By.xpath("//a[contains(@class,'modifysrch')]");
     By airlineNameLocator = By.xpath("//div[contains(@class,'a-n airlinename')]");
 
@@ -218,7 +213,7 @@ public class FlightSearchResultPage extends BasePage {
 
     public void clickGoButton() {
         try {
-            Thread.sleep(200);
+            Thread.sleep(500);
         } catch (Exception ignored) {
         }
         scrollToElement(goBtn);
@@ -382,13 +377,11 @@ public class FlightSearchResultPage extends BasePage {
         }
     }
 
-    // Compare actual times to expected sorted times, print both for debugging
     boolean verifyTimeOrder(By locator, boolean ascending) {
         List<Integer> times = new ArrayList<>();
         List<WebElement> elements = driver.findElements(locator);
         for (WebElement el : elements) {
             String timeText = el.getText().trim();
-            // Remove '+1d' or similar from the time string
             timeText = timeText.replaceAll("\\+\\d+D", "").trim();
             int minutes = parseTimeToMinutes(timeText);
             times.add(minutes);
@@ -678,6 +671,7 @@ public class FlightSearchResultPage extends BasePage {
 
     public void clickFirstFlightBookNowButtonSRP() {
         waitForElementClickable(firstBookNowButton);
+        scrollUpUntilVisible(firstBookNowButton);
         click(firstBookNowButton);
     }
 
@@ -754,7 +748,7 @@ public class FlightSearchResultPage extends BasePage {
     }
 
 
-    public void clickBookButton() {
+    public void clickFirstBookButton() {
         waitForElementVisible(fareAttributes);
         if (isElementVisible(bookButton, 4)) ;
         {
@@ -764,10 +758,10 @@ public class FlightSearchResultPage extends BasePage {
     }
 
     public void getSelectedFlightDetailsSRP() {
-        depTime = getElementText(By.xpath(selectedFlightCard + "//h5[contains(@class,'dep_time')]"));
-        arrTime = getElementText(By.xpath(selectedFlightCard + "//h5[contains(@class,'arr_time')]"));
-        flightName = getElementText(By.xpath(selectedFlightCard + "//h4[contains(@class,'airline_name')]"));
-        flightCode = getElementText(By.xpath(selectedFlightCard + "//span[contains(@class,'airline_code')]"));
+        depTime = getElementText(By.xpath("(//div[@class='insidesame _dep']//div[contains(@class,'bigtimef')])[1]"));
+        arrTime = getElementText(By.xpath("(//div[@class='insidesame _arr']//div[contains(@class,'bigtimef')])[1]"));
+        flightName = getElementText(By.xpath("(//div[contains(@class,'airlinename')])[1]"));
+        flightCode = getElementText(By.xpath("(//strong[contains(@class,'airlinecode')])[1]"));
         durationTime = getElementText(durationTimeText);
         System.out.print("DepartureTime : " + depTime + "\n" + "ArrivalTime   : " + arrTime + "\n" + "FlightName    : " + flightName + "\n" + "Flight Code   : " + flightCode + "\n" + "Duration Time : " + durationTime + "\n");
     }
@@ -787,10 +781,8 @@ public class FlightSearchResultPage extends BasePage {
     }
 
     public void getAirportAndTerminalNames() {
-        fromAirportName = getElementText(departureAirportName);
-        toAirportName = getElementText(arrivalAirportName);
-        fromTerminal = getElementText(departureTerminal).replaceAll(":", "");
-        toTerminal = getElementText(arrivalTerminal).replaceAll(":", "");
+        fromAirportName = getElementText(departureAirportCode);
+        toAirportName = getElementText(arrivalAirportCode);
     }
 
     public void clickOnEditButton() {

@@ -295,8 +295,8 @@ public class BasePage {
 
     public void scrollToElement(By locator) {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(WAIT_TIMEOUT));
-        WebElement element = wait.until(ExpectedConditions.presenceOfElementLocated(locator));
-        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView(true);", element);
+        WebElement element = wait.until(ExpectedConditions.visibilityOfElementLocated(locator));
+        ((JavascriptExecutor) driver).executeScript("arguments[0].scrollIntoView({block:'center'});", element);
     }
 
     public void scrollUntilVisible(By locator) {
@@ -337,13 +337,7 @@ public class BasePage {
             try {
                 WebElement element = driver.findElement(locator);
 
-                Boolean inViewport = (Boolean) js.executeScript(
-                        "var r = arguments[0].getBoundingClientRect();" +
-                                "return (r.top >= 0 && r.left >= 0 && " +
-                                "r.bottom <= (window.innerHeight || document.documentElement.clientHeight) && " +
-                                "r.right <= (window.innerWidth || document.documentElement.clientWidth));",
-                        element
-                );
+                Boolean inViewport = (Boolean) js.executeScript("var r = arguments[0].getBoundingClientRect();" + "return (r.top >= 0 && r.left >= 0 && " + "r.bottom <= (window.innerHeight || document.documentElement.clientHeight) && " + "r.right <= (window.innerWidth || document.documentElement.clientWidth));", element);
 
                 if (Boolean.TRUE.equals(inViewport)) {
                     return;

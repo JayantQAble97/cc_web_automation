@@ -2,6 +2,7 @@ package com.cc.automation.pages.Flights;
 
 import com.cc.automation.base.BasePage;
 
+import java.time.Duration;
 import java.util.List;
 
 import com.cc.automation.utils.ExtentLogger;
@@ -11,6 +12,8 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import net.datafaker.Faker;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 
 public class TravellerDetailsPage extends BasePage {
@@ -22,64 +25,58 @@ public class TravellerDetailsPage extends BasePage {
     By saveTravellerCheckbox = By.xpath("//label[@for='Savetravel']/parent::div[@class='inputcheckbox']");
     By phoneNumberField = By.xpath("//input[@name='passenger_contact']");
     By emailField = By.xpath("//input[@name='billing_email']");
-    By companyNameInput = By.xpath("//input[@name='company_name']");
-    By gstNumberInput = By.xpath("//input[@name='booking_gst_number']");
-    By saveGSTCheckbox = By.xpath("//label[@for='SaveGST']/parent::div[@class='inputcheckbox']");
-    By totalFareText = By.xpath("//div[@id='flight_extra_services']//section/following-sibling::div[1]//h4[contains(@class,'fl_det_footer')]");
-    By seatRows = By.xpath("//div[contains(@class,'rowbox')]//div[contains(@class,'rowcolumn') and @data-availability='1']");
-    By selectedSeat = By.xpath("//*[@class='rowcolumn']//div[contains(@class, 'selected')]");
-    By continueSSRPaeBtn = By.xpath("//button[@id='extra_service_cont_btn']");
+    By totalFareText = By.xpath("//div[@class='totl_amount']//h2");
+    By seatRows = By.xpath("//div[contains(@class,'choose_seat') and contains(@class,'seat_popup')]");
+    By selectedSeat = By.xpath("//div[contains(@class,'choose_seat')]//img[@src='/extras/system/library/images/selected.png']/parent::div");
+    By continueSSRPaeBtn = By.xpath("//div[@class='butn btnpaybobcard']//button[2]");
     By continueBtnTravellersConfirmation = By.xpath("//button[@class='flbookbtn extra_service_cont_btn']");
-    By baggageCards = By.xpath("//div[contains(@class,'luggage_card')]");
-    By mealCards = By.xpath("//div[contains(@class,'meal_card')]");
-    By addNewTravellerBtn = By.xpath("//button[contains(text(),'+ Add New')]");
-    By firstSavedTravellerCheckbox = By.xpath("(//div[@class='fld_travell_info'])[1]//div[@class='inputselct']");
-    By passportMandatoryMessage = By.xpath("//div[contains(@class,'pass_error') and text()='Passport details are mandatory']");
-    By editFirstTravellerButton = By.xpath("(//div[@class='fld_travell_info'])[1]//button[contains(@class,'travel_edit')]");
-    By passportNumberField = By.xpath("//input[@name='passport_number']");
-    By passportExpiryField = By.xpath("//input[@name='passport_expiry_date']");
-    By nationalityDropdown = By.xpath("//select[@name='passport_issuing_country']");
-    By confirmDetailsBtn = By.xpath("//button[contains(@class,'fldsavebtn')]");
-    By continueBtnTravellerDetailsPage = By.xpath("//button[@class='flbookbtn traveller_details_continue']");
-
-    By skipBtn = By.xpath("//div[@class='skipbox']");
-
-    By cardNumberTextBox = By.xpath("//input[@id='cardNumber']");
-    By cardsOptionPayU = By.xpath("//div[@class='payment-option-mobile']//p[contains(text(),'Cards')]");
-    By cardExpiryTextBox = By.xpath("//input[@id='cardExpiry']");
-    By cardCvvTextBox = By.xpath("//input[@id='cardCvv']");
-    By cardOwnerNameTextBox = By.xpath("//input[@id='cardOwnerName']");
-    By proceedButtonPayU = By.xpath("//button[@type='submit']//span[text()='PROCEED']");
-    By continueWithoutSavingPayU = By.xpath("//button[@data-testid='closeWithoutSave']");
-    By otpTextBox = By.xpath("//input[@id='password']");
-    By payButtonPayU = By.xpath("//input[@id='submitBtn']");
+    By baggageCards = By.xpath("//div[contains(@class,'baggage_bx')]");
+    By mealCards = By.xpath("//div[contains(@class,'meal_bx')]");
+    By firstMealCardAddBtn = By.xpath("(//div[contains(@class,'meal_bx')]//div[contains(@class,'meal_add_btn')])[1]");
+    By continueBtnTravellerDetailsPage = By.xpath("//div[@class='butn btnpaybobcard']//button[1]");
+    By skipBtn = By.xpath("//a[@id='check_selected']");
+    By cardNumberTextBox = By.xpath("//input[@name='card.number']");
+    By cardsOptionPayU = By.xpath("//span[@data-testid='Pay Via Card']");
+    By cardExpiryTextBox = By.xpath("//input[@name='card.expiry']");
+    By cardCvvTextBox = By.xpath("//input[@name='card.cvv']");
+    By proceedButtonPayU = By.xpath("//button[@data-testid='bottom-cta-button']");
+    By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card']");
+    By otpTextBox = By.xpath("//input[@name='otp']");
+    By payButtonPayU = By.xpath("//button[@type='submit' and @validateform='true']");
     By continueBtnFlightDetailPage = By.xpath("//button[contains(@id,'move_to_pax')]");
-
-    By finalAmountFooterPaymentPage = By.xpath("//span[@class='grandtotal_after_red'] | //button[@id='rzp-payment-button']");
-    By payNowButtonPaymentPage = By.xpath("//a[@id='pay_btn_new'] | //button[@id='rzp-payment-button']");
-    By continueBtnConfirmPassengerModal = By.xpath("//button[@id='redeem_pt_new_hybrid' and not(contains(@class,'hide'))]");
+    By finalAmountFooterPaymentPage = By.xpath("//span[@class='grandtotal_after_red']");
+    By payNowButtonPaymentPage = By.xpath("//a[@id='pay_btn_new']");
+    By continueBtnConfirmPassengerModal = By.xpath("//button[@id='redeem_pt_new']");
     By priceChangeModal = By.xpath("//h4[@class='modal-title' and text()='Price change']");
     By confirmButton = By.xpath("//div[@class='btnsection']//button[text()='Confirm']");
     By redeemedPointsText = By.xpath("//span[@id='redeemed_pts']");
     By seatInfoAddon = By.xpath("//div[contains(@class,'addonsrowbox') and contains(@class,'seat_info')]//div[@class='addonsright']/p");
     By mealInfoAddon = By.xpath("//div[contains(@class,'addonsrowbox') and contains(@class,'meal_info')]//div[@class='addonsright']/p");
     By baggageInfoAddon = By.xpath("//div[contains(@class,'addonsrowbox') and contains(@class,'baggage_info')]//div[@class='addonsright']/p");
-    By adultAddNewBtn = By.xpath("//div[contains(@class,'pax_adult_section')]//button[contains(@class,'add_new_btn')]");
-    By adultSelectedCount = By.xpath("//div[contains(@class,'pax_adult_section')]//span[@class='selected_count']");
-    By childAddNewBtn = By.xpath("//div[contains(@class,'pax_child_section')]//button[contains(@class,'add_new_btn')]");
-    By childSelectedCount = By.xpath("//div[contains(@class,'pax_child_section')]//span[@class='selected_count']");
-    By infantAddNewBtn = By.xpath("//div[contains(@class,'pax_infant_section')]//button[contains(@class,'add_new_btn')]");
-    By infantSelectedCount = By.xpath("//div[contains(@class,'pax_infant_section')]//span[@class='selected_count']");
-    By adultViewMoreBtn = By.xpath("//div[contains(@class,'pax_adult_section')]//div[@class='view_more' and text()='View More']");
-    By childViewMoreBtn = By.xpath("//div[contains(@class,'pax_child_section')]//div[@class='view_more' and text()='View More']");
-    By infantViewMoreBtn = By.xpath("//div[contains(@class,'pax_infant_section')]//div[@class='view_more' and text()='View More']");
-    By adultSection = By.xpath("//div[contains(@class,'pax_adult_section')]");
-    By childSection = By.xpath("//div[contains(@class,'pax_child_section')]");
-    By infantSection = By.xpath("//div[contains(@class,'pax_infant_section')]");
-    By adultVisibleCheckboxLabels = By.xpath("//div[contains(@class,'pax_adult_section')]//label");
-    By childVisibleCheckboxLabels = By.xpath("//div[contains(@class,'pax_child_section')]//label");
-    By infantVisibleCheckboxLabels = By.xpath("//div[contains(@class,'pax_infant_section')]//label");
+    By firstBaggageAddBtn = By.xpath("(//div[contains(@class,'baggage_bx')]//div[contains(@class,'baggage_add_btn')])[1]");
     By mandatoryAddonSelectPopup = By.xpath("//button[contains(text(),'Okay, let me select')]");
+    By titleDropdown = By.id("passenger-name-title-1");
+    By firstName = By.id("passenger-first-name-1");
+    By lastName = By.id("passenger-last-name-1");
+    By dobField = By.id("adult-date-picker-1");
+    By saveTraveller = By.xpath("//label[@for='add_traveller_1' and contains(text(),'Save Traveller')]");
+    By confirmBtn = By.xpath("//button[contains(text(),'Confirm')]");
+    By internationalPassportSection = By.xpath("//div[contains(@class,'international_passport_content_div')]");
+    By passportNumber = By.id("passenger_passport_number_1");
+    By issuingCountryDropdown = By.id("passenger_passport_issuing_country_1");
+    By expiryDayDropdown = By.id("passenger_passport_expiry_day_1");
+    By expiryMonthDropdown = By.id("passenger_passport_expiry_month_1");
+    By expiryYearDropdown = By.id("passenger_passport_expiry_year_1");
+    By gstSection = By.cssSelector("div.gst_details");
+    By gstCollapseContainer = By.id("collapseExample");
+    By gstToggleButton = By.cssSelector("button.clps_gst_btn");
+    By gstToggleIcon = By.cssSelector("i.gst_toggle");
+    By gstNumberInput = By.id("gst1");
+    By companyNameInput = By.id("cname1");
+    By nextButtonSeatSSR = By.xpath("//a[contains(@class,'nxt_btn seat')]");
+    By nextButtonMealSSR = By.xpath("//a[contains(@class,'nxt_btn meal')]");
+    By checkoutPageHeader = By.xpath("//div[@class='checkout_heading_back']");
+    By travellerName = By.xpath("//td[@class='seat_pax_name']");
 
     public static String finalAmountFooter, selectedTravellerName, redeemedPts;
 
@@ -122,41 +119,101 @@ public class TravellerDetailsPage extends BasePage {
         return phone.matches("\\d{10}") && email.contains("@");
     }
 
-    public void enterGSTDetails() {
-        enterGSTNumber();
-        enterCompanyName();
-//        selectSaveGSTCheckbox();
+    public void handleGSTDetails() {
+        expandGSTSectionIfCollapsed();
+        enterGSTDetails();
     }
 
-    public void enterGSTNumber() {
-        if (getElementAttribute("value", gstNumberInput).isEmpty()) {
-            waitForElementVisible(gstNumberInput);
+
+    public void enterGSTDetails() {
+        enterGSTNumberIfEmpty();
+        enterCompanyNameIfEmpty();
+    }
+
+    public void enterGSTNumberIfEmpty() {
+        waitForElementVisible(gstNumberInput);
+
+        String existingValue = getElementAttribute("value", gstNumberInput);
+        if (existingValue == null || existingValue.isEmpty()) {
+
             String pan = faker.regexify("[A-Z]{5}[0-9]{4}[A-Z]{1}");
             String gst = "24" + pan + "1Z" + faker.regexify("[A-Z0-9]{1}");
+
             clearAndType(gstNumberInput, gst);
         }
     }
 
-    public void enterCompanyName() {
-        if (getElementAttribute("value", companyNameInput).isEmpty())
-            clearAndType(companyNameInput, faker.company().name());
-    }
+    public void enterCompanyNameIfEmpty() {
+        waitForElementVisible(companyNameInput);
 
-    public void selectSaveGSTCheckbox() {
-        scrollToElement(saveGSTCheckbox);
-        waitForElementClickable(saveGSTCheckbox);
-        if (!driver.findElement(saveGSTCheckbox).isSelected()) {
-            click(saveGSTCheckbox);
+        String existingValue = getElementAttribute("value", companyNameInput);
+        if (existingValue == null || existingValue.isEmpty()) {
+            clearAndType(companyNameInput, faker.company().name());
         }
     }
 
+
+    public void waitForGSTExpanded() {
+        waitForElementVisible(gstCollapseContainer);
+        int retry = 0;
+        while (retry < 5) {
+            String cls = getElementAttribute("class", gstCollapseContainer);
+            if (cls.contains("in")) {
+                return;
+            }
+            retry++;
+        }
+        throw new AssertionError("GST section did not expand");
+    }
+
+    public void expandGSTSectionIfCollapsed() {
+        scrollToElement(gstSection);
+        if (!isGSTExpanded()) {
+            scrollToElement(gstSection);
+            try {
+                Thread.sleep(500);
+            } catch (Exception ignored) {
+            }
+            click(gstToggleButton);
+            waitForGSTExpanded();
+        }
+        Assert.assertTrue("GST section did not expand", isGSTExpanded());
+        Assert.assertTrue("GST minus icon not shown after expand", isMinusIconVisible());
+    }
+
+    public boolean isGSTExpanded() {
+        return driver.findElement(gstCollapseContainer).getAttribute("class").contains("in");
+    }
+
+    public boolean isMinusIconVisible() {
+        return driver.findElement(gstToggleIcon).getAttribute("class").contains("glyphicon-minus");
+    }
+
+
     public void verifyGSTSection() {
+
         scrollToElement(gstNumberInput);
+
+        Assert.assertTrue("GST section is not visible", isElementVisible(gstCollapseContainer, 3));
+
+        String collapseClass = getElementAttribute("class", gstCollapseContainer);
+        Assert.assertTrue("GST section is not expanded", collapseClass.contains("in"));
+
+        String iconClass = getElementAttribute("class", gstToggleIcon);
+        Assert.assertTrue("GST minus icon not visible", iconClass.contains("glyphicon-minus"));
+
+        Assert.assertTrue("GST Number field not visible", isElementVisible(gstNumberInput, 2));
+
+        Assert.assertTrue("Company Name field not visible", isElementVisible(companyNameInput, 2));
+
         String gstEntered = getElementAttribute("value", gstNumberInput);
         String companyEntered = getElementAttribute("value", companyNameInput);
-        Assert.assertFalse("Saved GST Number not retained after collapse", gstEntered.isEmpty());
-        Assert.assertFalse("Saved Company Name not retained after collapse", companyEntered.isEmpty());
+
+        Assert.assertFalse("Saved GST Number is empty", gstEntered == null || gstEntered.isEmpty());
+
+        Assert.assertFalse("Saved Company Name is empty", companyEntered == null || companyEntered.isEmpty());
     }
+
 
     public int getDisplayedTotalFare() {
         waitForElementVisible(totalFareText);
@@ -164,37 +221,150 @@ public class TravellerDetailsPage extends BasePage {
         return Integer.parseInt(fareText);
     }
 
+    private void handleOverlappingElements() {
+        waitForPageLoad();
+
+        js.executeScript("window.scrollBy(0, -100);");
+        try {
+            Thread.sleep(500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        js.executeScript("var elements = document.querySelectorAll('.lgo_tab, .header, .fixed-header, .sticky-header');" + "for(var i = 0; i < elements.length; i++) {" + "  elements[i].style.zIndex = '-1';" + "}");
+    }
+
     public void selectFreeSeat() {
         waitForElementVisible(seatRows);
-
-        for (WebElement seat : driver.findElements(seatRows)) {
+        List<WebElement> seats = driver.findElements(seatRows);
+        for (WebElement seat : seats) {
             String price = seat.getAttribute("data-seat_price");
-            if (price != null && price.equals("0")) {
-                scrollToElement(By.xpath(".//div[contains(@class,'columninnebox')]"));
-                waitForElementClickable(By.xpath(".//div[contains(@class,'columninnebox')]"));
-                seat.click();
-                return;
+            String seatNumber = seat.getAttribute("data-seat_number");
+
+            if (price != null && price.equals("0") && seatNumber != null) {
+                List<WebElement> unavailableSeats = seat.findElements(By.xpath(".//img[@src='/extras/system/library/images/occupied.png']"));
+                if (unavailableSeats.isEmpty()) {
+                    By specificSeatLocator = By.xpath("//div[contains(@class,'choose_seat') and @data-seat_number='" + seatNumber + "']");
+                    WebElement specificSeat = driver.findElement(specificSeatLocator);
+
+                    js.executeScript("arguments[0].scrollIntoView({block: 'center', inline: 'center'});", specificSeat);
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+
+                    handleOverlappingElements();
+
+                    js.executeScript("arguments[0].click();", specificSeat);
+                    System.out.println("Selected free seat: " + seatNumber + " with price: " + price);
+                    return;
+                }
             }
+        }
+        System.out.println("No free seat available, selecting cheapest available seat");
+        selectCheapestAvailableSeat();
+    }
+
+    public void selectCheapestAvailableSeat() {
+        waitForElementVisible(seatRows);
+        List<WebElement> seats = driver.findElements(seatRows);
+        int cheapestPrice = Integer.MAX_VALUE;
+        String cheapestSeatNumber = null;
+
+        for (WebElement seat : seats) {
+            String priceText = seat.getAttribute("data-seat_price");
+            String seatNumber = seat.getAttribute("data-seat_number");
+
+            List<WebElement> occupiedSeats = seat.findElements(By.xpath(".//img[@src='/extras/system/library/images/occupied.png']"));
+            if (priceText != null && seatNumber != null && occupiedSeats.isEmpty()) {
+                int price = Integer.parseInt(priceText);
+                if (price < cheapestPrice) {
+                    cheapestPrice = price;
+                    cheapestSeatNumber = seatNumber;
+                }
+            }
+        }
+        if (cheapestSeatNumber != null) {
+            By specificSeatLocator = By.xpath("//div[contains(@class,'choose_seat') and @data-seat_number='" + cheapestSeatNumber + "']");
+            WebElement cheapestSeat = driver.findElement(specificSeatLocator);
+
+            js.executeScript("arguments[0].scrollIntoView({block: 'center', inline: 'center'});", cheapestSeat);
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+
+            js.executeScript("arguments[0].click();", cheapestSeat);
+            System.out.println("Selected cheapest available seat: " + cheapestSeatNumber + " with price: " + cheapestPrice);
+        } else {
+            Assert.fail("No available seats found");
         }
     }
 
     public void deselectSelectedSeat() {
-        if (isElementVisible(selectedSeat, 2)) {
-            waitForElementClickable(selectedSeat);
-            click(selectedSeat);
+        List<WebElement> selectedSeats = driver.findElements(By.xpath("//div[contains(@class,'choose_seat')]//img[@src='/extras/system/library/images/selected.png']"));
+
+        if (!selectedSeats.isEmpty()) {
+            for (WebElement selectedSeatImg : selectedSeats) {
+                WebElement seatContainer = selectedSeatImg.findElement(By.xpath("./ancestor::div[contains(@class,'choose_seat')]"));
+                String seatNumber = seatContainer.getAttribute("data-seat_number");
+
+                js.executeScript("arguments[0].scrollIntoView({block: 'center', inline: 'center'});", seatContainer);
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                js.executeScript("arguments[0].click();", seatContainer);
+                System.out.println("Deselected seat: " + seatNumber);
+            }
+        } else {
+            System.out.println("No selected seats found to deselect");
         }
+    }
+
+    public boolean isAnySeatSelected() {
+        List<WebElement> selectedSeats = driver.findElements(By.xpath("//div[contains(@class,'choose_seat')]//img[@src='/extras/system/library/images/selected.png']"));
+        return !selectedSeats.isEmpty();
+    }
+
+    public String getSelectedSeatNumber() {
+        List<WebElement> selectedSeats = driver.findElements(By.xpath("//div[contains(@class,'choose_seat')]//img[@src='/extras/system/library/images/selected.png']"));
+
+        if (!selectedSeats.isEmpty()) {
+            WebElement selectedSeatImg = selectedSeats.get(0);
+            WebElement seatContainer = selectedSeatImg.findElement(By.xpath("./ancestor::div[contains(@class,'choose_seat')]"));
+            return seatContainer.getAttribute("data-seat_number");
+        }
+        return null;
     }
 
     public int selectPaidSeatAndReturnFare() {
         waitForElementVisible(seatRows);
         List<WebElement> seats = findElements(seatRows);
+
         for (WebElement seat : seats) {
             String price = seat.getAttribute("data-seat_price");
-            boolean isAvailable = seat.findElements(By.xpath(".//div[contains(@class,'Unavailable')]")).isEmpty();
-            if (price != null && !price.equals("0") && isAvailable) {
+            String seatNumber = seat.getAttribute("data-seat_number");
+
+            List<WebElement> occupiedSeats = seat.findElements(By.xpath(".//img[@src='/extras/system/library/images/occupied.png']"));
+            if (price != null && !price.equals("0") && seatNumber != null && occupiedSeats.isEmpty()) {
                 int seatFare = Integer.parseInt(price);
-                waitForElementClickable(By.xpath(".//div[contains(@class,'columninnebox')]"));
-                seat.click();
+
+                By specificSeatLocator = By.xpath("//div[contains(@class,'choose_seat') and @data-seat_number='" + seatNumber + "']");
+                WebElement specificSeat = driver.findElement(specificSeatLocator);
+
+                js.executeScript("arguments[0].scrollIntoView({block: 'center', inline: 'center'});", specificSeat);
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+
+                js.executeScript("arguments[0].click();", specificSeat);
+                System.out.println("Selected paid seat: " + seatNumber + " with price: " + seatFare);
                 return seatFare;
             }
         }
@@ -202,10 +372,14 @@ public class TravellerDetailsPage extends BasePage {
         return 0;
     }
 
-
     public void clickSSRContinueButton() {
         waitForElementClickable(continueSSRPaeBtn);
         click(continueSSRPaeBtn);
+    }
+
+    public void verifyCheckoutPageVisible() {
+        isElementVisible(checkoutPageHeader, 15);
+
     }
 
     public void clickContinueTravellerConfirmation() {
@@ -216,11 +390,11 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public boolean isBaggageSectionVisible() {
-        return isElementVisible(baggageCards);
+        return isElementVisible(By.xpath("//div[contains(@class,'baggage_main')]")) || isElementVisible(baggageCards);
     }
 
     public boolean isMealSectionVisible() {
-        return isElementVisible(mealCards);
+        return isElementVisible(By.xpath("//div[contains(@class,'meal_main')]")) || isElementVisible(mealCards);
     }
 
     public int addFirstBaggageAndReturnPrice() {
@@ -231,10 +405,12 @@ public class TravellerDetailsPage extends BasePage {
         }
 
         WebElement firstBag = baggages.get(0);
-        String priceText = firstBag.getAttribute("data-bag_price");
+        WebElement priceElement = firstBag.findElement(By.xpath(".//div[contains(@class,'baggage_bx_dtls')]//h4"));
+        String priceText = priceElement.getText().replaceAll("[^0-9]", "");
         int price = Integer.parseInt(priceText);
-        WebElement plusBtn = firstBag.findElement(By.cssSelector(".coplus"));
-        plusBtn.click();
+        scrollToElement(firstBaggageAddBtn);
+        click(firstBaggageAddBtn);
+        System.out.println("Selected baggage with price: " + price);
         return price;
     }
 
@@ -242,102 +418,104 @@ public class TravellerDetailsPage extends BasePage {
         waitForElementVisible(mealCards);
         List<WebElement> meals = findElements(mealCards);
         if (meals.isEmpty()) {
-            Assert.fail("No Meal options available");
+            Assert.fail("No meal options available");
         }
 
-        WebElement firstBag = meals.get(0);
-        String priceText = firstBag.getAttribute("data-meal_price");
+        WebElement firstMeal = meals.get(0);
+        WebElement priceElement = firstMeal.findElement(By.xpath(".//div[contains(@class,'meal_bx_dtls')]//h4"));
+        String priceText = priceElement.getText().replaceAll("[^0-9]", "");
         int price = Integer.parseInt(priceText);
-        WebElement plusBtn = firstBag.findElement(By.cssSelector(".coplus"));
-        plusBtn.click();
+        scrollUpUntilVisible(firstMealCardAddBtn);
+        click(firstMealCardAddBtn);
+        System.out.println("Selected meal with price: " + price);
         return price;
     }
 
-    public By getTotalFareLocator() {
-        return seatRows;
+    public void waitForAllSeatRowsToLoad() {
+        waitForElementVisible(By.xpath("//table[contains(@class,'table-striped')]"));
+
+        waitForElementVisible(seatRows);
+
+        int retry = 0;
+        while (retry < 10) {
+            int seatCount = driver.findElements(seatRows).size();
+
+            if (seatCount > 0) {
+                System.out.println("Seat rows loaded. Count: " + seatCount);
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return;
+            }
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            retry++;
+        }
+
+        throw new AssertionError("Seat rows did not load properly after waiting");
     }
 
     public void getSelectedTravellerName() {
-        List<WebElement> travellerBlocks = driver.findElements(By.xpath("//div[contains(@class,'fld_travell_info')]"));
-        for (WebElement block : travellerBlocks) {
-            WebElement checkbox = block.findElement(By.xpath(".//input[@type='checkbox' and contains(@class,'checked_pax')]"));
-            if (checkbox.isSelected()) {
-                WebElement nameElement = block.findElement(By.xpath(".//div[contains(@class,'flduserbox')]//h5"));
-                selectedTravellerName = nameElement.getText().trim();
-                return;
-            }
+
+        if (isElementVisible(travellerName, 3)) {
+            waitForElementVisible(travellerName);
+            selectedTravellerName = getText(travellerName).trim();
         }
     }
 
-    public void handleTravellerSelectionAndDetails() {
-        if (areSavedTravellersAvailable()) {
-            selectFirstSavedTraveller();
-            handlePassportDetailsIfRequired();
-        } else {
-            System.out.println("No saved travellers found - clicking Add New");
-            clickAddNewTraveller();
-            enterTravellerDetails();
-            if (isElementVisible(passportSection, 3)) {
-                enterRequiredPassportDetails();
-            }
-            click(saveTravellerCheckbox);
-            clickOnConfirmButton();
-            selectFirstSavedTraveller();
+    public void handleAdultTravellerDetails() {
+        fillAdultTravellerDetails();
+        if (isInternationalPassportVisible()) {
+            fillInternationalPassportDetails();
         }
     }
 
-    boolean areSavedTravellersAvailable() {
-        return isElementVisible(firstSavedTravellerCheckbox, 5);
+
+    public boolean isInternationalPassportVisible() {
+        return isElementVisible(internationalPassportSection, 2);
     }
 
-    void selectFirstSavedTraveller() {
-        waitForElementClickable(firstSavedTravellerCheckbox);
-        click(firstSavedTravellerCheckbox);
-        System.out.println("Selected first saved traveller");
-    }
 
-    void clickAddNewTraveller() {
-        waitForElementClickable(addNewTravellerBtn);
-        click(addNewTravellerBtn);
-        System.out.println("Clicked Add New traveller button");
-    }
+    public void fillAdultTravellerDetails() {
 
-    void handlePassportDetailsIfRequired() {
-        try {
-            if (isElementVisible(passportMandatoryMessage, 3)) {
-                System.out.println("Passport details mandatory - handling passport entry");
-                clickEditTravellerButton();
-                enterRequiredPassportDetails();
-                click(saveTravellerCheckbox);
-                clickOnConfirmButton();
-                selectFirstSavedTraveller();
-            } else {
-                System.out.println("No passport details required - proceeding");
-            }
-        } catch (Exception e) {
-            System.out.println("No passport mandatory message found - continuing");
+        waitForElementVisible(titleDropdown);
+        selectDropdownByVisibleText(titleDropdown, "Mr");
+
+        clearAndType(firstName, "TestFirst");
+        clearAndType(lastName, "TestLast");
+
+        if (isElementVisible(dobField, 1)) {
+            js.executeScript("arguments[0].removeAttribute('readonly'); arguments[0].value='01/01/1995';", driver.findElement(dobField));
         }
     }
 
-    void clickEditTravellerButton() {
-        waitForElementClickable(editFirstTravellerButton);
-        click(editFirstTravellerButton);
-        System.out.println("Clicked edit traveller button");
+
+    public void fillInternationalPassportDetails() {
+
+        waitForElementVisible(passportNumber);
+        clearAndType(passportNumber, "A12345678");
+
+        selectDropdownByVisibleText(issuingCountryDropdown, "India");
+        selectDropdownByVisibleText(expiryDayDropdown, "10");
+        selectDropdownByVisibleText(expiryMonthDropdown, "Feb");
+        selectDropdownByVisibleText(expiryYearDropdown, "2035");
     }
 
-    void enterRequiredPassportDetails() {
-        scrollToElement(passportNumberField);
-        waitForElementVisible(passportNumberField);
-        clearAndType(passportNumberField, "A12345678");
 
-        js.executeScript("arguments[0].removeAttribute('readonly'); arguments[0].value='01-01-2035';", passportExpiryField);
-        selectDropdownByVisibleText(nationalityDropdown, "India");
+    public void clickSaveTraveller() {
+        if (!driver.findElement(saveTraveller).isSelected()) {
+            click(saveTraveller);
+        }
     }
 
-    void clickOnConfirmButton() {
-        waitForElementClickable(confirmDetailsBtn);
-        click(confirmDetailsBtn);
-        System.out.println("Saved passport details");
+    public void clickConfirm() {
+        waitForElementClickable(confirmBtn);
+        click(confirmBtn);
     }
 
     public void clickContinueAfterTravellerDetails() {
@@ -351,7 +529,7 @@ public class TravellerDetailsPage extends BasePage {
             Thread.sleep(2000);
         } catch (Exception ignored) {
         }
-        if (isElementVisible(skipBtn, 2)) {
+        if (isElementVisible(skipBtn, 10)) {
             waitForElementClickable(skipBtn);
             click(skipBtn);
             if (isElementVisible(mandatoryAddonSelectPopup, 2)) {
@@ -364,87 +542,6 @@ public class TravellerDetailsPage extends BasePage {
             }
         }
     }
-
-    public void handleTravellerSelection(int adults, int children, int infants) {
-
-        handleCategory(adults, adultSection, adultVisibleCheckboxLabels, adultAddNewBtn, adultSelectedCount, adultViewMoreBtn);
-        handleCategory(children, childSection, childVisibleCheckboxLabels, childAddNewBtn, childSelectedCount, childViewMoreBtn);
-        handleCategory(infants, infantSection, infantVisibleCheckboxLabels, infantAddNewBtn, infantSelectedCount, infantViewMoreBtn);
-    }
-
-
-    void handleCategory(int requiredCount, By sectionLocator, By visibleCheckboxLabels, By addNewBtn, By selectedCountLocator, By viewMoreBtn) {
-
-        if (requiredCount <= 0) return;
-        int maxAllowed = Integer.parseInt(driver.findElement(sectionLocator).getAttribute("data-max_count"));
-
-        requiredCount = Math.min(requiredCount, maxAllowed);
-
-        int selected = Integer.parseInt(getElementText(selectedCountLocator));
-
-        while (selected < requiredCount) {
-
-            int previousSelected = selected;
-            boolean actionDone = false;
-
-            List<WebElement> labels = driver.findElements(visibleCheckboxLabels);
-
-            for (WebElement label : labels) {
-                WebElement checkbox = label.findElement(By.xpath("./preceding-sibling::input"));
-
-                if (!checkbox.isSelected() && checkbox.isEnabled()) {
-                    jsClick(label);
-                    actionDone = true;
-                    break;
-                }
-            }
-
-            if (!actionDone && isElementVisible(viewMoreBtn, 1)) {
-                try {
-                    Thread.sleep(700);
-                } catch (Exception ignored) {
-                }
-                click(viewMoreBtn);
-                continue;
-            }
-
-            if (!actionDone) {
-
-                click(addNewBtn);
-                enterTravellerDetails();
-
-                if (isElementVisible(passportSection, 3)) {
-                    enterRequiredPassportDetails();
-                }
-
-                click(saveTravellerCheckbox);
-                clickOnConfirmButton();
-
-                reselectFirstUncheckedTraveller(visibleCheckboxLabels);
-            }
-
-            selected = Integer.parseInt(getElementText(selectedCountLocator));
-
-            if (selected == previousSelected) {
-                throw new RuntimeException("Traveller selection blocked by UI. Max allowed reached: " + maxAllowed);
-            }
-        }
-    }
-
-    void reselectFirstUncheckedTraveller(By visibleCheckboxLabels) {
-
-        List<WebElement> labels = driver.findElements(visibleCheckboxLabels);
-
-        for (WebElement label : labels) {
-            WebElement checkbox = label.findElement(By.xpath("./preceding-sibling::input"));
-
-            if (!checkbox.isSelected() && checkbox.isEnabled()) {
-                jsClick(label);
-                break;
-            }
-        }
-    }
-
 
     public boolean isSeatInfoVisible() {
         return isElementVisible(seatInfoAddon);
@@ -482,6 +579,10 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public void clickCardsPayU() {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        By.cssSelector("iframe.razorpay-checkout-frame");
+        WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
+        driver.switchTo().frame(razorpayFrame);
         if (!isElementVisible(cardNumberTextBox, 3)) {
             waitForElementClickable(cardsOptionPayU);
             click(cardsOptionPayU);
@@ -492,7 +593,6 @@ public class TravellerDetailsPage extends BasePage {
         clearAndType(cardNumberTextBox, CardNumber);
         clearAndType(cardExpiryTextBox, expiryDate);
         clearAndType(cardCvvTextBox, cvv);
-        clearAndType(cardOwnerNameTextBox, "TestUser");
     }
 
     public void clickProceedButtonPayU() {
@@ -520,7 +620,7 @@ public class TravellerDetailsPage extends BasePage {
             clickProceedButtonPayU();
             clickContWithoutSavingPayU();
             enterOTPClickPayPayU(OTP);
-        } while (isElementVisible(By.xpath("//div[contains(text(),'Payment could not be processed')]"), 10));
+        } while (isElementVisible(By.xpath("//div[contains(text(),'Payment could not be processed')]"), 15));
     }
 
     public void confirmPriceChange() {
@@ -592,7 +692,22 @@ public class TravellerDetailsPage extends BasePage {
         }
     }
 
-    public void verifyFlightDetailPageVisible() {
-        isElementPresent(continueBtnFlightDetailPage);
+    public void clickNextButtonSeatSSR() {
+        scrollToElement(nextButtonSeatSSR);
+        waitForElementClickable(nextButtonSeatSSR);
+        try {
+            Thread.sleep(200);
+        } catch (Exception ignored) {
+        }
+        click(nextButtonSeatSSR);
+    }
+
+    public void clickNextButtonMealSSR() {
+        waitForElementClickable(nextButtonMealSSR);
+        try {
+            Thread.sleep(200);
+        } catch (Exception ignored) {
+        }
+        click(nextButtonMealSSR);
     }
 }

@@ -132,14 +132,13 @@ public class SearchResultSteps {
         flightSearchResult.selectAndVerifyAllFares();
     }
 
-    @And("User clicks on Book Button")
+    @And("User clicks on First Book Now Button")
     public void userClicksOnBookButton() {
-        flightSearchResult.clickBookButton();
+        flightSearchResult.clickFirstBookButton();
     }
 
     @And("User gets the Selected Non Stop Flight details")
     public void userGetsTheSelectedFlightDetails() throws InterruptedException {
-        flightSearchResult.waitForLoaderToDisappear();
         flightSearchResult.openFilter();
         flightSearchResult.selectStopType("Non");
         flightSearchResult.clickGoButton();
