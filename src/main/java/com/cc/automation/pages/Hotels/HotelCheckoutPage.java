@@ -168,33 +168,30 @@ public class HotelCheckoutPage extends BasePage {
 
     public boolean verifyPaymentGatewayPageOpened() {
         try {
-            // Wait for page to load after clicking Pay Now
             waitForPageLoad();
-            
-            // Additional wait to ensure payment gateway page is fully loaded
             try {
                 Thread.sleep(3000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-
-            // Try primary locator first with longer timeout (since it's confirmed to work)
             try {
-                System.out.println("Waiting for Payment Gateway Page title element...");
-                WebElement title = waitForElementVisible(paymentPageTitle); // Increased timeout to 20 seconds
+                WebElement title = waitForElementVisible(paymentPageTitle);
                 String titleText = title.getText();
-                System.out.println("Payment Gateway Page opened successfully. Payment Option visible: " + titleText);
                 return true;
             } catch (Exception primaryException) {
-                System.out.println("Primary locator failed, trying fallback locators. Error: " + primaryException.getMessage());
-                
-                // Try fallback locators with the exact xpath the user mentioned
+                System.out.println("Primary locator timed out after 15 seconds, trying fallback locators...");
+
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
                 By[] fallbackLocators = {
-                    By.xpath("//*[@class='rightBarHeader amount']/div[@class='amount-title']"), // Exact xpath user mentioned
-                    By.xpath("//*[@class='rightBarHeader amount']//div[@class='amount-title']"), // Slight variation
+                    By.xpath("//*[@class='rightBarHeader amount']/div[@class='amount-title']"),
+                    By.xpath("//*[@class='rightBarHeader amount']//div[@class='amount-title']"),
                     By.xpath("//div[contains(@class,'rightBarHeader')]//div[contains(@class,'amount-title')]"),
-                    By.xpath("//*[contains(@class,'pymtns-type-accordian')]"), // Payment options wrapper
-                    finalAmountFooterPaymentPage // Final amount footer
+                    By.xpath("//*[contains(@class,'pymtns-type-accordian')]"),
+                    finalAmountFooterPaymentPage
                 };
 
                 for (By fallbackLocator : fallbackLocators) {
@@ -212,8 +209,6 @@ public class HotelCheckoutPage extends BasePage {
                         System.out.println("Fallback locator failed: " + e.getMessage());
                     }
                 }
-                
-                // Last attempt: Check if URL changed
                 try {
                     String currentUrl = driver.getCurrentUrl();
                     System.out.println("Current URL: " + currentUrl);
