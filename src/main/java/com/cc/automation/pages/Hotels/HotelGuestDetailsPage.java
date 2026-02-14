@@ -832,6 +832,11 @@ public class HotelGuestDetailsPage extends BasePage {
             jsScrollToElement(next);
             jsClick(next);
             System.out.println("Next button clicked successfully");
+            
+            // Wait a bit for page navigation or error to appear
+            waitForPageLoad();
+            
+            // Check if PAN error is displayed (only if still on Guest Details page)
             isPanCardErrorMessageDisplayed();
 
         } catch (Exception e) {
@@ -841,10 +846,34 @@ public class HotelGuestDetailsPage extends BasePage {
     }
 
     public void isPanCardErrorMessageDisplayed(){
-        isElementVisible(panMandatoryMessage);
-        clear(firstNameField);
-        type(firstNameField,"Lata");
-        click(nextButtonToCheckout);
+        try {
+            // First check if we're still on Guest Details page by checking if Guest Details elements are visible
+            // If we've navigated to checkout, the Guest Details elements won't be visible
+            if (!isElementVisible(guestDetailsPageTitle, 3)) {
+                System.out.println("Guest Details page no longer visible, likely navigated to checkout. Skipping PAN error check");
+                return;
+            }
+            
+            // Check if PAN error message is visible (with short timeout)
+            if (isElementVisible(panMandatoryMessage, 3)) {
+                System.out.println("PAN card error message detected, handling it...");
+                // Only interact with Guest Details elements if we're still on that page
+                if (isElementVisible(firstNameField, 3)) {
+                    clear(firstNameField);
+                    type(firstNameField,"Lata");
+                    WebElement next = waitForElementVisible(nextButtonToCheckout);
+                    jsScrollToElement(next);
+                    jsClick(next);
+                    System.out.println("Re-clicked Next button after handling PAN error");
+                }
+            } else {
+                System.out.println("No PAN card error message found, proceeding normally");
+            }
+        } catch (Exception e) {
+            // If any error occurs (like element not found), it means we've likely navigated to checkout
+            // This is expected behavior, so we just log and continue
+            System.out.println("PAN error check completed or page navigated: " + e.getMessage());
+        }
     }
 
     public void handleMarketingPopup() {

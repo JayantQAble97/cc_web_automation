@@ -21,15 +21,15 @@ public class HotelCheckoutSteps {
 
     @And("I click on Pay Now button to redirect on Payment gateway page")
     public void clickPayNowToRedirectPaymentPage() {
+        checkoutPage.clickOnCheckBox();
         checkoutPage.clickPayNowButton();
-        System.out.println("Clicked Pay Now button and attempting to redirect to Payment Gateway Page");
+        checkoutPage.clickOnContinueAfterPayNow();
     }
 
     @Then("I should see the Payment gateway page opened successfully")
     public void verifyPaymentGatewayPageOpened() {
         boolean result = checkoutPage.verifyPaymentGatewayPageOpened();
         Assert.assertTrue(" Payment Gateway Page did not open!", result);
-        System.out.println("Payment Gateway Page opened successfully");
     }
 
     @When("I apply a promo from top-of-checkout or pick a random coupon from View All")

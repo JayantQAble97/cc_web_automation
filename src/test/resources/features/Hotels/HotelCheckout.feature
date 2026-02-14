@@ -23,7 +23,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Goa         | 1       | 1        |
+      | Noida       | 1       | 1        |
 
   @TC-1 @Promo_CheckoutPage @Hotel @Sanity @H_TC_047
   Scenario Outline: Verify user can apply promo codes or discounts && Verify points earned are displayed based on total payable amount && verify that if redemption flow is enabled then user is getting card list with available points && Verify that for redeem points conversion rate & percentage of redemption allowed is shown appropriately && Verify Terms & conditions checkbox
