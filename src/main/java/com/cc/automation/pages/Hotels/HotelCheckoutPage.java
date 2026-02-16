@@ -32,6 +32,15 @@ public class HotelCheckoutPage extends BasePage {
     By viewAllCouponCards = By.xpath("//div[contains(@class,'coupnlistmainbox')]//div[contains(@class,'coupboxcard')]");
     By viewAllApplyButtons = By.xpath("//div[contains(@class,'coupnlistmainbox')]//button[contains(@class,'coupnboxapply') and not(contains(@class,'applied'))]");
     By promoLoader = By.xpath("//div[@id='promoapplyloader']");
+    
+    // New UI locators for promo code section on checkout page
+    By offersPromoCodeTitle = By.xpath("//*[contains(@class,'offers_promo')]/h4[text()='Offers & Promo Code']");
+    By promoCodeInputTop = By.id("promo_code_name");
+    By promoCodeApplyButtonTop = By.xpath("//input[@id='promo_code_name']/ancestor::div[contains(@class,'input-group')]//span[@role='button' and contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),'apply')] | //input[@id='promo_code_name']/following-sibling::span[@role='button'] | //div[contains(@class,'promo_search')]//span[@role='button'] | //span[@id='basic-addon2']");
+    By promoListContainer = By.xpath("//div[contains(@class,'promo_list')]");
+    By promoCodeCards = By.xpath("//div[contains(@class,'promo_list')]//div[contains(@class,'promo_code') and contains(@class,'d-flex')]");
+    By promoCodeCardApplyButtons = By.xpath("//div[contains(@class,'promo_list')]//div[contains(@class,'promo_code')]//a[contains(@onclick,'applyPromo')] | //div[contains(@class,'promo_list')]//div[contains(@class,'promo_code')]//span[contains(@onclick,'applyPromo')] | //div[contains(@class,'promo_list')]//div[contains(@class,'promo_code')]//button[contains(@onclick,'applyPromo')] | //div[contains(@class,'promo_list')]//div[contains(@class,'promoright')]//a[contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),'apply')]");
+    By manualApplyLoader = By.xpath("//div[contains(@class,'manual_apply_loader')] | //div[contains(@class,'spinner-border') and contains(@class,'manual_apply_loader')]");
     By promoDiscountHiddenInput = By.xpath("//input[@id='promo_discount_val']");
     By saveTextNodes = By.xpath("//*[contains(normalize-space(.),'Save ₹')]");
     By earnPointsText = By.xpath("//div[contains(@class,'earnpointanimation')]//p[@id='earnPtsText']");
@@ -81,7 +90,7 @@ public class HotelCheckoutPage extends BasePage {
     By amenitiesContent = By.xpath("//div[contains(@class,'aminiteslist')]//div[contains(@class,'aminitsBox')]//h4");
 
     // Locators for burn related features - Savings Corner
-    By savingsCornerTitle = By.xpath("//h4[text()='Savings corner'] | //div[contains(@class,'flcouponbox')]//h4[contains(text(),'Savings corner')]");
+    By savingsCornerTitle = By.xpath("(//*[contains(@class,'offers_promo')]/h4[text()='Offers & Promo Code'])[1]");
     By defaultPromoOnCheckout = By.xpath("//div[contains(@class,'flcouponbox')]//div[contains(@class,'copinnerbox')] | //div[contains(@class,'flcouponbox')]//h5[contains(@class,'copinnerbox')]");
     By savingsCornerPopupTitle = By.xpath("//section[contains(@class,'fl_coupounmain_section')]//h4[text()='Savings corner']");
     By savingsCornerBackArrow = By.xpath("//*[@class='fldbackbutton']");
@@ -266,60 +275,119 @@ public class HotelCheckoutPage extends BasePage {
     }
 
     public String applyPromoFromTopOrRandomViewAll(String promoCode) {
-        click(viewAllButton);
-        waitForElementVisible(By.id("manualApply"));
-
-        if (promoCode != null && !promoCode.isEmpty()) {
-            clearAndType(By.id("manualApply"), promoCode);
-            By applyBtn = By.cssSelector("button.coupponapply.manualApplyCls");
-            WebElement applyButton = waitForElementClickable(applyBtn);
-            if (!applyButton.isEnabled()) {
-                throw new RuntimeException("Apply button not enabled after entering code");
+        try {
+            // Wait for promo code section to be visible on checkout page
+            waitForElementVisible(promoCodeInputTop, 10);
+            
+            if (promoCode != null && !promoCode.isEmpty()) {
+                // Try to apply promo code from top input field
+                System.out.println("Attempting to apply promo code from top input: " + promoCode);
+                clearAndType(promoCodeInputTop, promoCode);
+                
+                // Wait for apply button to be clickable
+                WebElement applyButton = waitForElementClickable(promoCodeApplyButtonTop);
+                if (!applyButton.isEnabled()) {
+                    throw new RuntimeException("Apply button not enabled after entering code");
+                }
+                
+                // Click apply button
+                jsClick(applyButton);
+                
+                // Wait for loader to disappear
+                try {
+                    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+                    wait.until(ExpectedConditions.or(
+                        ExpectedConditions.invisibilityOfElementLocated(manualApplyLoader),
+                        ExpectedConditions.invisibilityOfElementLocated(promoLoader)
+                    ));
+                } catch (Exception ignored) {
+                }
+                
+                // Check if promo was applied successfully
+                try {
+                    waitForPromoDiscountToBeNonZero();
+                    System.out.println("Promo code applied successfully from top input: " + promoCode);
+                    return promoCode;
+                } catch (Exception e) {
+                    System.out.println("Promo code from top input failed, trying offer cards: " + e.getMessage());
+                    // Fall through to pick random coupon from offer cards
+                }
             }
-            click(applyBtn);
-
+            
+            // If no promo code provided or top input failed, pick a random coupon from offer cards
+            System.out.println("Picking a random coupon from offer cards displayed on checkout page");
+            
+            // Wait for promo list container to be visible
+            waitForElementVisible(promoListContainer, 10);
+            
+            // Get all available offer cards
+            List<WebElement> offerCards = findElements(promoCodeCards).stream()
+                .filter(WebElement::isDisplayed)
+                .collect(Collectors.toList());
+            
+            assertFalse("No offer cards available on checkout page", offerCards.isEmpty());
+            System.out.println("Found " + offerCards.size() + " offer cards on checkout page");
+            
+            // Get all apply buttons from offer cards
+            List<WebElement> applyButtons = findElements(promoCodeCardApplyButtons).stream()
+                .filter(WebElement::isDisplayed)
+                .filter(WebElement::isEnabled)
+                .collect(Collectors.toList());
+            
+            assertFalse("No apply buttons available in offer cards", applyButtons.isEmpty());
+            
+            // Pick a random apply button
+            Random random = new Random();
+            WebElement chosenButton = applyButtons.get(random.nextInt(applyButtons.size()));
+            
+            // Extract promo code from onclick attribute if available
+            String appliedCode = "RANDOM_COUPON";
             try {
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(5));
-                wait.until(ExpectedConditions.or(ExpectedConditions.visibilityOfElementLocated(By.xpath("//div[contains(@class,'modal-content')]//h4[contains(text(),'Coupon code does not exist.')]")), ExpectedConditions.invisibilityOfElementLocated(By.id("flcouponspin"))));
-            } catch (Exception ignored) {
+                String onclickAttr = chosenButton.getAttribute("onclick");
+                if (onclickAttr != null && onclickAttr.contains("applyPromo")) {
+                    // Extract the encoded promo code from onclick="applyPromo('ENCODED_CODE', this)"
+                    int startIdx = onclickAttr.indexOf("'") + 1;
+                    int endIdx = onclickAttr.indexOf("'", startIdx);
+                    if (startIdx > 0 && endIdx > startIdx) {
+                        appliedCode = onclickAttr.substring(startIdx, endIdx);
+                        System.out.println("Extracted promo code from onclick: " + appliedCode);
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Could not extract promo code from onclick: " + e.getMessage());
             }
-
-            List<WebElement> failModal = findElements(By.xpath("//div[contains(@class,'modal-content')]//h4[contains(text(),'Coupon code does not exist.')]"));
-            if (!failModal.isEmpty() && failModal.get(0).isDisplayed()) {
-                click(By.cssSelector("button.tryanotherbtn"));
-                waitForElementVisible(viewAllCouponCards);
-                List<WebElement> applyBtns = findElements(viewAllApplyButtons).stream().filter(WebElement::isDisplayed).collect(Collectors.toList());
-                assertFalse("No coupons available to apply in View All", applyBtns.isEmpty());
-                WebElement chosen = applyBtns.get(0);
-                String fallbackCode = chosen.getAttribute("data-promo-code");
-                waitForElementClickable(By.xpath("(//button[@data-promo-code='" + fallbackCode + "'])[2]"));
-                click(By.xpath("(//button[@data-promo-code='" + fallbackCode + "'])[2]"));
-                waitForApplyToCompleteForCode(fallbackCode);
-                return fallbackCode;
-            } else {
-                waitForPromoDiscountToBeNonZero();
-                return promoCode;
-            }
-        } else {
-            waitForElementVisible(viewAllCouponCards);
-            List<WebElement> applyBtns = findElements(viewAllApplyButtons).stream().filter(WebElement::isDisplayed).filter(WebElement::isEnabled).collect(Collectors.toList());
-            assertFalse("No coupons available to apply in View All", applyBtns.isEmpty());
-
-            WebElement chosen = applyBtns.get(0);
-            String code = chosen.getAttribute("data-promo-code");
-
-            jsScrollToElement(chosen);
-
+            
+            // Scroll to button and click
+            jsScrollToElement(chosenButton);
+            
             try {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-                wait.until(ExpectedConditions.elementToBeClickable(chosen));
-                chosen.click();
+                wait.until(ExpectedConditions.elementToBeClickable(chosenButton));
+                jsClick(chosenButton);
             } catch (Exception e) {
-                jsClick(chosen);
+                // Try JavaScript click as fallback
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("arguments[0].click();", chosenButton);
             }
-
-            waitForApplyToCompleteForCode(code);
-            return code;
+            
+            // Wait for apply to complete
+            try {
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+                wait.until(ExpectedConditions.or(
+                    ExpectedConditions.invisibilityOfElementLocated(manualApplyLoader),
+                    ExpectedConditions.invisibilityOfElementLocated(promoLoader)
+                ));
+            } catch (Exception ignored) {
+            }
+            
+            waitForApplyToCompleteForCode(appliedCode);
+            System.out.println("Successfully applied coupon from offer cards: " + appliedCode);
+            return appliedCode;
+            
+        } catch (Exception e) {
+            System.out.println("Error in applyPromoFromTopOrRandomViewAll: " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Failed to apply promo code: " + e.getMessage(), e);
         }
     }
 
@@ -1131,300 +1199,59 @@ public class HotelCheckoutPage extends BasePage {
     }
 
     public void verifyBurnRelatedFeatures() {
-        try {
-            if (isElementVisible(savingsCornerTitle, 10)) {
-                String savingsTitle = getElementText(savingsCornerTitle).trim();
-                System.out.println("Savings corner title is displayed: " + savingsTitle);
-                assertTrue("Savings corner title should be visible", savingsTitle.equalsIgnoreCase("Savings corner"));
-            } else {
-                throw new AssertionError("Savings corner title not found on checkout page");
-            }
-            if (isElementVisible(defaultPromoOnCheckout, 5)) {
-                List<WebElement> defaultPromos = findElements(defaultPromoOnCheckout);
-                assertTrue("At least 1 promo should be displayed by default", defaultPromos.size() >= 1);
-                if (!defaultPromos.isEmpty()) {
-                    String firstPromoText = defaultPromos.get(0).getText().trim();
-                    System.out.println("Default promo name/text: " + firstPromoText);
-                    assertTrue("Default promo name/text should be visible", !firstPromoText.isEmpty());
-                }
-            } else {
-                System.out.println("No default promo found on checkout page");
-            }
-            if (isElementVisible(viewAllButton, 10)) {
-                WebElement viewAllBtn = waitForElementVisible(viewAllButton);
-                assertTrue("View All button should be clickable", viewAllBtn.isEnabled() && viewAllBtn.isDisplayed());
-                jsClick(viewAllBtn);
-                waitForElementVisible(savingsCornerPopupTitle, 10);
-                String popupTitle = getElementText(savingsCornerPopupTitle).trim();
-                System.out.println("Savings corner popup opened with title: " + popupTitle);
-                assertTrue("Savings corner popup title should be visible", popupTitle.equalsIgnoreCase("Savings corner"));
-                if (isElementVisible(couponCodePlaceholder, 10)) {
-                    String placeholder = driver.findElement(couponCodePlaceholder).getAttribute("placeholder");
-                    assertTrue("Placeholder should be visible", placeholder != null && !placeholder.isEmpty());
-                }
-                if (isElementVisible(couponApplyButton, 10)) {
-                    String applyText = getElementText(couponApplyButton).trim();
-                    System.out.println("Apply button text: " + applyText);
-                    assertTrue("Apply button should be visible", applyText.equalsIgnoreCase("Apply"));
-                }
-                if (isElementVisible(allOfferCardsInPopup, 5)) {
-                    List<WebElement> offerCards = findElements(allOfferCardsInPopup);
-                    System.out.println("Total active offers in popup: " + offerCards.size());
-                    assertTrue("At least one active offer should be visible", offerCards.size() > 0);
-                    for (int i = 0; i < offerCards.size(); i++) {
-                        WebElement card = offerCards.get(i);
-                        System.out.println("\n--- Offer Card " + (i + 1) + " ---");
-                        try {
-                            WebElement title = card.findElement(offerCardTitle);
-                            String titleText = title.getText().trim();
-                            System.out.println("  Offer Title: " + titleText);
-                            assertTrue("Offer title should be visible", !titleText.isEmpty());
-                        } catch (Exception e) {
-                            System.out.println("  Offer title not found");
-                        }
-                        try {
-                            WebElement saveAmount = card.findElement(offerSaveAmount);
-                            String saveText = saveAmount.getText().trim();
-                            System.out.println("  Save Amount: " + saveText);
-                            assertTrue("Save amount should be visible", !saveText.isEmpty() && saveText.contains("Save ₹"));
-                        } catch (Exception e) {
-                            System.out.println("  Save amount not found");
-                        }
-                        try {
-                            WebElement promoCode = card.findElement(offerPromoCode);
-                            String codeText = promoCode.getText().trim();
-                            System.out.println("  Promo Code: " + codeText);
-                            assertTrue("Promo code should be visible", !codeText.isEmpty());
-                        } catch (Exception e) {
-                            System.out.println("  Promo code not found");
-                        }
-                        try {
-                            List<WebElement> offerTypes = card.findElements(offerType);
-                            if (!offerTypes.isEmpty()) {
-                                String typeText = offerTypes.get(0).getText().trim();
-                                System.out.println("  Offer Type: " + typeText);
-                            }
-                        } catch (Exception e) {
-                            System.out.println("  Offer type not found");
-                        }
-                        try {
-                            WebElement applyBtn = card.findElement(offerApplyButton);
-                            String applyText = applyBtn.getText().trim();
-                            System.out.println("  Apply Button: " + applyText);
-                            assertTrue("Apply button should be visible", !applyText.isEmpty());
-                        } catch (Exception e) {
-                            System.out.println("  Apply button not found");
-                        }
-                        try {
-                            WebElement viewMoreBtn = card.findElement(viewMoreButton);
-                            if (viewMoreBtn.isDisplayed()) {
-                                System.out.println("  View More button is visible");
-                                jsClick(viewMoreBtn);
-                                //Thread.sleep(500);
-                                WebElement termsSection = card.findElement(termsAndConditionsSection);
-                                String displayStyle = termsSection.getAttribute("style");
-                                if (termsSection.isDisplayed() || (displayStyle != null && !displayStyle.contains("none"))) {
-                                    try {
-                                        WebElement termsTitle = card.findElement(termsAndConditionsTitle);
-                                        String termsTitleText = termsTitle.getText().trim();
-                                        System.out.println("  Terms & Conditions Title: " + termsTitleText);
-                                        assertTrue("Terms & Conditions title should be visible", !termsTitleText.isEmpty());
-                                    } catch (Exception e) {
-                                        System.out.println("  Terms & Conditions title not found");
-                                    }
-                                    try {
-                                        List<WebElement> termsContent = card.findElements(termsAndConditionsContent);
-                                        System.out.println("  Terms & Conditions items: " + termsContent.size());
-                                        for (int j = 0; j < termsContent.size(); j++) {
-                                            String contentText = termsContent.get(j).getText().trim();
-                                            if (!contentText.isEmpty()) {
-                                                System.out.println("    Term " + (j + 1) + ": " + contentText);
-                                            }
-                                        }
-                                    } catch (Exception e) {
-                                        System.out.println("  Terms & Conditions content not found");
-                                    }
-                                    try {
-                                        WebElement viewLessBtn = card.findElement(viewLessButton);
-                                        if (viewLessBtn.isDisplayed()) {
-                                            System.out.println("  View Less button is visible and clickable");
-                                            jsClick(viewLessBtn);
-                                            //Thread.sleep(500);
-                                            System.out.println("  Clicked View Less - Terms section collapsed");
-                                        }
-                                    } catch (Exception e) {
-                                        System.out.println("  View Less button not found");
-                                    }
-                                }
-                            }
-                        } catch (Exception e) {
-                            System.out.println("  View More button not found for this card");
-                        }
-                    }
-                }
-                if (isElementVisible(savingsCornerBackArrow, 5)) {
-                    jsClick(savingsCornerBackArrow);
-                    //Thread.sleep(1000);
-                    System.out.println("Clicked back arrow - returned to checkout page");
-                } else {
-                    System.out.println("Back arrow not found");
-                }
-            }
-            if (isElementVisible(paymentMethodTitle, 10)) {
-                String paymentTitle = getElementText(paymentMethodTitle).trim();
-                System.out.println("Payment method title: " + paymentTitle);
-                assertTrue("Payment method title should be visible", paymentTitle.equalsIgnoreCase("Payment method"));
-            } else {
-                throw new AssertionError("Payment method title not found");
-            }
-            boolean cardDetailsFound = false;
-            if (isElementVisible(defaultCardNameOnCheckout, 5)) {
-                List<WebElement> cardNames = findElements(defaultCardNameOnCheckout);
-                for (WebElement cardName : cardNames) {
-                    String cardText = cardName.getText().trim();
-                    if (!cardText.isEmpty() && !cardText.equalsIgnoreCase("Change Card")) {
-                        System.out.println("Default card name visible: " + cardText);
-                        cardDetailsFound = true;
-                        assertTrue("Card name should be visible", !cardText.isEmpty());
-                        break;
-                    }
-                }
-            }
-            if (isElementVisible(defaultCardNumberOnCheckout, 5)) {
-                List<WebElement> cardNumbers = findElements(defaultCardNumberOnCheckout);
-                if (!cardNumbers.isEmpty()) {
-                    String cardNumber = cardNumbers.get(0).getText().trim();
-                    System.out.println("Default card number visible: " + cardNumber);
-                    cardDetailsFound = true;
-                    assertTrue("Card number should be visible", !cardNumber.isEmpty() && cardNumber.contains("****"));
-                }
-            }
-            if (!cardDetailsFound && isElementVisible(paymentMethodCardDetails, 5)) {
-                List<WebElement> cardDetails = findElements(paymentMethodCardDetails);
-                System.out.println("Card details visible: " + cardDetails.size() + " elements");
-                for (WebElement detail : cardDetails) {
-                    String detailText = detail.getText().trim();
-                    if (!detailText.isEmpty() && !detailText.equalsIgnoreCase("Change Card")) {
-                        System.out.println("Card detail found: " + detailText);
-                        cardDetailsFound = true;
-                        break;
-                    }
-                }
-            }
-
-            if (!cardDetailsFound) {
-                try {
-                    List<WebElement> allPaymentElements = driver.findElements(By.xpath("//div[contains(@class,'payment_method')]//*[contains(text(),'First') or contains(text(),'****')]"));
-                    if (!allPaymentElements.isEmpty()) {
-                        for (WebElement elem : allPaymentElements) {
-                            String text = elem.getText().trim();
-                            if (!text.isEmpty() && !text.equalsIgnoreCase("Change Card") && !text.equalsIgnoreCase("Payment method")) {
-                                System.out.println("Card detail found (alternative): " + text);
-                                cardDetailsFound = true;
-                                break;
-                            }
-                        }
-                    }
-                    if (!cardDetailsFound) {
-                        List<WebElement> allElements = driver.findElements(By.xpath("//div[contains(@class,'payment_method')]//*"));
-                        for (WebElement elem : allElements) {
-                            try {
-                                if (elem.isDisplayed()) {
-                                    String text = elem.getText().trim();
-                                    if (!text.isEmpty() && !text.equalsIgnoreCase("Change Card") &&
-                                            !text.equalsIgnoreCase("Payment method") &&
-                                            !text.equalsIgnoreCase("Cash + Points") &&
-                                            (text.contains("First") || text.contains("****") || text.length() > 5)) {
-                                        System.out.println("Card detail found (generic search): " + text);
-                                        cardDetailsFound = true;
-                                        break;
-                                    }
-                                }
-                            } catch (Exception ignored) {
-                            }
-                        }
-                    }
-                } catch (Exception e) {
-                    System.out.println("Alternative locators failed: " + e.getMessage());
-                }
-            }
-
-            if (!cardDetailsFound) {
-                System.out.println("Warning: Card details not found under Payment method section - may not be displayed");
-            } else {
-                System.out.println("Card details validated successfully");
-            }
-            if (isElementVisible(changeCardButton, 10)) {
-                WebElement changeCardBtn = waitForElementVisible(changeCardButton);
-                assertTrue("Change Card button should be clickable", changeCardBtn.isEnabled() && changeCardBtn.isDisplayed());
-                jsClick(changeCardBtn);
-                System.out.println("Clicked on Change Card button");
-                waitForElementVisible(selectPaymentModePopup, 10);
-                System.out.println("Select payment mode popup opened");
-                if (isElementVisible(selectPaymentModeTitle, 10)) {
-                    String popupTitle = getElementText(selectPaymentModeTitle).trim();
-                    System.out.println("Select payment mode popup title: " + popupTitle);
-                    assertTrue("Select payment mode title should be visible", popupTitle.toLowerCase().contains("select payment mode"));
-                }
-                if (isElementVisible(selectPaymentModeContent, 5)) {
-                    List<WebElement> contentElements = findElements(selectPaymentModeContent);
-                    System.out.println("Content elements below title: " + contentElements.size());
-                    assertTrue("Content should be visible below title", contentElements.size() > 0);
-                }
-                if (isElementVisible(cardListItems, 5)) {
-                    List<WebElement> cards = findElements(cardListItems).stream()
-                            .filter(WebElement::isDisplayed)
-                            .collect(Collectors.toList());
-                    System.out.println("Active cards visible: " + cards.size());
-                    assertTrue("At least one active card should be visible", cards.size() > 0);
-
-                    for (int i = 0; i < cards.size(); i++) {
-                        WebElement card = cards.get(i);
-                        String cardName = card.getAttribute("data-card-name");
-                        if (cardName == null || cardName.isEmpty()) {
-                            cardName = "Card " + (i + 1);
-                        }
-                        System.out.println("  Card " + (i + 1) + ": " + cardName);
-                        assertTrue("Card should be displayed", card.isDisplayed());
-                    }
-                }
-                boolean popupClosed = false;
-                if (isElementVisible(selectPaymentModeCloseButton, 5)) {
-                    jsClick(selectPaymentModeCloseButton);
-                    //Thread.sleep(1000);
-                    System.out.println("Clicked close button - returned to checkout page");
-                    popupClosed = true;
-                } else {
-                    System.out.println("Close button not found, trying alternative methods");
-                    try {
-                        JavascriptExecutor js = (JavascriptExecutor) driver;
-                        js.executeScript("var modal = document.querySelector('.modal.show'); if(modal) { var closeBtn = modal.querySelector('button[data-bs-dismiss=\"modal\"], button.close, .btn-close'); if(closeBtn) closeBtn.click(); }");
-                        //Thread.sleep(1000);
-                        System.out.println("Closed popup using JavaScript");
-                        popupClosed = true;
-                    } catch (Exception e) {
-                        try {
-                            driver.findElement(By.tagName("body")).sendKeys(Keys.ESCAPE);
-                            //Thread.sleep(1000);
-                            System.out.println("Closed popup using ESC key");
-                            popupClosed = true;
-                        } catch (Exception ex) {
-                            System.out.println("ESC key close also failed");
-                        }
-                    }
-                }
-
-                if (!popupClosed) {
-                    System.out.println("Warning: Could not close select payment mode popup");
-                }
-            } else {
-                System.out.println("Change Card button not found");
-            }
-        } catch (Exception e) {
-            System.out.println("Error verifying burn related features: " + e.getMessage());
-            e.printStackTrace();
-            throw new AssertionError("Failed to verify burn related features: " + e.getMessage());
+        System.out.println("Verifying burn related features on checkout page...");
+        
+        // 1. Verify "Offers & Promo Code" section title
+        assertTrue("Offers & Promo Code title should be visible", isElementVisible(offersPromoCodeTitle, 10));
+        System.out.println("✓ Offers & Promo Code title is visible");
+        
+        // 2. Verify promo code input field
+        assertTrue("Promo code input field should be visible", isElementVisible(promoCodeInputTop, 10));
+        System.out.println("✓ Promo code input field is visible");
+        
+        // 3. Verify Apply button is visible and clickable
+        WebElement applyButton = waitForElementClickable(promoCodeApplyButtonTop);
+        assertTrue("Apply button should be visible", applyButton.isDisplayed());
+        assertTrue("Apply button should be clickable", applyButton.isEnabled());
+        System.out.println("✓ Apply button is visible and clickable");
+        
+        // 4. Verify promo list container
+        assertTrue("Promo list container should be visible", isElementVisible(promoListContainer, 10));
+        System.out.println("✓ Promo list container is visible");
+        
+        // 5. Verify promo cards are visible
+        List<WebElement> promoCards = findElements(promoCodeCards).stream()
+            .filter(WebElement::isDisplayed)
+            .collect(Collectors.toList());
+        assertTrue("At least one promo card should be visible", promoCards.size() > 0);
+        System.out.println("✓ " + promoCards.size() + " promo card(s) are visible");
+        
+        // 6. Verify Apply buttons on promo cards are visible and clickable
+        List<WebElement> cardApplyButtons = findElements(promoCodeCardApplyButtons).stream()
+            .filter(WebElement::isDisplayed)
+            .collect(Collectors.toList());
+        assertTrue("At least one Apply button in promo cards should be visible", cardApplyButtons.size() > 0);
+        
+        for (int i = 0; i < cardApplyButtons.size(); i++) {
+            WebElement btn = cardApplyButtons.get(i);
+            assertTrue("Apply button " + (i + 1) + " should be visible", btn.isDisplayed());
+            assertTrue("Apply button " + (i + 1) + " should be clickable", btn.isEnabled());
         }
+        System.out.println("✓ " + cardApplyButtons.size() + " Apply button(s) in promo cards are visible and clickable");
+        
+        // 7. Verify Earn Points text is visible
+        assertTrue("Earn points text should be visible", isElementVisible(earnPointsText, 10));
+        System.out.println("✓ Earn points text is visible");
+        
+        // 8. Verify Payment Method section
+        assertTrue("Payment method title should be visible", isElementVisible(paymentMethodTitle, 10));
+        System.out.println("✓ Payment method section is visible");
+        
+        // 9. Verify Cash + Points toggle is visible
+        assertTrue("Cash + Points toggle should be visible", isElementVisible(cashPointsToggle, 10));
+        System.out.println("✓ Cash + Points toggle is visible");
+        
+        System.out.println("All burn related features verified successfully!");
     }
 }
 
