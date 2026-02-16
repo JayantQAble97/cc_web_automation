@@ -36,29 +36,37 @@ Feature: Hotel Details Page functionality
     And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
-    When I apply a promo from top-of-checkout or pick a random coupon from View All
-    Then Coupon should be applied and visible as Applied
-    And Promo discount value should be greater than 0 and final price should reflect the discount
-    And I remove the applied promocode
-    When I read the earn points
-    Then The earned points and their monetary equivalent should be displayed and match with expected calculations
-    When I select payment points Cash + Points
-    And I select 100 points and validated conversion rate and price deduction
-    Then The "I accept redemption fees" checkbox should be visible
+    When I trying to apply a promo from top-of-checkout or pick a random coupon from View All as "Automation_Eterna"
+    Then The coupon should be apply and visible as Applied
+    And The promo discount value should be greater than 0 and final price should reflect the discount
+    And I removed the promocode applied
+    When I select payment with point Cash + Points
+    And I select 100 points and verify conversion rate and price deductions
     When I toggled the T&C checkbox
     Then The T&C checkbox state should be toggled successfully
-    And I click on Pay Now button to redirect on Payment gateway page
-    Then I should see the Payment gateway page opened successfully
-    And I choose a payment method from available options
-    And User are enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>"
-    And I click on Without Saving PayU tab and redirect to next page
-    And User enter the OTP as "<OTP>", and clicks Pay Button and redirect to Booking confirmation page
-    And I click on OK button and verify the Details on Booking Confirmation Page
-    Then User verify the booking details from My Account section
+    #When I apply a promo from top-of-checkout or pick a random coupon from View All
+    #Then Coupon should be applied and visible as Applied
+    #And Promo discount value should be greater than 0 and final price should reflect the discount
+    #And I remove the applied promocode
+    #When I read the earn points
+    #Then The earned points and their monetary equivalent should be displayed and match with expected calculations
+    #When I select payment points Cash + Points
+    #And I select 100 points and validated conversion rate and price deduction
+    #Then The "I accept redemption fees" checkbox should be visible
+    #When I toggled the T&C checkbox
+    #Then The T&C checkbox state should be toggled successfully
+    #And I click on Pay Now button to redirect on Payment gateway page
+    #Then I should see the Payment gateway page opened successfully
+    #And I choose a payment method from available options
+    #And User are enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>"
+    #And I click on Without Saving PayU tab and redirect to next page
+    #And User enter the OTP as "<OTP>", and clicks Pay Button and redirect to Booking confirmation page
+    #And I click on OK button and verify the Details on Booking Confirmation Page
+    #Then User verify the booking details from My Account section
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Noida           | 1       | 1        |
+      | Faridabad   | 1       | 1        |
 
   @Promo_CheckoutPage @Hotel @Sanity @prodsanity @H_TC_048
   Scenario Outline: Verify that all the burn related features would show

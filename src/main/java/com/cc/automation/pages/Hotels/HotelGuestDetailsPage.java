@@ -34,6 +34,7 @@ public class HotelGuestDetailsPage extends BasePage {
     By lastNameField = By.xpath("//*[@class='formSection row main_guest_div']//div[contains(@class,'form-floating')]/input[contains(@class,'adult-last-name')]");
     By emailField = By.xpath("//*[@id='floatemail']");
     By phoneField = By.xpath("//*[@id='floatphone']");
+    By phoneErrorMsg = By.xpath("//*[text()='Please enter a valid 10-digit phone number.']");
     By gstNumberField = By.xpath("//*[@id='gst_number']");
     By companyNameField = By.xpath("//*[@id='gst_company_name']");
     By priceEarnBox = By.xpath("//*[@class='price_earnbox']");
@@ -583,18 +584,76 @@ public class HotelGuestDetailsPage extends BasePage {
         }
     }
 
+    /**
+     * Check if phone number validation error is displayed
+     */
+    public boolean isPhoneNumberErrorVisible() {
+        try {
+            return isElementVisible(phoneErrorMsg, 2);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
     public boolean updatePhone(String newPhone) {
         try {
             WebElement phoneInput = waitForElementVisible(phoneField);
             jsScrollToElement(phoneInput);
+            
+            // Clear and enter phone number
             phoneInput.clear();
             type(phoneField, newPhone);
-            System.out.println("Successfully entered new Phone Number: " + newPhone);
+            
+            // Wait a moment for validation to trigger
+            try {
+                Thread.sleep(500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            
+            // Check if validation error appears
+            if (isPhoneNumberErrorVisible()) {
+                System.out.println("Phone number validation error detected. Clearing and re-entering the number...");
+                
+                // Clear the field completely
+                phoneInput.clear();
+                // Also use JavaScript to ensure it's completely cleared
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("arguments[0].value = '';", phoneInput);
+                
+                // Wait a moment
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+                // Re-enter the same phone number
+                type(phoneField, newPhone);
+                
+                // Wait for validation again
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+                // Check if error still exists after re-entering
+                if (isPhoneNumberErrorVisible()) {
+                    System.out.println("Warning: Phone number validation error still present after re-entering");
+                } else {
+                    System.out.println("Phone number validation error resolved after re-entering");
+                }
+            } else {
+                System.out.println("No phone number validation error detected");
+            }
+            
+            System.out.println("Successfully entered Phone Number: " + newPhone);
             setScenarioData("updatedPhone", newPhone);
             HotelGuestDetailsPage.expectedGuestPhone = newPhone;
             return true;
         } catch (Exception e) {
-            System.out.println("Failed to update Phone Number field");
+            System.out.println("Failed to update Phone Number field: " + e.getMessage());
             e.printStackTrace();
             return false;
         }
@@ -836,12 +895,101 @@ public class HotelGuestDetailsPage extends BasePage {
             // Wait a bit for page navigation or error to appear
             waitForPageLoad();
             
+            // Check if phone number error is displayed (only if still on Guest Details page)
+            handlePhoneNumberErrorAfterNextClick();
+            
             // Check if PAN error is displayed (only if still on Guest Details page)
             isPanCardErrorMessageDisplayed();
 
         } catch (Exception e) {
             System.out.println("Failed to click Next button for Checkout Page navigation");
             e.printStackTrace();
+        }
+    }
+
+    /**
+     * Handle phone number validation error after clicking Next button
+     */
+    public void handlePhoneNumberErrorAfterNextClick() {
+        try {
+            // First check if we're still on Guest Details page
+            if (!isElementVisible(guestDetailsPageTitle, 3)) {
+                System.out.println("Guest Details page no longer visible, likely navigated to checkout. Skipping phone error check");
+                return;
+            }
+            
+            // Check if phone number error message is visible
+            if (isPhoneNumberErrorVisible()) {
+                System.out.println("Phone number validation error detected after clicking Next button. Handling it...");
+                
+                // Get the current phone number value
+                String currentPhone = "";
+                try {
+                    WebElement phoneInput = waitForElementVisible(phoneField);
+                    currentPhone = phoneInput.getAttribute("value");
+                    if (currentPhone == null || currentPhone.isEmpty()) {
+                        currentPhone = phoneInput.getAttribute("data-value");
+                    }
+                    // If still empty, try to get from scenario data
+                    if ((currentPhone == null || currentPhone.isEmpty()) && expectedGuestPhone != null) {
+                        currentPhone = expectedGuestPhone;
+                    }
+                } catch (Exception e) {
+                    System.out.println("Could not get current phone number: " + e.getMessage());
+                }
+                
+                if (currentPhone == null || currentPhone.isEmpty()) {
+                    System.out.println("Warning: Could not retrieve phone number to re-enter");
+                    return;
+                }
+                
+                System.out.println("Retrieved phone number to re-enter: " + currentPhone);
+                
+                // Clear the field completely
+                WebElement phoneInput = waitForElementVisible(phoneField);
+                phoneInput.clear();
+                // Also use JavaScript to ensure it's completely cleared
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("arguments[0].value = '';", phoneInput);
+                
+                // Wait a moment
+                try {
+                    Thread.sleep(300);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+                // Re-enter the same phone number
+                type(phoneField, currentPhone);
+                
+                // Wait for validation
+                try {
+                    Thread.sleep(500);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+                // Check if error is resolved
+                if (isPhoneNumberErrorVisible()) {
+                    System.out.println("Warning: Phone number validation error still present after re-entering");
+                } else {
+                    System.out.println("Phone number validation error resolved after re-entering");
+                }
+                
+                // Click Next button again
+                WebElement next = waitForElementVisible(nextButtonToCheckout);
+                jsScrollToElement(next);
+                jsClick(next);
+                System.out.println("Re-clicked Next button after handling phone number error");
+                
+                // Wait for navigation
+                waitForPageLoad();
+            } else {
+                System.out.println("No phone number validation error detected after clicking Next button");
+            }
+        } catch (Exception e) {
+            // If any error occurs, it means we've likely navigated to checkout or error check failed
+            System.out.println("Phone error check completed or page navigated: " + e.getMessage());
         }
     }
 
