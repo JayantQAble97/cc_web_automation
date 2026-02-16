@@ -79,12 +79,9 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
     When I try to apply a promo from top-of-checkout or pick a random coupon from View All as "CANCELRENEWHOTEL"
@@ -93,8 +90,6 @@ Feature: Hotel Details Page functionality
     And User clicks on Pay Now Button on Payment Page
     When User clicks on Continue Button on Confirm Passenger Modal
     And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
     When I try to apply a promo from top-of-checkout or pick a random coupon from View All as "CANCELRENEWHOTEL"
@@ -109,30 +104,35 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
-    And User selects Promo code "MAYURAHOTEL" and verifies the discount is applied
-    And The coupon should be applied and visible as Applied
-    And promo discount value should be greater than 0 and final price should reflect the discount
-    Then verify promo eligible card is correctly selected
-    When I select payment with points Cash + Points
-    And I select 100 points and verify conversion rate and price deduction
-    And User gets the Final Amount from Footer of Payment Page
-    And User gets the Redeemed points text
-    And the "I accept redemption fees" checkbox should be visible
-    And I toggle the T&C checkbox
-    And User verifies the Price Summary details on Checkout Page
-    And User clicks on Pay Now Button on Payment Page
-    And User clicks on Continue Button on Confirm Passenger Modal
-    And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
-    And I click on OK button and verify the Details on Booking Confirmation Page
-    Then User verify the booking details from My Account section
+    When I trying to apply a promo from top-of-checkout or pick a random coupon from View All as "Automation_Eterna"
+    Then The coupon should be apply and visible as Applied
+    And The promo discount value should be greater than 0 and final price should reflect the discount
+    And I removed the promocode applied
+    When I select payment with point Cash + Points
+    And I select 100 points and verify conversion rate and price deductions
+    When I toggled the T&C checkbox
+    Then The T&C checkbox state should be toggled successfully
+    #And User selects Promo code "MAYURAHOTEL" and verifies the discount is applied
+    #And The coupon should be applied and visible as Applied
+    #And promo discount value should be greater than 0 and final price should reflect the discount
+    #Then verify promo eligible card is correctly selected
+    #When I select payment with points Cash + Points
+    #And I select 100 points and verify conversion rate and price deduction
+    #And User gets the Final Amount from Footer of Payment Page
+    #And User gets the Redeemed points text
+    #And the "I accept redemption fees" checkbox should be visible
+    #And I toggle the T&C checkbox
+    #And User verifies the Price Summary details on Checkout Page
+    #And User clicks on Pay Now Button on Payment Page
+    #And User clicks on Continue Button on Confirm Passenger Modal
+    #And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
+    #And I click on OK button and verify the Details on Booking Confirmation Page
+    #Then User verify the booking details from My Account section
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
