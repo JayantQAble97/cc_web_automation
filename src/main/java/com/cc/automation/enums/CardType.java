@@ -5,12 +5,8 @@ import java.math.RoundingMode;
 
 public enum CardType {
 
-    Ashva("Ashva", 0.20, 0.24),
-    Club_Vistara("Club Vistara", 0, 0.27),
-    First_Private("First Private", 0.35, 0.3333),
-    First_Earn("First Earn", 0, 0.32),
-    Mayura("Mayura", 0.20, 0.3333),
-    First_Wealth("First Wealth", 0, 0.32);
+    BOB_SNAPDEAL_CO_BRAND("BOB-SNAPDEAL CO-BRAND", 0.16, 0.24),
+    ETERNA("ETERNA", 0.12, 0.27);
 
     public final String uiLabel;
     public final double flightEarnPct;
@@ -23,10 +19,9 @@ public enum CardType {
     }
 
     public int calculateFlightPoints(double price) {
-        BigDecimal normalizedPrice = new BigDecimal(String.valueOf(price))
-                .divide(BigDecimal.valueOf(10000), 2, RoundingMode.HALF_UP);
+        BigDecimal priceDecimal = new BigDecimal(String.valueOf(price));
         BigDecimal pct = BigDecimal.valueOf(flightEarnPct);
-        BigDecimal result = normalizedPrice.multiply(pct);
+        BigDecimal result = priceDecimal.multiply(pct);
         return result.setScale(0, RoundingMode.HALF_UP).intValue();
     }
 

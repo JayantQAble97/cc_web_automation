@@ -5,7 +5,7 @@ Feature: Search feature functionality
     When I login with Mobile number and OTP
     Then I should be redirected to Home page
 
-@smoke @EarnRewardsFlights
+  @smoke @EarnRewardsFlights
   Scenario Outline: Verify User can verify the Earn points on all pages
     Given I am on the home page
     And User selects the default card as "<Card>"
@@ -20,9 +20,9 @@ Feature: Search feature functionality
     And I should redirect to search results page
     And User selects the Non Stop Filter
     Then User verifies the Earn points on Search Results Page
-    And User clicks on Next Button on SRP
-    Then User verifies the Earn points on Fare Details Page
-    And User clicks on Book Button
+    And User clicks on Book Now Button on SRP
+    And User gets the Fare Details
+    And User clicks on First Book Now Button
     Then User verifies the Earn points on Flight Details Page
     And User clicks on Continue button on Flight Details Page
     And User handles traveller selection and details
@@ -30,18 +30,18 @@ Feature: Search feature functionality
     And User clicks continue after traveller details
     And User selects a paid seat
     Then User verifies the Earn points on Add-Ons Page
-    And User clicks on Continue button on SSR page
+    And User clicks on Next button for Seats on SSR page
     And User selects the first Meal option dynamically
     Then User verifies the Earn points on Add-Ons Page
-    And User clicks on Continue button on SSR page
+    And User clicks on Next button for Meals on SSR page
     And User selects the first baggage option dynamically
     Then User verifies the Earn points on Add-Ons Page
-    And User clicks on Continue button on SSR page
+    And User clicks on Continue button on SSR page and verifies checkout page is displayed
     Then User verifies the Earn points on Add On confirmation modal
     Then User verifies the Earn points on Payment Page
 
     Examples:
-      | FromValue | ToValue | Card          |
-      | AMD       | HYD     | Ashva         |
+      | FromValue | ToValue | Card  |
+      | AMD       | HYD     | Ashva |
 #      | AMD       | HYD     | Mayura        |
 #      | AMD       | HYD     | First Private |

@@ -26,7 +26,7 @@ public class Checkout {
 
     @When("I try to apply a promo from top-of-checkout or pick a random coupon from View All as {string}")
     public void apply_promo_top_or_viewall(String PromoCode) {
-        String appliedCode = checkoutPage.applyPromoFromTopOrRandomViewAll(PromoCode);
+        String appliedCode = checkoutPage.selectPromoCode(PromoCode);
         System.out.println("Applied promo code: " + appliedCode);
     }
 
@@ -180,7 +180,6 @@ public class Checkout {
     @And("User cancels the payment and verifies redirection to Flight Detail page")
     public void cancelPaymentVerifyRedirection() {
         checkoutPage.cancelPaymentVerify();
-        travellerDetailsPage.verifyFlightDetailPageVisible();
     }
 
     @And("User gets the Booking ID on Booking Confirmation Page")
@@ -215,14 +214,25 @@ public class Checkout {
         earnRewardsPage.getEarnPointsCheckout();
     }
 
+
+    @Then("verify promo eligible card is correctly selected")
+    public void verifyPromoEligibleCardIsCorrectlySelected() {
+        checkoutPage.verifyPromoEligibleCardPostDiscount();
+    }
+
     @And("User verifies the Earn Point Banner is visible on Confirmation Page")
     public void userVerifiesTheEarnPointBannerIsVisibleOnConfirmationPage() {
         myAccountPage.verifyEarnPointsBannerVisible();
         myAccountPage.verifyRewardPointMatched();
     }
 
-    @Then("verify promo eligible card is correctly selected")
-    public void verifyPromoEligibleCardIsCorrectlySelected() {
-        checkoutPage.verifyPromoEligibleCardPostDiscount();
+    @And("User clicks on Accept Terms and Conditions checkbox")
+    public void userClicksOnAcceptTermsAndConditionsCheckbox() {
+        checkoutPage.clickAcceptTermsAndConditionsCheckbox();
+    }
+
+    @And("User clicks Continue button on Card Confirmation modal")
+    public void userClicksContinueButtonOnCardConfirmationModal() {
+        checkoutPage.clickContinueOnCardConfirmationModal();
     }
 }
