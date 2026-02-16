@@ -52,6 +52,10 @@ public class HotelGuestDetailsPage extends BasePage {
     By primaryGuestLastNameField = By.xpath("//input[contains(@class,'adult-last-name') and contains(@id,'last_name')]");
     By yourInformationSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'your information')]");
     By gstInformationSectionTitle = By.xpath("//h3[contains(translate(normalize-space(.),'ABCDEFGHIJKLMNOPQRSTUVWXYZ','abcdefghijklmnopqrstuvwxyz'),'gst information')]");
+    By iframeLocator = By.xpath(
+            "//iframe[contains(@id,'webklipper') or contains(@id,'notification-frame') or contains(@title,'notification-frame')]");
+
+
 
     HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
@@ -890,15 +894,8 @@ public class HotelGuestDetailsPage extends BasePage {
             WebElement next = waitForElementVisible(nextButtonToCheckout);
             jsScrollToElement(next);
             jsClick(next);
-            System.out.println("Next button clicked successfully");
-            
-            // Wait a bit for page navigation or error to appear
             waitForPageLoad();
-            
-            // Check if phone number error is displayed (only if still on Guest Details page)
             handlePhoneNumberErrorAfterNextClick();
-            
-            // Check if PAN error is displayed (only if still on Guest Details page)
             isPanCardErrorMessageDisplayed();
 
         } catch (Exception e) {
@@ -907,22 +904,12 @@ public class HotelGuestDetailsPage extends BasePage {
         }
     }
 
-    /**
-     * Handle phone number validation error after clicking Next button
-     */
     public void handlePhoneNumberErrorAfterNextClick() {
         try {
-            // First check if we're still on Guest Details page
             if (!isElementVisible(guestDetailsPageTitle, 3)) {
-                System.out.println("Guest Details page no longer visible, likely navigated to checkout. Skipping phone error check");
                 return;
             }
-            
-            // Check if phone number error message is visible
             if (isPhoneNumberErrorVisible()) {
-                System.out.println("Phone number validation error detected after clicking Next button. Handling it...");
-                
-                // Get the current phone number value
                 String currentPhone = "";
                 try {
                     WebElement phoneInput = waitForElementVisible(phoneField);
@@ -930,7 +917,6 @@ public class HotelGuestDetailsPage extends BasePage {
                     if (currentPhone == null || currentPhone.isEmpty()) {
                         currentPhone = phoneInput.getAttribute("data-value");
                     }
-                    // If still empty, try to get from scenario data
                     if ((currentPhone == null || currentPhone.isEmpty()) && expectedGuestPhone != null) {
                         currentPhone = expectedGuestPhone;
                     }
@@ -942,84 +928,58 @@ public class HotelGuestDetailsPage extends BasePage {
                     System.out.println("Warning: Could not retrieve phone number to re-enter");
                     return;
                 }
-                
-                System.out.println("Retrieved phone number to re-enter: " + currentPhone);
-                
-                // Clear the field completely
                 WebElement phoneInput = waitForElementVisible(phoneField);
                 phoneInput.clear();
-                // Also use JavaScript to ensure it's completely cleared
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("arguments[0].value = '';", phoneInput);
-                
-                // Wait a moment
                 try {
                     Thread.sleep(300);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
-                
-                // Re-enter the same phone number
                 type(phoneField, currentPhone);
-                
-                // Wait for validation
+
                 try {
                     Thread.sleep(500);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
-                
-                // Check if error is resolved
+
                 if (isPhoneNumberErrorVisible()) {
                     System.out.println("Warning: Phone number validation error still present after re-entering");
                 } else {
                     System.out.println("Phone number validation error resolved after re-entering");
                 }
-                
-                // Click Next button again
                 WebElement next = waitForElementVisible(nextButtonToCheckout);
                 jsScrollToElement(next);
                 jsClick(next);
-                System.out.println("Re-clicked Next button after handling phone number error");
-                
-                // Wait for navigation
                 waitForPageLoad();
             } else {
                 System.out.println("No phone number validation error detected after clicking Next button");
             }
         } catch (Exception e) {
-            // If any error occurs, it means we've likely navigated to checkout or error check failed
             System.out.println("Phone error check completed or page navigated: " + e.getMessage());
         }
     }
 
     public void isPanCardErrorMessageDisplayed(){
         try {
-            // First check if we're still on Guest Details page by checking if Guest Details elements are visible
-            // If we've navigated to checkout, the Guest Details elements won't be visible
             if (!isElementVisible(guestDetailsPageTitle, 3)) {
                 System.out.println("Guest Details page no longer visible, likely navigated to checkout. Skipping PAN error check");
                 return;
             }
-            
-            // Check if PAN error message is visible (with short timeout)
             if (isElementVisible(panMandatoryMessage, 3)) {
-                System.out.println("PAN card error message detected, handling it...");
-                // Only interact with Guest Details elements if we're still on that page
                 if (isElementVisible(firstNameField, 3)) {
                     clear(firstNameField);
                     type(firstNameField,"Lata");
                     WebElement next = waitForElementVisible(nextButtonToCheckout);
                     jsScrollToElement(next);
                     jsClick(next);
-                    System.out.println("Re-clicked Next button after handling PAN error");
                 }
             } else {
                 System.out.println("No PAN card error message found, proceeding normally");
             }
         } catch (Exception e) {
-            // If any error occurs (like element not found), it means we've likely navigated to checkout
-            // This is expected behavior, so we just log and continue
             System.out.println("PAN error check completed or page navigated: " + e.getMessage());
         }
     }
@@ -1031,12 +991,8 @@ public class HotelGuestDetailsPage extends BasePage {
             Thread.currentThread().interrupt();
         }
 
-        By iframeLocator = By.xpath(
-                "//iframe[contains(@id,'webklipper') or contains(@id,'notification-frame') or contains(@title,'notification-frame')]");
-
         List<WebElement> frames = driver.findElements(iframeLocator);
         if (frames.isEmpty()) {
-            System.out.println("No marketing iframe found – nothing to dismiss.");
             return;
         }
 
@@ -1073,7 +1029,7 @@ public class HotelGuestDetailsPage extends BasePage {
                     }
                 }
 
-                Thread.sleep(500); // allow close animation
+                Thread.sleep(500);
             } catch (Exception e) {
                 System.out.println("Error while trying to close marketing popup: " + e.getMessage());
             } finally {

@@ -32,8 +32,7 @@ public class HotelCheckoutPage extends BasePage {
     By viewAllCouponCards = By.xpath("//div[contains(@class,'coupnlistmainbox')]//div[contains(@class,'coupboxcard')]");
     By viewAllApplyButtons = By.xpath("//div[contains(@class,'coupnlistmainbox')]//button[contains(@class,'coupnboxapply') and not(contains(@class,'applied'))]");
     By promoLoader = By.xpath("//div[@id='promoapplyloader']");
-    
-    // New UI locators for promo code section on checkout page
+
     By offersPromoCodeTitle = By.xpath("//*[contains(@class,'offers_promo')]/h4[text()='Offers & Promo Code']");
     By promoCodeInputTop = By.id("promo_code_name");
     By promoCodeApplyButtonTop = By.xpath("//input[@id='promo_code_name']/ancestor::div[contains(@class,'input-group')]//span[@role='button' and contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),'apply')] | //input[@id='promo_code_name']/following-sibling::span[@role='button'] | //div[contains(@class,'promo_search')]//span[@role='button'] | //span[@id='basic-addon2']");
@@ -51,8 +50,6 @@ public class HotelCheckoutPage extends BasePage {
     By removePromoButton = By.xpath("//button[@class='fldapplybtn close_btn']");
     //By cashPointsToggle = By.xpath("//div//label[@class='switchtoggle']");
     By enterPointsInput = By.id("point_data_value");
-    
-    // Locators for card selection and point redemption
     By selectCardToPaySection = By.xpath("//*[contains(text(),'SELECT CARD TO PAY WITH POINTS') or contains(text(),'Select Card TO pay with points')]");
     By cardRadioButtons = By.xpath("//input[@type='radio' and @name='my_code']");
     By cardWithPoints = By.xpath("//input[@type='radio' and @name='my_code' and @data-balance]");
@@ -322,24 +319,16 @@ public class HotelCheckoutPage extends BasePage {
 
     public String applyPromoFromTopOrRandomViewAll(String promoCode) {
         try {
-            // Wait for promo code section to be visible on checkout page
             waitForElementVisible(promoCodeInputTop, 10);
             
             if (promoCode != null && !promoCode.isEmpty()) {
-                // Try to apply promo code from top input field
                 System.out.println("Attempting to apply promo code from top input: " + promoCode);
                 clearAndType(promoCodeInputTop, promoCode);
-                
-                // Wait for apply button to be clickable
                 WebElement applyButton = waitForElementClickable(promoCodeApplyButtonTop);
                 if (!applyButton.isEnabled()) {
                     throw new RuntimeException("Apply button not enabled after entering code");
                 }
-                
-                // Click apply button
                 jsClick(applyButton);
-                
-                // Wait for loader to disappear
                 try {
                     WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
                     wait.until(ExpectedConditions.or(
@@ -348,50 +337,32 @@ public class HotelCheckoutPage extends BasePage {
                     ));
                 } catch (Exception ignored) {
                 }
-                
-                // Check if promo was applied successfully
                 try {
                     waitForPromoDiscountToBeNonZero();
                     System.out.println("Promo code applied successfully from top input: " + promoCode);
                     return promoCode;
                 } catch (Exception e) {
-                    System.out.println("Promo code from top input failed, trying offer cards: " + e.getMessage());
-                    // Fall through to pick random coupon from offer cards
                 }
             }
-            
-            // If no promo code provided or top input failed, pick a random coupon from offer cards
-            System.out.println("Picking a random coupon from offer cards displayed on checkout page");
-            
-            // Wait for promo list container to be visible
             waitForElementVisible(promoListContainer, 10);
-            
-            // Get all available offer cards
             List<WebElement> offerCards = findElements(promoCodeCards).stream()
                 .filter(WebElement::isDisplayed)
                 .collect(Collectors.toList());
             
             assertFalse("No offer cards available on checkout page", offerCards.isEmpty());
             System.out.println("Found " + offerCards.size() + " offer cards on checkout page");
-            
-            // Get all apply buttons from offer cards
             List<WebElement> applyButtons = findElements(promoCodeCardApplyButtons).stream()
                 .filter(WebElement::isDisplayed)
                 .filter(WebElement::isEnabled)
                 .collect(Collectors.toList());
             
             assertFalse("No apply buttons available in offer cards", applyButtons.isEmpty());
-            
-            // Pick a random apply button
             Random random = new Random();
             WebElement chosenButton = applyButtons.get(random.nextInt(applyButtons.size()));
-            
-            // Extract promo code from onclick attribute if available
             String appliedCode = "RANDOM_COUPON";
             try {
                 String onclickAttr = chosenButton.getAttribute("onclick");
                 if (onclickAttr != null && onclickAttr.contains("applyPromo")) {
-                    // Extract the encoded promo code from onclick="applyPromo('ENCODED_CODE', this)"
                     int startIdx = onclickAttr.indexOf("'") + 1;
                     int endIdx = onclickAttr.indexOf("'", startIdx);
                     if (startIdx > 0 && endIdx > startIdx) {
@@ -402,8 +373,6 @@ public class HotelCheckoutPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Could not extract promo code from onclick: " + e.getMessage());
             }
-            
-            // Scroll to button and click
             jsScrollToElement(chosenButton);
             
             try {
@@ -411,12 +380,9 @@ public class HotelCheckoutPage extends BasePage {
                 wait.until(ExpectedConditions.elementToBeClickable(chosenButton));
                 jsClick(chosenButton);
             } catch (Exception e) {
-                // Try JavaScript click as fallback
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("arguments[0].click();", chosenButton);
             }
-            
-            // Wait for apply to complete
             try {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
                 wait.until(ExpectedConditions.or(
@@ -636,40 +602,29 @@ public class HotelCheckoutPage extends BasePage {
 
     public double getFinalPayableAmount() {
         try {
-            // Try multiple locators to find the total amount
             String v = "";
-            
-            // Try BOB UI locator first (span with class grandtotal_after_red)
+
             try {
                 v = getElementText(grandTotalAfterRed).replaceAll("[,\\s₹]", "");
                 if (v != null && !v.isEmpty()) {
                     return Double.parseDouble(v);
                 }
             } catch (Exception e) {
-                // Try alternative locator
             }
-            
-            // Try old UI locator (inside foot_stic div)
             try {
                 v = getElementText(By.xpath("//div[@class='foot_stic']//*[@class='grandtotal_after_red']")).replaceAll("[,\\s₹]", "");
                 if (v != null && !v.isEmpty()) {
                     return Double.parseDouble(v);
                 }
             } catch (Exception e) {
-                // Try another alternative
             }
-            
-            // Try direct span locator
             try {
                 v = getElementText(By.xpath("//span[@class='grandtotal_after_red']")).replaceAll("[,\\s₹]", "");
                 if (v != null && !v.isEmpty()) {
                     return Double.parseDouble(v);
                 }
             } catch (Exception e) {
-                // Try Total Amount text
             }
-            
-            // Try finding by "Total Amount" text
             try {
                 v = getElementText(By.xpath("//*[contains(text(),'Total Amount')]/following-sibling::*[contains(@class,'grandtotal') or contains(text(),'₹')]")).replaceAll("[,\\s₹]", "");
                 if (v != null && !v.isEmpty()) {
@@ -704,45 +659,24 @@ public class HotelCheckoutPage extends BasePage {
         return Integer.parseInt(numeric);
     }
 
-
-/*    public void clickCashPointsOption() {
-        waitForElementVisible(cashPointsToggle);
-        click(cashPointsToggle);
-    }*/
-
-    /**
-     * Check if "Select Card TO pay with points" section is visible
-     */
     public boolean isSelectCardToPaySectionVisible() {
         return isElementVisible(selectCardToPaySection, 5);
     }
 
-    /**
-     * Select the 2nd card from the list (index 1)
-     */
     public void selectSecondCardFromList() {
         try {
-            // Check if "Select Card TO pay with points" section is visible
             if (!isSelectCardToPaySectionVisible()) {
                 throw new RuntimeException("Select Card TO pay with points section is not visible");
             }
-
-            // Wait for card radio buttons to be visible
             waitForElementVisible(cardRadioButtons, 10);
-            
-            // Get all card radio buttons
             List<WebElement> cardRadios = findElements(cardRadioButtons);
             
             if (cardRadios.size() < 2) {
                 throw new RuntimeException("Less than 2 cards found in the list. Found: " + cardRadios.size());
             }
-            
-            // Select the 2nd card (index 1)
             WebElement secondCard = cardRadios.get(0);
             jsScrollToElement(secondCard);
             jsClick(secondCard);
-            
-            // Wait for redemption area to appear
             waitForElementVisible(redemptionSliderArea, 5);
             System.out.println("Selected 2nd card from the list");
             
@@ -752,35 +686,21 @@ public class HotelCheckoutPage extends BasePage {
         }
     }
 
-    /**
-     * Select payment with points - selects 2nd card directly via radio button
-     */
     public void selectPaymentWithPointsDirect() {
         selectSecondCardFromList();
-        // Selecting a card automatically enables cash+points, no toggle needed
     }
 
-    /**
-     * Select points using slider/input and verify conversion rate and price deduction
-     */
     public void selectPointsAndVerifyConversionAndPriceDeductionWithSlider() {
         try {
-            // Check if "Maximum Pts Redeemable:" section is visible
             if (!isElementVisible(maxRedeemablePointsText, 5)) {
                 throw new RuntimeException("Maximum Pts Redeemable section is not visible");
             }
-            
-            // Wait for redemption slider area to be visible
             waitForElementVisible(redemptionSliderArea, 10);
-            
-            // Get original price before redemption - try multiple methods
             double originalPrice = getFinalPayableAmount();
             System.out.println("Original price before redemption (method 1): " + originalPrice);
-            
-            // If original price is 0, try alternative methods
+
             if (originalPrice == 0.0) {
                 try {
-                    // Try to get from "Total Amount" text followed by amount
                     String totalText = getElementText(By.xpath("//*[contains(text(),'Total Amount') or contains(text(),'Amount Payable')]"));
                     if (totalText != null && totalText.contains("₹")) {
                         String amountStr = totalText.replaceAll("[^0-9]", "");
@@ -793,11 +713,8 @@ public class HotelCheckoutPage extends BasePage {
                     System.out.println("Could not get price from 'Total Amount' text: " + e.getMessage());
                 }
             }
-            
-            // If still 0, try to get from the displayed amount in the redemption area
             if (originalPrice == 0.0) {
                 try {
-                    // Look for amount displayed near the redemption slider (e.g., "₹ 44,010")
                     String amountText = getElementText(By.xpath("//div[contains(@class,'redm_slider_area')]//*[contains(text(),'₹')]"));
                     if (amountText != null && amountText.contains("₹")) {
                         String amountStr = amountText.replaceAll("[^0-9]", "");
@@ -814,65 +731,50 @@ public class HotelCheckoutPage extends BasePage {
             if (originalPrice == 0.0) {
                 System.out.println("Warning: Could not retrieve original price. Will proceed but verification may fail.");
             }
-            
-            // Try to find slider first, if not found try input field
+
             WebElement pointsInput = null;
             try {
                 waitForElementVisible(redemptionSlider, 5);
                 pointsInput = driver.findElement(redemptionSlider);
             } catch (Exception e) {
-                // Try input field as fallback
                 try {
                     pointsInput = driver.findElement(enterPointsInput);
                 } catch (Exception ex) {
                     throw new RuntimeException("Neither slider nor input field found for points redemption");
                 }
             }
-            
-            // Get max value if it's a slider
             int maxValue = 0;
             if (pointsInput.getTagName().equals("input") && pointsInput.getAttribute("type").equals("range")) {
                 String maxValueStr = pointsInput.getAttribute("max");
                 maxValue = maxValueStr != null ? Integer.parseInt(maxValueStr) : 0;
             }
-            
-            // Get minimum value if it's a slider
+
             int minValue = 0;
             if (pointsInput.getTagName().equals("input") && pointsInput.getAttribute("type").equals("range")) {
                 String minValueStr = pointsInput.getAttribute("min");
                 minValue = minValueStr != null ? Integer.parseInt(minValueStr) : 0;
             }
-            
-            // Set points to 100 (as per step definition), but respect minimum if slider has one
+
             int pointsToRedeem = 100;
             if (minValue > 0 && minValue > 100) {
-                // If minimum is greater than 100, use minimum
                 pointsToRedeem = minValue;
                 System.out.println("Slider has minimum value of " + minValue + ", using that instead of 100");
             } else if (maxValue > 0 && maxValue < 100) {
-                // If max is less than 100, use max
                 pointsToRedeem = maxValue;
             }
-            
-            // Set points value
             if (pointsInput.getAttribute("type").equals("range")) {
-                // Slider - use JavaScript
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input')); arguments[0].dispatchEvent(new Event('change'));", 
                                pointsInput, pointsToRedeem);
             } else {
-                // Input field - clear and type
                 clearAndType(enterPointsInput, String.valueOf(pointsToRedeem));
             }
-            
-            // Wait for UI to update
+
             try {
-                Thread.sleep(1500);
+                Thread.sleep(1000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            
-            // Verify the actual value that was set (important for sliders with constraints)
             int actualPointsRedeemed = pointsToRedeem;
             try {
                 if (pointsInput.getAttribute("type").equals("range")) {
@@ -885,57 +787,49 @@ public class HotelCheckoutPage extends BasePage {
                         }
                     }
                 } else {
-                    // For input field, get the actual value
                     String actualValue = pointsInput.getAttribute("value");
                     if (actualValue != null && !actualValue.isEmpty()) {
                         actualPointsRedeemed = Integer.parseInt(actualValue);
                         if (actualPointsRedeemed != pointsToRedeem) {
                             System.out.println("Warning: Requested " + pointsToRedeem + " points but input field contains " + actualPointsRedeemed + " points");
-                            pointsToRedeem = actualPointsRedeemed; // Use the actual value
+                            pointsToRedeem = actualPointsRedeemed;
                         }
                     }
                 }
             } catch (Exception e) {
                 System.out.println("Could not verify actual points value set: " + e.getMessage());
             }
-            
-            // Get conversion rate from display
             String conversionRateText = "";
             try {
                 WebElement convElement = driver.findElement(conversionRateDisplay);
                 conversionRateText = convElement.getText().replaceAll("[^0-9.]", "");
             } catch (Exception e) {
-                // Try to get from data attribute of selected card
                 try {
                     WebElement selectedRadio = driver.findElement(By.xpath("//input[@type='radio' and @name='my_code' and @checked]"));
                     conversionRateText = selectedRadio.getAttribute("data-conversion");
                 } catch (Exception ex) {
-                    conversionRateText = "0.25"; // Default fallback
+                    conversionRateText = "0.25";
                 }
             }
             
             if (conversionRateText == null || conversionRateText.isEmpty()) {
-                conversionRateText = "0.25"; // Default fallback
+                conversionRateText = "0.25";
             }
             
             double conversionRate = Double.parseDouble(conversionRateText);
-            
-            // Calculate expected deduction
+
             double expectedDeduction = pointsToRedeem * conversionRate;
             pointsToRs = String.format("%.0f", expectedDeduction);
-            
-            // Wait for price to update
+
             try {
                 Thread.sleep(1500);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            
-            // Get new price after redemption
+
             double newPrice = getFinalPayableAmount();
             double actualDeduction = originalPrice - newPrice;
-            
-            // Verify price deduction (allow small tolerance for rounding)
+
             assertTrue("Price should be reduced by points value. Expected deduction: " + expectedDeduction + 
                       ", Actual deduction: " + actualDeduction, 
                       Math.abs(actualDeduction - expectedDeduction) < 1.0);
@@ -952,13 +846,11 @@ public class HotelCheckoutPage extends BasePage {
     }
 
     public void selectPointsAndVerifyConversionAndPriceDeduction() {
-        // Check if "Maximum Pts Redeemable:" section is visible, use slider/input method
         if (isElementVisible(maxRedeemablePointsText, 3)) {
             selectPointsAndVerifyConversionAndPriceDeductionWithSlider();
             return;
         }
-        
-        // Old UI implementation
+
         double originalPrice = getFinalPayableAmount();
         waitForElementVisible(enterPointsInput);
         clearAndType(enterPointsInput, "100");
@@ -974,23 +866,6 @@ public class HotelCheckoutPage extends BasePage {
         assertTrue("Price should be reduced by points value", Math.abs(actualDeduction - expectedDeduction) < 0.01);
     }
 
-
-    /*private void testSliderDragAndDrop() {
-        WebElement slider = driver.findElement(By.id("coinSlider"));
-        Actions actions = new Actions(driver);
-
-        int maxValue = Integer.parseInt(slider.getAttribute("max"));
-        int sliderWidth = slider.getSize().getWidth();
-        int targetPosition = (100 * sliderWidth) / maxValue;
-
-        actions.clickAndHold(slider).moveByOffset(targetPosition - sliderWidth / 2, 0).release().perform();
-
-        WebElement pointsInput = driver.findElement(By.id("currentValue"));
-        int sliderValue = Integer.parseInt(pointsInput.getAttribute("value"));
-
-        assertTrue("Slider should set points close to 100", Math.abs(sliderValue - 100) <= 10);
-    }
-*/
     public void isTnCCheckboxSelected() {
         WebElement checkbox = driver.findElement(By.id("terms_cond1"));
         String classes = checkbox.getAttribute("class");
@@ -1026,32 +901,19 @@ public class HotelCheckoutPage extends BasePage {
 
     private String applySpecificPromo(String promoCode) {
         try {
-            // First, try to find the promo code in the list of promo cards
-            System.out.println("Searching for promo code: " + promoCode);
-            
-            // Wait for promo list to be visible
             waitForElementVisible(promoListContainer, 10);
-            
-            // Get all promo code cards
             List<WebElement> promoCards = findElements(promoCodeCards).stream()
                 .filter(WebElement::isDisplayed)
                 .collect(Collectors.toList());
-            
-            // Search for the promo code by name in the cards
+
             for (WebElement card : promoCards) {
                 try {
-                    // Get promo code name from h6 tag
                     List<WebElement> promoNameElements = card.findElements(By.xpath(".//h6[contains(@class,'fw-bold')] | .//h6"));
                     if (!promoNameElements.isEmpty()) {
                         String cardPromoName = promoNameElements.get(0).getText().trim();
-                        System.out.println("Found promo card with name: " + cardPromoName);
-                        
-                        // Check if it matches (case-insensitive, handle variations like "Automation_Eterna" vs "Eterna_Automation")
                         if (cardPromoName.equalsIgnoreCase(promoCode) || 
                             cardPromoName.replace("_", "").equalsIgnoreCase(promoCode.replace("_", "")) ||
                             cardPromoName.contains(promoCode) || promoCode.contains(cardPromoName)) {
-                            
-                            // Find the Apply button in this card
                             List<WebElement> applyButtons = card.findElements(By.xpath(".//a[contains(@class,'promo-btn') and (text()='Apply' or contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),'apply'))] | .//a[contains(@class,'btnapply') and not(contains(@class,'applied'))]"));
                             
                             if (!applyButtons.isEmpty() && applyButtons.get(0).isDisplayed() && applyButtons.get(0).isEnabled()) {
@@ -1072,14 +934,10 @@ public class HotelCheckoutPage extends BasePage {
                     continue;
                 }
             }
-            
-            // If not found in cards, try to apply via input field
-            System.out.println("Promo code not found in cards, trying input field");
             try {
                 waitForElementVisible(promoCodeInputTop, 10);
                 clearAndType(promoCodeInputTop, promoCode);
             } catch (Exception e) {
-                // Fallback to old input field
                 waitForElementVisible(promoCodeInput, 10);
                 clearAndType(promoCodeInput, promoCode);
             }
@@ -1087,13 +945,10 @@ public class HotelCheckoutPage extends BasePage {
                 Thread.sleep(800);
             } catch (Exception ignored) {
             }
-            
-            // Try to find and click the apply button
             waitForElementVisible(promoCodeApplyButtonTop, 10);
             WebElement applyBtn = waitForElementClickable(promoCodeApplyButtonTop);
             jsClick(applyBtn);
-            
-            // Wait for loader to disappear
+
             try {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
                 wait.until(ExpectedConditions.or(
@@ -1153,13 +1008,9 @@ public class HotelCheckoutPage extends BasePage {
         }
 
         WebElement firstPromo = availablePromos.get(0);
-        
-        // Try to get promo code name from the promo card (h6 tag)
         String promoCode = null;
         try {
-            // Get the parent promo_code div
             WebElement promoCard = firstPromo.findElement(By.xpath("./ancestor::div[contains(@class,'promo_code')]"));
-            // Try to get promo code name from h6 tag
             List<WebElement> promoNameElements = promoCard.findElements(By.xpath(".//h6[contains(@class,'fw-bold')] | .//h6"));
             if (!promoNameElements.isEmpty()) {
                 promoCode = promoNameElements.get(0).getText().trim();
@@ -1167,29 +1018,25 @@ public class HotelCheckoutPage extends BasePage {
         } catch (Exception e) {
             System.out.println("Could not extract promo code from card: " + e.getMessage());
         }
-        
-        // If not found from h6, try data-promo-code attribute (might be base64 encoded)
+
         if (promoCode == null || promoCode.isEmpty()) {
             promoCode = firstPromo.getAttribute("data-promo-code");
             if (promoCode == null || promoCode.isEmpty()) {
                 promoCode = firstPromo.getAttribute("data-code");
             }
         }
-        
-        // If still not found, use a default value
+
         if (promoCode == null || promoCode.isEmpty()) {
             promoCode = "RANDOM_PROMO";
             System.out.println("Could not extract promo code name, using default: " + promoCode);
         }
-        
-        // Scroll to element and click
+
         jsScrollToElement(firstPromo);
         try {
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
             wait.until(ExpectedConditions.elementToBeClickable(firstPromo));
             jsClick(firstPromo);
         } catch (Exception e) {
-            // Try JavaScript click as fallback
             JavascriptExecutor js = (JavascriptExecutor) driver;
             js.executeScript("arguments[0].click();", firstPromo);
         }
@@ -1279,7 +1126,6 @@ public class HotelCheckoutPage extends BasePage {
                     String checkInDay = expectedCheckInDate.split(",")[0].trim();
                     assertTrue("Check-in date should be in booking summary", actualSummary.contains(checkInDay) || actualSummary.toLowerCase().contains(expectedCheckInDate.toLowerCase()));
                 }
-                // Check for booking details - Room, Night, Guest, or Adult (make it flexible)
                 String summaryLower = actualSummary.toLowerCase();
                 boolean hasBookingInfo = summaryLower.contains("room") || 
                                        summaryLower.contains("night") || 
@@ -1288,7 +1134,6 @@ public class HotelCheckoutPage extends BasePage {
                 assertTrue("Booking summary should contain booking information (Room/Night/Guest/Adult). Actual: " + actualSummary, hasBookingInfo);
             }
 
-            System.out.println("Checkout page header details validated successfully");
         } catch (Exception e) {
             System.out.println("Error validating checkout header: " + e.getMessage());
             e.printStackTrace();
@@ -1664,10 +1509,6 @@ public class HotelCheckoutPage extends BasePage {
         return cleanedName;
     }
 
-    /**
-     * Validates that if cancellation charges equal the paid amount,
-     * then "100% PENALTY WOULD CHARGE" text should be visible
-     */
     private void validateCancellationChargesVsPaidAmount(List<WebElement> policyElements) {
         try {
             double paidAmount = getFinalPayableAmount();
@@ -1680,18 +1521,13 @@ public class HotelCheckoutPage extends BasePage {
             boolean is100PercentPenalty = false;
             String fullPolicyText = "";
 
-            // Collect all policy text
             for (WebElement elem : policyElements) {
                 String text = elem.getText().trim();
                 if (!text.isEmpty()) {
                     fullPolicyText += text + " ";
 
-                    // Check if policy text contains "100%" and "penalty"
                     if (text.toLowerCase().contains("100%") && text.toLowerCase().contains("penalty")) {
                         is100PercentPenalty = true;
-                        System.out.println("  100% penalty detected in cancellation policy: " + text);
-
-                        // Try to extract cancellation charges amount from text (look for percentage or amount)
                         String amountText = text.replaceAll("[^0-9.]", "");
                         if (!amountText.isEmpty()) {
                             try {
@@ -1700,7 +1536,6 @@ public class HotelCheckoutPage extends BasePage {
                                     cancellationCharges = extractedAmount;
                                 }
                             } catch (NumberFormatException e) {
-                                // If exact amount not found, assume 100% means full amount
                                 if (text.contains("100%")) {
                                     cancellationCharges = paidAmount;
                                 }
@@ -1709,20 +1544,15 @@ public class HotelCheckoutPage extends BasePage {
                     }
                 }
             }
-
-            // If cancellation charges equal paid amount (or 100% penalty detected), verify "100% PENALTY WOULD CHARGE" text
             boolean chargesEqualPaidAmount = (cancellationCharges > 0 && Math.abs(cancellationCharges - paidAmount) < 0.01) || is100PercentPenalty;
 
             if (chargesEqualPaidAmount) {
                 System.out.println("Cancellation charges (" + cancellationCharges + ") equal paid amount (" + paidAmount + ")");
-
-                // Check if full policy text contains the required message
                 if (fullPolicyText.toUpperCase().contains("100% PENALTY WOULD CHARGE") ||
                         fullPolicyText.toUpperCase().contains("100% PENALTY WOULD BE CHARGED")) {
                     System.out.println("'100% PENALTY WOULD CHARGE' text found in cancellation policy");
                     assertTrue("100% PENALTY WOULD CHARGE text should be visible when cancellation charges equal paid amount", true);
                 } else {
-                    // Try to find the text in the DOM
                     By penaltyTextLocator = By.xpath("//div[contains(@class,'CancellationPolicybox')]//*[contains(translate(text(), 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '100% PENALTY WOULD CHARGE') or contains(translate(text(), 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'), '100% PENALTY WOULD BE CHARGED')]");
 
                     try {
@@ -1747,34 +1577,17 @@ public class HotelCheckoutPage extends BasePage {
     }
 
     public void verifyBurnRelatedFeatures() {
-        System.out.println("Verifying burn related features on checkout page...");
-        
-        // 1. Verify "Offers & Promo Code" section title
         assertTrue("Offers & Promo Code title should be visible", isElementVisible(offersPromoCodeTitle, 10));
-        System.out.println("✓ Offers & Promo Code title is visible");
-        
-        // 2. Verify promo code input field
         assertTrue("Promo code input field should be visible", isElementVisible(promoCodeInputTop, 10));
-        System.out.println("✓ Promo code input field is visible");
-        
-        // 3. Verify Apply button is visible and clickable
         WebElement applyButton = waitForElementClickable(promoCodeApplyButtonTop);
         assertTrue("Apply button should be visible", applyButton.isDisplayed());
         assertTrue("Apply button should be clickable", applyButton.isEnabled());
-        System.out.println("✓ Apply button is visible and clickable");
-        
-        // 4. Verify promo list container
         assertTrue("Promo list container should be visible", isElementVisible(promoListContainer, 10));
-        System.out.println("✓ Promo list container is visible");
-        
-        // 5. Verify promo cards are visible
         List<WebElement> promoCards = findElements(promoCodeCards).stream()
             .filter(WebElement::isDisplayed)
             .collect(Collectors.toList());
         assertTrue("At least one promo card should be visible", promoCards.size() > 0);
         System.out.println("✓ " + promoCards.size() + " promo card(s) are visible");
-        
-        // 6. Verify Apply buttons on promo cards are visible and clickable
         List<WebElement> cardApplyButtons = findElements(promoCodeCardApplyButtons).stream()
             .filter(WebElement::isDisplayed)
             .collect(Collectors.toList());
@@ -1785,21 +1598,8 @@ public class HotelCheckoutPage extends BasePage {
             assertTrue("Apply button " + (i + 1) + " should be visible", btn.isDisplayed());
             assertTrue("Apply button " + (i + 1) + " should be clickable", btn.isEnabled());
         }
-        System.out.println("✓ " + cardApplyButtons.size() + " Apply button(s) in promo cards are visible and clickable");
-        
-        // 7. Verify Earn Points text is visible
         assertTrue("Earn points text should be visible", isElementVisible(earnPointsText, 10));
-        System.out.println("✓ Earn points text is visible");
-        
-        // 8. Verify Payment Method section
         assertTrue("Payment method title should be visible", isElementVisible(paymentMethodTitle, 10));
-        System.out.println("✓ Payment method section is visible");
-        
-/*        // 9. Verify Cash + Points toggle is visible
-        assertTrue("Cash + Points toggle should be visible", isElementVisible(cashPointsToggle, 10));
-        System.out.println("✓ Cash + Points toggle is visible");
-        
-        System.out.println("All burn related features verified successfully!");*/
     }
 }
 

@@ -125,7 +125,6 @@ public class HotelCheckoutSteps {
         for (WebElement card : cards) {
             String pts = card.findElement(By.xpath(".//div[contains(@class,'pointboxsec-inner')]//span")).getText().trim().replaceAll("[,\\s]", "");
             if (!pts.equals("") && !pts.equals("0")) {
-//                String cardName = card.getAttribute("data-card-name");
                 checkoutPage.selectCardWithPoints();
                 break;
             }
