@@ -44,17 +44,6 @@ Feature: Hotel Details Page functionality
     And I select 100 points and verify conversion rate and price deductions
     When I toggled the T&C checkbox
     Then The T&C checkbox state should be toggled successfully
-    #When I apply a promo from top-of-checkout or pick a random coupon from View All
-    #Then Coupon should be applied and visible as Applied
-    #And Promo discount value should be greater than 0 and final price should reflect the discount
-    #And I remove the applied promocode
-    #When I read the earn points
-    #Then The earned points and their monetary equivalent should be displayed and match with expected calculations
-    #When I select payment points Cash + Points
-    #And I select 100 points and validated conversion rate and price deduction
-    #Then The "I accept redemption fees" checkbox should be visible
-    #When I toggled the T&C checkbox
-    #Then The T&C checkbox state should be toggled successfully
     #And I click on Pay Now button to redirect on Payment gateway page
     #Then I should see the Payment gateway page opened successfully
     #And I choose a payment method from available options
