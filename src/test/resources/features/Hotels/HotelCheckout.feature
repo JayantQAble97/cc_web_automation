@@ -55,6 +55,7 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
