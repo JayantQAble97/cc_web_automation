@@ -12,14 +12,12 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
+    Then I verify hotel details and booking details on checkout page and close the popup
     And I click on Pay Now button to redirect on Payment gateway page
     Then I should see the Payment gateway page opened successfully
     And I choose a payment method from available options
@@ -35,14 +33,12 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
+    Then I verify hotel details and booking details on checkout page and close the popup
     And I click on Pay Now button to redirect on Payment gateway page
     Then I should see the Payment gateway page opened successfully
     And I choose a payment method from available options
@@ -54,7 +50,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Udaipur            | 2       | 1        | 4015618995475542 | 0432       | 123 | 123456 |
+      | Daman            | 2       | 1        | 4405234069752523 | 0432       | 123 | 123456 |
 
   @TC-7161 @Sanity @Hotel @CheckingErrorMessageInvalidCard_PaymentGateway
   Scenario Outline: Verify that the user is shown a payment failure message for invalid payment details..
@@ -62,14 +58,12 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
+    Then I verify hotel details and booking details on checkout page and close the popup
     And I click on Pay Now button to redirect on Payment gateway page
     Then I should see the Payment gateway page opened successfully
     And I choose a payment method from available options
@@ -86,14 +80,12 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
+    Then I verify hotel details and booking details on checkout page and close the popup
     And I click on Pay Now button to redirect on Payment gateway page
     Then I should see the Payment gateway page opened successfully
     And I choose a payment method from available options

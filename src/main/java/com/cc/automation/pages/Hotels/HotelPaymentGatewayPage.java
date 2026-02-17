@@ -22,16 +22,15 @@ import static java.lang.Thread.sleep;
 
 public class HotelPaymentGatewayPage extends BasePage {
 
-    By cardsOption = By.xpath("//*[@class='pymtns-type-accordian all-payment-options-wrapper']/li/div/div/p[text()='Cards (Credit/Debit)']");
+    By cardsOption = By.xpath("//span[@data-testid='Pay Via Card']");
     By cardPageTitle = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)']");
-    By cardNumberTextBox = By.id("cardNumber");
-    By cardExpiryTextBox = By.id("cardExpiry");
-    By cardCvvTextBox = By.id("cardCvv");
+    By cardNumberTextBox = By.xpath("//input[@name='card.number']");
+    By cardExpiryTextBox = By.xpath("//input[@name='card.expiry']");
+    By cardCvvTextBox = By.xpath("//input[@name='card.cvv']");
     By proceedButtonPayU = By.xpath("//*[text()='PROCEED']");
-    By cardOwnerNameTextBox = By.id("cardOwnerName");
-    By continueWithoutSavingPayU = By.xpath(" //*[text()='Continue without saving']");
-    By otpTextBox = By.id("password");
-    By payButtonPayU = By.id("submitBtn");
+    By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card']");
+    By otpTextBox = By.xpath("//input[@name='otp']");
+    By payButtonPayU = By.xpath("//button[@type='submit' and @validateform='true']");
     By clickOnOK = By.xpath("//div[@class='booking-confirmed']/a");
     By guestNameText = By.xpath("//*[@class='traveller-type']/p");
     By hotelTitleName = By.xpath("//*[@class='hotel_title']/h5");
@@ -78,7 +77,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     By voucherPageHotelRating = By.xpath("//td[@class='htl_dtl']//ul[contains(@class,'star')]");
     By voucherPageCheckInDate = By.xpath("//span[@class='chck_n']");
     By voucherPageCheckOutDate = By.xpath("//span[@class='chck_n_o']");
-    
+
     // Locators for My Account tabs
     By upcomingTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Upcoming'] | //ul[contains(@class,'flex')]//a[contains(@href,'upcoming')]");
     By completedTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Completed'] | //ul[contains(@class,'flex')]//a[contains(@href,'completed')]");
@@ -105,6 +104,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     By voucherPageTripstaccSupport = By.xpath("//td[@class='vouchr_addrs']");
     By voucherPageTripstaccEmail = By.xpath("//td[@class='vouchr_addrs']//a[contains(@href,'mailto')]");
     By voucherPageTripstaccPhone = By.xpath("//td[@class='cnt_info']//a");
+    By contactNumberInput = By.xpath("//input[@name='contact']");
 
     public static String bookingHotelID;
     public static String finalAmountFooter;
@@ -116,8 +116,11 @@ public class HotelPaymentGatewayPage extends BasePage {
     }
 
     public void selectCardPaymentMethod() {
-        WebElement selecteCardOption = waitForElementVisible(cardsOption);
-        jsClick(selecteCardOption);
+        if (isElementVisible(contactNumberInput, 5)) {
+            clearAndType(contactNumberInput, "96422429644");
+        }
+        WebElement selectedCardOption = waitForElementVisible(cardsOption);
+        jsClick(selectedCardOption);
     }
 
     public boolean verifyCardDetailsPageDisplayed() {
@@ -140,7 +143,6 @@ public class HotelPaymentGatewayPage extends BasePage {
         clearAndType(cardNumberTextBox, CardNumber);
         clearAndType(cardExpiryTextBox, expiryDate);
         clearAndType(cardCvvTextBox, cvv);
-        clearAndType(cardOwnerNameTextBox, "TestUser");
     }
 
     public void clickProceedButtonPayU() {
@@ -200,7 +202,7 @@ public class HotelPaymentGatewayPage extends BasePage {
 
         if (expectedTotalAmount == null || expectedTotalAmount.isEmpty()) {
             System.out.println("⚠ Warning: Expected total amount is null or empty. Actual total amount: " + actualTotalAmount);
-            } else {
+        } else {
             System.out.println("[Total Amount Paid] Actual: " + actualTotalAmount + ", Expected: " + expectedTotalAmount);
             Assert.assertTrue(
                     "Total amount paid mismatch. Actual: " + actualTotalAmount + ", Expected: " + expectedTotalAmount,
@@ -256,14 +258,14 @@ public class HotelPaymentGatewayPage extends BasePage {
                         .replaceAll("\\s+", " ")
                         .replaceAll("\\s*-\\s*", "-")
                         .trim();
-                
+
                 System.out.println("[Hotel Name] Actual: " + actualHotelName + ", Expected: " + expectedHotelName);
                 Assert.assertTrue("Hotel Name mismatch. Actual: " + actualHotelName + ", Expected: " + expectedHotelName,
                         actualHotelName.equalsIgnoreCase(expectedHotelName)
                                 || actualHotelName.contains(expectedHotelName)
                                 || expectedHotelName.contains(actualHotelName));
             }
-            
+
             try {
                 String actualAddress = getElementText(hotelAddressOnBookingConfirmationPage).trim();
                 String expectedAddress = getScenarioData("hotelAddress");
@@ -276,7 +278,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Hotel address not available");
             }
-            
+
             try {
                 List<WebElement> ratingElements = driver.findElements(hotelRatingOnBookingConfirmationPage);
                 if (!ratingElements.isEmpty()) {
@@ -294,28 +296,28 @@ public class HotelPaymentGatewayPage extends BasePage {
         try {
             String expectedCheckIn = HotelDetailsPage.expectedCheckInDate;
             String expectedCheckOut = HotelDetailsPage.expectedCheckOutDate;
-            
+
             if (expectedCheckIn == null || expectedCheckIn.isEmpty()) {
                 expectedCheckIn = getScenarioData("checkInDate");
             }
             if (expectedCheckOut == null || expectedCheckOut.isEmpty()) {
                 expectedCheckOut = getScenarioData("checkOutDate");
             }
-            
+
             if (expectedCheckIn != null && !expectedCheckIn.isEmpty()) {
                 String actualCheckIn = getElementText(checkInOnBookingConfirmationPage).trim();
                 System.out.println("[Check-In Date] Actual: " + actualCheckIn + ", Expected: " + expectedCheckIn);
                 Assert.assertTrue("Check-In date mismatch. Actual: " + actualCheckIn + ", Expected: " + expectedCheckIn,
                         actualCheckIn.contains(expectedCheckIn) || expectedCheckIn.contains(actualCheckIn));
             }
-            
+
             if (expectedCheckOut != null && !expectedCheckOut.isEmpty()) {
                 String actualCheckOut = getElementText(checkOutDateOnBookingConfirmationPage).trim();
                 System.out.println("[Check-Out Date] Actual: " + actualCheckOut + ", Expected: " + expectedCheckOut);
                 Assert.assertTrue("Check-Out date mismatch. Actual: " + actualCheckOut + ", Expected: " + expectedCheckOut,
                         actualCheckOut.contains(expectedCheckOut) || expectedCheckOut.contains(actualCheckOut));
             }
-            
+
             try {
                 String nightsText = getElementText(nightsCountsOnBookingConfirmationPage).trim();
                 String expectedNights = HotelDetailsPage.expectedNightsCount;
@@ -331,7 +333,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Nights info not available");
             }
-            
+
         } catch (Exception e) {
             System.out.println("Warning: Could not verify check-in/check-out dates: " + e.getMessage());
         }
@@ -342,7 +344,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             String expectedRooms = HotelDetailsPage.expectedRoomsCount;
             String expectedAdults = HotelDetailsPage.expectedGuestsCount;
             String expectedNights = HotelDetailsPage.expectedNightsCount;
-            
+
             if (expectedRooms == null || expectedRooms.isEmpty()) {
                 expectedRooms = getScenarioData("roomsCount");
             }
@@ -352,16 +354,16 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (expectedNights == null || expectedNights.isEmpty()) {
                 expectedNights = getScenarioData("nightsCount");
             }
-            
+
             List<WebElement> guestSummaryItems = driver.findElements(guestSummaryListOnBookingConfirmationPage);
             boolean foundNights = false;
             boolean foundRooms = false;
             boolean foundAdults = false;
-            
+
             for (WebElement item : guestSummaryItems) {
                 String itemText = item.getText().trim().toUpperCase();
                 System.out.println("[Guest Summary] Actual: " + item.getText().trim());
-                
+
                 if (itemText.contains("NIGHT")) {
                     foundNights = true;
                     if (expectedNights != null && !expectedNights.isEmpty()) {
@@ -370,7 +372,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                                 itemText.contains(nightsNum));
                     }
                 }
-                
+
                 if (itemText.contains("ROOM")) {
                     foundRooms = true;
                     if (expectedRooms != null && !expectedRooms.isEmpty()) {
@@ -378,7 +380,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                                 itemText.contains(expectedRooms));
                     }
                 }
-                
+
                 if (itemText.contains("ADULT")) {
                     foundAdults = true;
                     if (expectedAdults != null && !expectedAdults.isEmpty()) {
@@ -387,7 +389,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                     }
                 }
             }
-            
+
             System.out.println("[Guest Counts Summary] Nights: " + foundNights + ", Rooms: " + foundRooms + ", Adults: " + foundAdults);
         } catch (Exception e) {
             System.out.println("Warning: Could not verify guest counts from summary: " + e.getMessage());
@@ -400,14 +402,14 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (expectedRoomName == null || expectedRoomName.isEmpty()) {
                 expectedRoomName = getScenarioData("roomType");
             }
-            
+
             if (expectedRoomName != null && !expectedRoomName.isEmpty()) {
                 String actualRoomName = getElementText(roomNameOnBookingConfirmationPage).trim();
                 System.out.println("[Room Name] Actual: " + actualRoomName + ", Expected: " + expectedRoomName);
                 Assert.assertTrue("Room name mismatch. Actual: " + actualRoomName + ", Expected: " + expectedRoomName,
-                        actualRoomName.equalsIgnoreCase(expectedRoomName) 
-                        || actualRoomName.contains(expectedRoomName)
-                        || expectedRoomName.contains(actualRoomName));
+                        actualRoomName.equalsIgnoreCase(expectedRoomName)
+                                || actualRoomName.contains(expectedRoomName)
+                                || expectedRoomName.contains(actualRoomName));
             }
 
             try {
@@ -435,7 +437,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (expectedRoomName == null || expectedRoomName.isEmpty()) {
                 expectedRoomName = getScenarioData("selectedRoomName");
             }
-            
+
             try {
                 String actualRoomName = getElementText(roomNameOnBookingConfirmationPage).trim();
                 System.out.println("[Room Name] Actual: " + actualRoomName);
@@ -447,16 +449,16 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Room Name not available");
             }
-            
+
             try {
                 List<WebElement> policies = driver.findElements(roomPoliciesOnBookingConfirmationPage);
                 boolean foundNoBreakfast = false;
                 boolean foundNonRefundable = false;
-                
+
                 for (WebElement policy : policies) {
                     String policyText = policy.getText().trim().toLowerCase();
                     System.out.println("[Room Policy] Actual: " + policy.getText().trim());
-                    
+
                     if (policyText.contains("breakfast")) {
                         foundNoBreakfast = true;
                     }
@@ -464,12 +466,12 @@ public class HotelPaymentGatewayPage extends BasePage {
                         foundNonRefundable = true;
                     }
                 }
-                
+
                 System.out.println("[Room Policies] No Breakfast: " + foundNoBreakfast + ", Non Refundable: " + foundNonRefundable);
             } catch (Exception e) {
                 System.out.println("Room policies not available");
             }
-            
+
             try {
                 boolean moreDetailsExists = isElementPresent(moreDetailsLinkOnBookingConfirmationPage);
                 System.out.println("[More Details Link] Available: " + moreDetailsExists);
@@ -477,11 +479,11 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("More Details link not available");
             }
-            
+
             try {
                 String roomAdultsInfo = getElementText(roomAdultsCountOnBookingConfirmationPage).trim();
                 System.out.println("[Room Adults Count] Actual: " + roomAdultsInfo);
-                
+
                 String expectedRooms = HotelDetailsPage.expectedRoomsCount;
                 String expectedAdults = HotelDetailsPage.expectedGuestsCount;
                 if (expectedRooms == null || expectedRooms.isEmpty()) {
@@ -490,7 +492,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                 if (expectedAdults == null || expectedAdults.isEmpty()) {
                     expectedAdults = getScenarioData("adultsCount");
                 }
-                
+
                 if (expectedRooms != null && !expectedRooms.isEmpty()) {
                     Assert.assertTrue("Room count in Room Only section mismatch. Expected: " + expectedRooms + ", Actual: " + roomAdultsInfo,
                             roomAdultsInfo.contains(expectedRooms) || roomAdultsInfo.toLowerCase().contains(expectedRooms + " room"));
@@ -574,28 +576,28 @@ public class HotelPaymentGatewayPage extends BasePage {
             String priceSummaryPrice = "";
             String priceSummaryTaxes = "";
             String priceSummaryAmountPaid = "";
-            
+
             try {
                 priceSummaryPrice = getElementText(roomPriceOnBookingConfirmationPage).replaceAll("[^0-9]", "").trim();
                 System.out.println("[Price Summary - Room Price] Actual: ₹" + priceSummaryPrice);
             } catch (Exception e) {
                 System.out.println("Price Summary room price not available: " + e.getMessage());
             }
-            
+
             try {
                 priceSummaryTaxes = getElementText(taxesFeesOnBookingConfirmationPage).replaceAll("[^0-9]", "").trim();
                 System.out.println("[Price Summary - Taxes & Fees] Actual: ₹" + priceSummaryTaxes);
             } catch (Exception e) {
                 System.out.println("Price Summary taxes not available: " + e.getMessage());
             }
-            
+
             try {
                 priceSummaryAmountPaid = getElementText(amountPaidOnBookingConfirmationPage).replaceAll("[^0-9]", "").trim();
                 System.out.println("[Price Summary - Amount Paid] Actual: ₹" + priceSummaryAmountPaid);
             } catch (Exception e) {
                 System.out.println("Price Summary amount paid not available: " + e.getMessage());
             }
-            
+
             String roomOnlyPrice = "";
             String roomOnlyTaxes = "";
             try {
@@ -605,26 +607,26 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Room Only section prices not available for comparison: " + e.getMessage());
             }
-            
+
             if (!priceSummaryPrice.isEmpty() && !roomOnlyPrice.isEmpty()) {
                 Assert.assertTrue("Price mismatch between Room Only section (₹" + roomOnlyPrice + ") and Price Summary (₹" + priceSummaryPrice + ")",
                         priceSummaryPrice.equals(roomOnlyPrice));
                 System.out.println("[Price Validation] ✓ Room Only Price matches Price Summary: ₹" + priceSummaryPrice);
             }
-            
+
             if (!priceSummaryTaxes.isEmpty() && !roomOnlyTaxes.isEmpty()) {
                 Assert.assertTrue("Taxes mismatch between Room Only section (₹" + roomOnlyTaxes + ") and Price Summary (₹" + priceSummaryTaxes + ")",
                         priceSummaryTaxes.equals(roomOnlyTaxes));
                 System.out.println("[Taxes Validation] ✓ Room Only Taxes match Price Summary: ₹" + priceSummaryTaxes);
             }
-            
+
             if (!priceSummaryAmountPaid.isEmpty() && !priceSummaryPrice.isEmpty() && !priceSummaryTaxes.isEmpty()) {
                 try {
                     int price = Integer.parseInt(priceSummaryPrice);
                     int taxes = Integer.parseInt(priceSummaryTaxes);
                     int expectedTotal = price + taxes;
                     int actualTotal = Integer.parseInt(priceSummaryAmountPaid);
-                    
+
                     Assert.assertTrue("Amount Paid mismatch. Expected: ₹" + expectedTotal + " (Price: ₹" + price + " + Taxes: ₹" + taxes + "), Actual: ₹" + actualTotal,
                             actualTotal == expectedTotal);
                     System.out.println("[Amount Paid Validation] ✓ Amount Paid is correct: ₹" + actualTotal + " = ₹" + price + " + ₹" + taxes);
@@ -641,7 +643,7 @@ public class HotelPaymentGatewayPage extends BasePage {
         try {
             String expectedEmail = HotelGuestDetailsPage.expectedGuestEmail;
             String expectedPhone = HotelGuestDetailsPage.expectedGuestPhone;
-            
+
             if (expectedEmail == null || expectedEmail.isEmpty()) {
                 expectedEmail = getScenarioData("updatedEmail");
                 if (expectedEmail == null || expectedEmail.isEmpty()) {
@@ -654,17 +656,17 @@ public class HotelPaymentGatewayPage extends BasePage {
                     expectedPhone = getScenarioData("bookingPhone");
                 }
             }
-            
+
             if (expectedEmail != null && !expectedEmail.isEmpty() || expectedPhone != null && !expectedPhone.isEmpty()) {
                 String actualContactInfo = getElementText(guestEmailPhoneOnBookingConfirmationPage).trim();
                 System.out.println("[Guest Contact] Actual: " + actualContactInfo);
-                
+
                 if (expectedEmail != null && !expectedEmail.isEmpty()) {
                     System.out.println("[Email] Expected: " + expectedEmail);
                     Assert.assertTrue("Email not found in contact info. Actual: " + actualContactInfo + ", Expected: " + expectedEmail,
                             actualContactInfo.contains(expectedEmail));
                 }
-                
+
                 if (expectedPhone != null && !expectedPhone.isEmpty()) {
                     String phoneOnly = expectedPhone.replaceAll("[^0-9]", "");
                     String actualPhoneOnly = actualContactInfo.replaceAll("[^0-9]", "");
@@ -682,7 +684,7 @@ public class HotelPaymentGatewayPage extends BasePage {
         try {
             String expectedPrice = HotelDetailsPage.expectedRoomPrice;
             String expectedTaxes = HotelDetailsPage.expectedTaxesFees;
-            
+
             if (expectedPrice != null && !expectedPrice.isEmpty()) {
                 String actualPrice = getElementText(roomPriceOnBookingConfirmationPage).replaceAll("[^0-9]", "").trim();
                 String expectedPriceOnly = expectedPrice.replaceAll("[^0-9]", "").trim();
@@ -692,7 +694,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                             actualPrice.equals(expectedPriceOnly));
                 }
             }
-            
+
             if (expectedTaxes != null && !expectedTaxes.isEmpty()) {
                 String actualTaxes = getElementText(roomOnlyTaxesFeesOnBookingConfirmationPage).replaceAll("[^0-9]", "").trim();
                 String expectedTaxesOnly = expectedTaxes.replaceAll("[^0-9]", "").trim();
@@ -792,7 +794,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             jsScrollToElement(arrowElement);
             arrowElement.click();
             waitForPageLoad();
-           // Thread.sleep(2000);
+            // Thread.sleep(2000);
             verifyVoucherPageDetails();
         } catch (ElementClickInterceptedException e) {
             System.out.println("Booking arrow click intercepted, retrying with JS click: " + e.getMessage());
@@ -847,7 +849,7 @@ public class HotelPaymentGatewayPage extends BasePage {
         assert href.contains(bookingHotelID) : "Booking ID missing from link: " + href;
     }
 
-    public void myAccountFromConfirmationPage(){
+    public void myAccountFromConfirmationPage() {
         click(profileAvatarIcon);
         click(myAccount);
         waitForElementClickable(ticketIcon);
@@ -857,7 +859,7 @@ public class HotelPaymentGatewayPage extends BasePage {
         waitForPageLoad();
     }
 
-    public void myAccountFromVoucher(){
+    public void myAccountFromVoucher() {
         click(profileAvatarIconFromVoucher);
         click(myAccountFromVoucher);
         waitForElementClickable(ticketIcon);
@@ -870,7 +872,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     public void verifyVoucherPageDetails() throws InterruptedException {
         waitForPageLoad();
         Thread.sleep(2000);
-        
+
         verifyVoucherPageGreetingAndStatus();
         verifyVoucherPageBookingDetails();
         verifyVoucherPageHotelInfo();
@@ -880,7 +882,7 @@ public class HotelPaymentGatewayPage extends BasePage {
         verifyVoucherPageHotelPolicy();
         verifyVoucherPagePaymentAndCustomerDetails();
         verifyVoucherPageTripstaccSupport();
-        
+
         System.out.println("All voucher page details verified successfully — All elements visible and matching booking confirmation page.");
     }
 
@@ -888,14 +890,14 @@ public class HotelPaymentGatewayPage extends BasePage {
         try {
             boolean greetingVisible = isElementVisible(voucherPageGreetingText, 5);
             boolean confirmedVisible = isElementVisible(voucherPageConfirmedText, 5);
-            
+
             if (greetingVisible) {
                 String greeting = getElementText(voucherPageGreetingText);
                 System.out.println("[Voucher Page - Greeting] Visible: true, Text: " + greeting);
             } else {
                 System.out.println("[Voucher Page - Greeting] Visible: false");
             }
-            
+
             if (confirmedVisible) {
                 String confirmed = getElementText(voucherPageConfirmedText);
                 System.out.println("[Voucher Page - Confirmed Text] Visible: true, Text: " + confirmed);
@@ -919,7 +921,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } else {
                 System.out.println("[Voucher Page - Booking Status] Visible: false");
             }
-            
+
             try {
                 String voucherBookingID = getElementText(voucherPageBookingID).trim();
                 String expectedBookingID = bookingHotelID;
@@ -934,7 +936,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Booking ID not available: " + e.getMessage());
             }
-            
+
             try {
                 String bookingDate = getElementText(voucherPageBookingDate).trim();
                 System.out.println("[Voucher Page - Booking Date] Visible: true, Date: " + bookingDate);
@@ -959,14 +961,14 @@ public class HotelPaymentGatewayPage extends BasePage {
                         .replaceAll("\\s+", " ")
                         .replaceAll("\\s*-\\s*", "-")
                         .trim();
-                
+
                 System.out.println("[Voucher Page - Hotel Name] Actual: " + actualHotelName + ", Expected: " + expectedHotelName);
                 Assert.assertTrue("Hotel name mismatch on voucher page. Actual: " + actualHotelName + ", Expected: " + expectedHotelName,
                         actualHotelName.equalsIgnoreCase(expectedHotelName)
                                 || actualHotelName.contains(expectedHotelName)
                                 || expectedHotelName.contains(actualHotelName));
             }
-            
+
             try {
                 String actualAddress = getElementText(voucherPageHotelAddress).trim();
                 String expectedAddress = getScenarioData("hotelAddress");
@@ -979,7 +981,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Hotel address not available on voucher page");
             }
-            
+
             try {
                 boolean ratingVisible = isElementVisible(voucherPageHotelRating, 5);
                 System.out.println("[Voucher Page - Hotel Rating] Visible: " + ratingVisible);
@@ -990,7 +992,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Hotel rating not available on voucher page");
             }
-            
+
             String expectedCheckIn = HotelDetailsPage.expectedCheckInDate;
             String expectedCheckOut = HotelDetailsPage.expectedCheckOutDate;
             if (expectedCheckIn == null || expectedCheckIn.isEmpty()) {
@@ -999,7 +1001,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (expectedCheckOut == null || expectedCheckOut.isEmpty()) {
                 expectedCheckOut = getScenarioData("checkOutDate");
             }
-            
+
             try {
                 String actualCheckIn = getElementText(voucherPageCheckInDate).trim();
                 System.out.println("[Voucher Page - Check-In Date] Actual: " + actualCheckIn);
@@ -1011,7 +1013,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Check-In date not available on voucher page");
             }
-            
+
             try {
                 String actualCheckOut = getElementText(voucherPageCheckOutDate).trim();
                 System.out.println("[Voucher Page - Check-Out Date] Actual: " + actualCheckOut);
@@ -1023,7 +1025,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Check-Out date not available on voucher page");
             }
-            
+
             try {
                 String nights = getElementText(voucherPageNightsBadge).trim();
                 String expectedNights = HotelDetailsPage.expectedNightsCount;
@@ -1054,7 +1056,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (expectedAdults == null || expectedAdults.isEmpty()) {
                 expectedAdults = getScenarioData("adultsCount");
             }
-            
+
             try {
                 String actualRooms = getElementText(voucherPageRoomsCount).trim();
                 System.out.println("[Voucher Page - Rooms Count] Actual: " + actualRooms);
@@ -1066,7 +1068,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Rooms count not available on voucher page");
             }
-            
+
             try {
                 String actualAdults = getElementText(voucherPageAdultsCount).trim();
                 System.out.println("[Voucher Page - Adults Count] Actual: " + actualAdults);
@@ -1078,7 +1080,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Adults count not available on voucher page");
             }
-            
+
             try {
                 boolean childrenVisible = isElementVisible(voucherPageChildrenCount, 5);
                 if (childrenVisible) {
@@ -1099,12 +1101,12 @@ public class HotelPaymentGatewayPage extends BasePage {
         try {
             boolean guestNameHeaderVisible = isElementVisible(voucherPageGuestNameHeader, 5);
             boolean guestTypeHeaderVisible = isElementVisible(voucherPageGuestTypeHeader, 5);
-            
+
             System.out.println("[Voucher Page - Guest Name Header] Visible: " + guestNameHeaderVisible);
             System.out.println("[Voucher Page - Guest Type Header] Visible: " + guestTypeHeaderVisible);
             Assert.assertTrue("Guest Name header should be visible", guestNameHeaderVisible);
             Assert.assertTrue("Guest Type header should be visible", guestTypeHeaderVisible);
-            
+
             try {
                 String actualGuestName = getElementText(voucherPageGuestNameValue).trim();
                 String expectedGuestName = HotelGuestDetailsPage.selectedGuestName;
@@ -1120,7 +1122,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Guest name not available on voucher page: " + e.getMessage());
             }
-            
+
             try {
                 String actualGuestType = getElementText(voucherPageGuestTypeValue).trim();
                 System.out.println("[Voucher Page - Guest Type] Actual: " + actualGuestType);
@@ -1230,12 +1232,12 @@ public class HotelPaymentGatewayPage extends BasePage {
         try {
             boolean paymentHeaderVisible = isElementVisible(voucherPagePaymentDetailsHeader, 5);
             boolean customerHeaderVisible = isElementVisible(voucherPageCustomerDetailsHeader, 5);
-            
+
             System.out.println("[Voucher Page - Payment Details Header] Visible: " + paymentHeaderVisible);
             System.out.println("[Voucher Page - Customer Details Header] Visible: " + customerHeaderVisible);
             Assert.assertTrue("Payment Details header should be visible", paymentHeaderVisible);
             Assert.assertTrue("Customer Details header should be visible", customerHeaderVisible);
-            
+
             try {
                 String actualTotalAmount = getElementText(voucherPageTotalAmount).replaceAll("[^0-9]", "").trim();
                 String expectedTotalAmount = finalAmountFooter;
@@ -1255,7 +1257,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Total amount not available on voucher page: " + e.getMessage());
             }
-            
+
             try {
                 String actualCustomerName = getElementText(voucherPageCustomerName).trim();
                 String expectedCustomerName = HotelGuestDetailsPage.selectedGuestName;
@@ -1277,7 +1279,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Customer name not available on voucher page");
             }
-            
+
             try {
                 String actualEmail = getElementText(voucherPageCustomerEmail).trim();
                 String expectedEmail = HotelGuestDetailsPage.expectedGuestEmail;
@@ -1293,7 +1295,7 @@ public class HotelPaymentGatewayPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Customer email not available on voucher page");
             }
-            
+
             try {
                 boolean mobileVisible = isElementVisible(voucherPageCustomerMobile, 5);
                 if (mobileVisible) {
@@ -1326,11 +1328,11 @@ public class HotelPaymentGatewayPage extends BasePage {
             boolean supportVisible = isElementVisible(voucherPageTripstaccSupport, 5);
             System.out.println("[Voucher Page - Tripstacc Support] Visible: " + supportVisible);
             Assert.assertTrue("Tripstacc Support section should be visible", supportVisible);
-            
+
             if (supportVisible) {
                 String supportText = getElementText(voucherPageTripstaccSupport);
                 System.out.println("[Voucher Page - Tripstacc Support] Content: " + supportText);
-                
+
                 try {
                     boolean emailVisible = isElementVisible(voucherPageTripstaccEmail, 5);
                     if (emailVisible) {
@@ -1341,7 +1343,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                 } catch (Exception e) {
                     System.out.println("Tripstacc email not available");
                 }
-                
+
                 try {
                     boolean phoneVisible = isElementVisible(voucherPageTripstaccPhone, 5);
                     if (phoneVisible) {
