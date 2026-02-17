@@ -1,6 +1,7 @@
 package com.cc.automation.stepdefinitions.Hotels;
 
 import com.cc.automation.pages.Hotels.HotelCheckoutPage;
+import com.cc.automation.pages.Hotels.HotelGuestDetailsPage;
 import com.cc.automation.utils.DriverFactory;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -18,6 +19,7 @@ public class HotelCheckoutSteps {
 
     WebDriver driver = DriverFactory.getDriver();
     HotelCheckoutPage checkoutPage = new HotelCheckoutPage(driver);
+    HotelGuestDetailsPage guestDetailsPage = new HotelGuestDetailsPage(driver);
 
     @And("I click on Pay Now button to redirect on Payment gateway page")
     public void clickPayNowToRedirectPaymentPage() {
@@ -214,6 +216,13 @@ public class HotelCheckoutSteps {
     @And("User verify the auto applied promo code")
     public void userVerifiesTheAutoAppliedPromoCode() {
         checkoutPage.verifyAppliedPromoCode();
+    }
+
+    @And("User verify clicking on Back button to redirect to previous page")
+    public void userVerifiesClickingOnBackButton() {
+        checkoutPage.clickBackButtonCheckout();
+        guestDetailsPage.verifyPreviousPageVisible();
+
     }
 
 }

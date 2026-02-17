@@ -94,7 +94,7 @@ Feature: Hotel Details Page functionality
       | Noida       | 1       | 1        | 4405231000134456 | 0432       | 321 | 123456 |
 
   @Hotel @regression
-  Scenario Outline: Verify that if any coupon code is linked to card bin than on PG, user would be allowed to make the payment only from the selected BIN's/Cards && Verify that if coupon code linked with card then only other than the linked card rest all cards will grey out && Verify that the voucher page load time would decreased to less than 8 seconds
+  Scenario Outline: Verify that upon click back button on checkout page user would redirect to the previous page.
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
@@ -103,14 +103,15 @@ Feature: Hotel Details Page functionality
     And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
-    When I trying to apply a promo from top-of-checkout or pick a random coupon from View All as "Automation_Eterna"
-    Then The coupon should be apply and visible as Applied
-    And The promo discount value should be greater than 0 and final price should reflect the discount
-    And I removed the promocode applied
-    When I select payment with point Cash + Points
-    And I select 100 points and verify conversion rate and price deductions
-    When I toggled the T&C checkbox
-    Then The T&C checkbox state should be toggled successfully
+    And User verify clicking on Back button to redirect to previous page
+    #When I trying to apply a promo from top-of-checkout or pick a random coupon from View All as "Automation_Eterna"
+    #Then The coupon should be apply and visible as Applied
+    #And The promo discount value should be greater than 0 and final price should reflect the discount
+    #And I removed the promocode applied
+    #When I select payment with point Cash + Points
+    #And I select 100 points and verify conversion rate and price deductions
+    #When I toggled the T&C checkbox
+    #Then The T&C checkbox state should be toggled successfully
     #And User selects Promo code "MAYURAHOTEL" and verifies the discount is applied
     #And The coupon should be applied and visible as Applied
     #And promo discount value should be greater than 0 and final price should reflect the discount

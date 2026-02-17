@@ -1610,6 +1610,11 @@ public class HotelCheckoutPage extends BasePage {
         }
     }
 
+    public void clickBackButtonCheckout() {
+        waitForElementVisible(checkoutBackButton);
+        click(checkoutBackButton);
+        waitForPageLoad();
+    }
 }
 
 
