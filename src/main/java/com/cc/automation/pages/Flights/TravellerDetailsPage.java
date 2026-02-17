@@ -568,11 +568,12 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public void clickPayNowButton() {
+        waitForElementClickable(payNowButtonPaymentPage);
         click(payNowButtonPaymentPage);
     }
 
     public void clickContinueConfirmPassenger() {
-        if (isElementVisible(continueBtnConfirmPassengerModal, 3)) {
+        if (isElementVisible(continueBtnConfirmPassengerModal, 8)) {
             waitForElementClickable(continueBtnConfirmPassengerModal);
             click(continueBtnConfirmPassengerModal);
         }

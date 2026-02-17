@@ -60,6 +60,6 @@ Feature: Traveller and GST Automation Flow
     And User clicks on Continue button on SSR page and verifies checkout page is displayed
     Examples:
       | FromValue | ToValue | days |
-      | BOM       | BLR     | 20   |
+      | BOM       | AMD     | 20   |
 
 

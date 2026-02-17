@@ -60,7 +60,7 @@ public class CheckoutPage extends BasePage {
     }
 
     public String selectPromoCode(String promoCode) {
-        if (isElementVisible(appliedPromoSection, 2)) {
+        if (isElementVisible(appliedPromoSection, 5)) {
             removeAppliedPromo();
         }
 
@@ -80,6 +80,7 @@ public class CheckoutPage extends BasePage {
             } catch (Exception ignored) {
             }
             waitForElementClickable(applyPromoButton);
+            click(applyPromoButton);
 
             Actions actions = new Actions(driver);
             actions.sendKeys(org.openqa.selenium.Keys.TAB).click().perform();
@@ -120,11 +121,14 @@ public class CheckoutPage extends BasePage {
 
     private void removeAppliedPromo() {
         try {
-            if (isElementVisible(removeAppliedPromoButton, 2)) {
-                click(removeAppliedPromoButton);
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-                wait.until(ExpectedConditions.invisibilityOfElementLocated(appliedPromoSection));
+            scrollToElement(removeAppliedPromoButton);
+            try {
+                Thread.sleep(500);
+            } catch (Exception ignored) {
             }
+            click(removeAppliedPromoButton);
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(appliedPromoSection));
         } catch (Exception e) {
             System.out.println("Error removing promo: " + e.getMessage());
         }
