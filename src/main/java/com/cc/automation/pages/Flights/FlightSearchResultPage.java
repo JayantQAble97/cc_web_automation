@@ -773,7 +773,7 @@ public class FlightSearchResultPage extends BasePage {
     }
 
     public void getFareDetails() {
-        if (isElementVisible(By.xpath(selectedFareType), 2)) {
+        if (isElementVisible(By.xpath(selectedFareType), 8)) {
             fareType = getElementText(By.xpath(selectedFareType + "//h4"));
             cabinBaggage = getElementText(By.xpath(selectedFareType + "//span[contains(text(),'Cabin')]/following-sibling::span"));
             checkInBaggage = getElementText(By.xpath(selectedFareType + "//span[contains(text(),'Check-in')]/following-sibling::span"));

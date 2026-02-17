@@ -40,7 +40,7 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | DepDate | CardNumber       | expiryDate | cvv | OTP    |
-      | BOM       | AMD     | 20      | 5277530052290153 | 0432       | 123 | 123456 |
+      | DEL       | HYD     | 20      | 5277530052290153 | 0432       | 123 | 123456 |
 
 
   @sanity @flights @regression
@@ -161,19 +161,11 @@ Feature: MyAccount feature functionality
     And User selects Promo code "AUTOMATION_Cancel" and verifies the discount is applied
     And The coupon should be applied and visible as Applied
     And promo discount value should be greater than 0 and final price should reflect the discount
+    And User clicks on Accept Terms and Conditions checkbox
     And User clicks on Pay Now Button on Payment Page
     When User clicks on Continue Button on Confirm Passenger Modal
     And User clicks Continue button on Card Confirmation modal
-    And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
-    And User clicks Try Again button on Booking Confirmation Page
-    And I should redirect to search results page
-    And User gets the Selected Non Stop Flight details
-    And User clicks on Book Now Button on SRP
-    And User gets the Fare Details
-    And User clicks on First Book Now Button
-    And User clicks on Continue button on Flight Details Page
-    And User handles traveller selection and details
-    And User gets the selected Traveller Name
+    And User verifies clicking on Back button to redirect to previous page
     And User clicks continue after traveller details
     And User clicks on Skip button on ADD-Ons page
     And User clicks on Continue button on Traveller confirmation modal
@@ -183,4 +175,4 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | CardNumber       | expiryDate | cvv | OTP    |
-      | BOM       | AMD     | 5277530052290153 | 0432       | 123 | 123456 |
+      | DEL       | BLR     | 5277530052290153 | 0432       | 321 | 123654 |

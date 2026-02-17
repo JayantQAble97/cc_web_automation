@@ -71,7 +71,7 @@ public class TravellerDetails {
 
     @Then("Total fare should remain unchanged")
     public void total_fare_should_remain_unchanged() {
-//        assertEquals("Total fare changed after selecting free seat. Actual: " + afterFare + ", Expected: " + beforeFare, beforeFare, afterFare);
+        assertEquals("Total fare changed after selecting free seat. Actual: " + afterFare + ", Expected: " + beforeFare, beforeFare, afterFare);
     }
 
     @When("User deselects the free seat")
