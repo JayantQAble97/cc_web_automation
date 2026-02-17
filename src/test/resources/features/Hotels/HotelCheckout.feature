@@ -132,3 +132,20 @@ Feature: Hotel Details Page functionality
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
       | Noida       | 1       | 1        | 4405231000134456 | 0432       | 123 | 123456 |
+
+  @Hotel @regression
+  Scenario Outline: Verify that if no promo is applied then all cards listed under select card pop up are enabled and upon change of card the earn points get updated
+    And I search Hotel by  "<Destination>"
+    And I click on search button then validate header search result
+    And I get all hotels from hotel result list and click on first hotel
+    And I click on Continue button to redirect on Guest Details page
+    Then I should see the Guest details page opened successfully
+    And I enter a first name and last name
+    And I click on Next button to redirect to Checkout page
+    Then I should see the Checkout page opened successfully
+    And I removed the promocode applied
+    And User verify the card based reward points are displayed correctly
+
+    Examples:
+      | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
+      | Faridabad           | 1       | 1        | 4405231000134456 | 0432       | 123 | 123456 |

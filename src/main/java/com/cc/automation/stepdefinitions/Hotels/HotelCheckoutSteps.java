@@ -222,7 +222,11 @@ public class HotelCheckoutSteps {
     public void userVerifiesClickingOnBackButton() {
         checkoutPage.clickBackButtonCheckout();
         guestDetailsPage.verifyPreviousPageVisible();
+    }
 
+    @And("User verify the card based reward points are displayed correctly")
+    public void userVerifiesTheCardBasedRewardPointsAreDisplayedCorrectly() {
+        checkoutPage.verifyEarnPointsForAllRewardCards();
     }
 
 }

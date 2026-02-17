@@ -2,6 +2,8 @@ package com.cc.automation.pages.Hotels;
 
 import com.cc.automation.base.BasePage;
 import com.cc.automation.base.ConfigReader;
+import com.cc.automation.enums.CardType;
+import com.cc.automation.utils.ExtentLogger;
 import org.openqa.selenium.By;
 import org.openqa.selenium.*;
 import org.openqa.selenium.JavascriptExecutor;
@@ -458,11 +460,12 @@ public class HotelCheckoutPage extends BasePage {
             List<WebElement> removes = findElements(removeAppliedPromoButton).stream().filter(WebElement::isDisplayed).toList();
             if (!removes.isEmpty()) {
                 try {
-                    Thread.sleep(500);
+                    Thread.sleep(1000);
                 } catch (Exception ignored) {
                 }
                 scrollToElement(removeAppliedPromoButton);
-                click(removeAppliedPromoButton);
+                // Use JavaScript click to bypass element interception
+                jsClick(removeAppliedPromoButton);
 
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
                 wait.until(d -> {
@@ -890,7 +893,8 @@ public class HotelCheckoutPage extends BasePage {
     private void removeAppliedPromo() {
         try {
             if (isElementVisible(removeAppliedPromoButton, 2)) {
-                click(removeAppliedPromoButton);
+                // Use JavaScript click to bypass element interception
+                jsClick(removeAppliedPromoButton);
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
                 wait.until(ExpectedConditions.invisibilityOfElementLocated(appliedPromoSection));
             }
@@ -1614,6 +1618,84 @@ public class HotelCheckoutPage extends BasePage {
         waitForElementVisible(checkoutBackButton);
         click(checkoutBackButton);
         waitForPageLoad();
+    }
+
+    private String normalizeCardName(String cardBin) {
+        if (cardBin == null) return "UNKNOWN";
+
+        String normalized = cardBin.toUpperCase().replace("_", "-").replace(" ", "-");
+
+        if (normalized.contains("BOB") && normalized.contains("SNAPDEAL")) {
+            return "BOB-SNAPDEAL CO-BRAND";
+        }
+        if (normalized.equals("ETERNA")) {
+            return "ETERNA";
+        }
+
+        return normalized;
+    }
+
+    public double getPayableAmount() {
+        String text = driver.findElement(By.xpath("//div[@class='foot_stic']//*[@class='grandtotal_after_red']")).getText().replaceAll("[^0-9]", "");
+        return Double.parseDouble(text);
+    }
+
+    public int getEarnedBonusPoints() {
+        int attempts = 0;
+        while (attempts < 3) {
+            try {
+                waitForElementVisible(bonusPoints);
+                String text = driver.findElement(bonusPoints).getText().replaceAll("[^0-9]", "");
+                return Integer.parseInt(text);
+            } catch (StaleElementReferenceException e) {
+                attempts++;
+            }
+        }
+        throw new RuntimeException("Bonus points element is stale after retries");
+    }
+
+    public void verifyEarnPointsForAllRewardCards() {
+        try {
+            Thread.sleep(2500);
+        } catch (Exception ignored) {
+        }
+        List<WebElement> cards = driver.findElements(allCards);
+        for (WebElement card : cards) {
+            if (card.findElements(rewardEnabledFlag).isEmpty()) {
+                continue;
+            }
+            WebElement radioButton = card.findElement(cardSelect);
+            String cardBin = radioButton.getAttribute("data-card_bin");
+            String last4Digits = radioButton.getAttribute("data-last4digit");
+
+            String normalizedCardName = normalizeCardName(cardBin);
+            ExtentLogger.logInfo("Verifying card: " + normalizedCardName + " (" + last4Digits + ")");
+
+            Actions actions = new Actions(driver);
+            actions.moveToElement(radioButton).click().perform();
+
+            try {
+                Thread.sleep(1000);
+            } catch (Exception ignored) {
+            }
+
+            double price = getPayableAmount();
+            int actualPoints = getEarnedBonusPoints();
+
+            try {
+                CardType cardType = CardType.fromUILabel(normalizedCardName);
+                int expectedPoints = cardType.calculateFlightPoints(price);
+
+                ExtentLogger.logInfo("Card: " + normalizedCardName + " - Price: ₹" + price + " - Expected Points: " + expectedPoints + " - Actual Points: " + actualPoints);
+
+                assertTrue("Points mismatch for card " + normalizedCardName + ". Expected: " + expectedPoints + ", Actual: " + actualPoints, Math.abs(expectedPoints - actualPoints) <= 1);
+
+            } catch (IllegalArgumentException e) {
+                ExtentLogger.logInfo("Card type not found in enum: " + normalizedCardName + " - Skipping points verification");
+            }
+
+            waitForElementVisible(allCards);
+        }
     }
 }
 
