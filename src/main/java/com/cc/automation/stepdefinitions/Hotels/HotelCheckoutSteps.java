@@ -211,6 +211,11 @@ public class HotelCheckoutSteps {
         checkoutPage.verifyPriceSummaryDetails();
     }
 
+    @And("User verify the auto applied promo code")
+    public void userVerifiesTheAutoAppliedPromoCode() {
+        checkoutPage.verifyAppliedPromoCode();
+    }
+
 }
 
 

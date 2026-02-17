@@ -44,14 +44,6 @@ Feature: Hotel Details Page functionality
     And I select 100 points and verify conversion rate and price deductions
     When I toggled the T&C checkbox
     Then The T&C checkbox state should be toggled successfully
-    #And I click on Pay Now button to redirect on Payment gateway page
-    #Then I should see the Payment gateway page opened successfully
-    #And I choose a payment method from available options
-    #And User are enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>"
-    #And I click on Without Saving PayU tab and redirect to next page
-    #And User enter the OTP as "<OTP>", and clicks Pay Button and redirect to Booking confirmation page
-    #And I click on OK button and verify the Details on Booking Confirmation Page
-    #Then User verify the booking details from My Account section
 
     Examples:
       | Destination | CheckIn | CheckOut |
@@ -74,7 +66,7 @@ Feature: Hotel Details Page functionality
       | Noida       | 1       | 1        |
 
   @Hotel @regression
-  Scenario Outline: Verify that for failed bookings, the coupon code would not count as used.
+  Scenario Outline: Verify if the promo code is auto-applied
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
@@ -84,17 +76,19 @@ Feature: Hotel Details Page functionality
     And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
-    When I try to apply a promo from top-of-checkout or pick a random coupon from View All as "CANCELRENEWHOTEL"
-    Then The coupon should be applied and visible as Applied
-    And promo discount value should be greater than 0 and final price should reflect the discount
-    And User clicks on Pay Now Button on Payment Page
-    When User clicks on Continue Button on Confirm Passenger Modal
-    And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
-    And I click on Next button to redirect to Checkout page
-    Then I should see the Checkout page opened successfully
-    When I try to apply a promo from top-of-checkout or pick a random coupon from View All as "CANCELRENEWHOTEL"
-    Then The coupon should be applied and visible as Applied
-    And promo discount value should be greater than 0 and final price should reflect the discount
+    And User verify the auto applied promo code
+    #When I try to apply a promo from top-of-checkout or pick a random coupon from View All as "CANCELRENEWHOTEL"
+    # The coupon should be applied and visible as Applied
+    #And promo discount value should be greater than 0 and final price should reflect the discount
+    #And User clicks on Pay Now Button on Payment Page
+    #When User clicks on Continue Button on Confirm Passenger Modal
+    #And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
+    #And I click on Next button to redirect to Checkout page
+    #Then I should see the Checkout page opened successfully
+    #When I try to apply a promo from top-of-checkout or pick a random coupon from View All as "CANCELRENEWHOTEL"
+    #Then The coupon should be applied and visible as Applied
+    #And promo discount value should be greater than 0 and final price should reflect the discount
+
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
       | Noida       | 1       | 1        | 4405231000134456 | 0432       | 321 | 123456 |

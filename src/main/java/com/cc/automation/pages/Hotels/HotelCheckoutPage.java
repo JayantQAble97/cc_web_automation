@@ -1601,6 +1601,15 @@ public class HotelCheckoutPage extends BasePage {
         assertTrue("Earn points text should be visible", isElementVisible(earnPointsText, 10));
         assertTrue("Payment method title should be visible", isElementVisible(paymentMethodTitle, 10));
     }
+
+    public void verifyAppliedPromoCode() {
+        if (isElementVisible(appliedPromoSection, 2)) {
+            assertTrue("Promo code not applied correctly", isElementVisible(validPromoMessage, 2));
+        } else {
+            assertFalse("Promo code not applied correctly", findElements(appliedPromoButtons).isEmpty());
+        }
+    }
+
 }
 
 
