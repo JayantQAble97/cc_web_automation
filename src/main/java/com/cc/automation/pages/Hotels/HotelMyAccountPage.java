@@ -104,6 +104,9 @@ public class HotelMyAccountPage extends BasePage {
     public void verifyDownloadingInvoice() {
         String voucherBookingID = bookingHotelID;
         By downloadInvoiceBtn = By.xpath("(//div[contains(@class,'hotelBoking_mobile')]//div[contains(@class,'book_ref')]//strong[normalize-space()='" + voucherBookingID + "']/ancestor::div[contains(@class,'hotelBoking_mobile')]//li[contains(@class,'actionItem')]//a)[2]");
+        if (!isElementVisible(downloadInvoiceBtn, 3)) {
+            driver.navigate().back();
+        }
         waitForElementVisible(downloadInvoiceBtn);
         click(downloadInvoiceBtn);
         String gstContent = waitForElementVisible(gstText).getText();

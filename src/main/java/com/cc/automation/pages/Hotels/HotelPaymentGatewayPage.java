@@ -754,7 +754,6 @@ public class HotelPaymentGatewayPage extends BasePage {
             waitForPageLoad();
             //Thread.sleep(2000);
             verifyVoucherPageDetails();
-            driver.navigate().back();
         }
     }
 
