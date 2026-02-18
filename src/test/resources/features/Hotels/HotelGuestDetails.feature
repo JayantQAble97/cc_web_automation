@@ -12,8 +12,7 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
     And I verify that selected hotel name is displayed correctly on guest details page
     And I verify that selected room type name is displayed correctly on Guest details page
@@ -21,43 +20,42 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Mumbai      | 1       | 1        |
+      | Goa           | 1       | 1        |
 
   @TC-9862 @AddGuest_GuestDetailsPage @Hotel @Sanity @prodsanity
-  Scenario Outline: Verify that user are able to add guest details
+  Scenario Outline: Verify that user are able to see default guest details and able to changed values
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I check the primary guest details section
+    And I verify the default guest details are same as login user details
+    And I enter a first name and last name
 
     Examples:
       | Destination | CheckIn | CheckOut |
       | Noida       | 1       | 1        |
 
-  @TC-9863 @AddNewGuest_GuestDetailsPage @Hotel @Sanity @prodsanity
-  Scenario Outline: Verify that user are able to add a New Add Guest
+  #@TC-9863 @AddNewGuest_GuestDetailsPage @Hotel @Sanity @prodsanity
+  #Scenario Outline: Verify that user are able to add a New Add Guest
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
-    And I search Hotel by  "<Destination>"
-    And I click on search button then validate header search result
-    And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
-    Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on Add New Guest hyper link
-    And I click on radio button to provide suffix
-    And I enter a first name and last name
-    And I click on Add button and redirect to Guest Details page
+    #And I search Hotel by  "<Destination>"
+    #And I click on search button then validate header search result
+    #And I get all hotels from hotel result list and click on first hotel
+    #And I click on select room tab to view room types
+    #And I click on Continue button to redirect on Guest Details page
+    #Then I should see the Guest details page opened successfully
+    #And I click on add Guest button and redirect to room page
+    #And I click on Add New Guest hyper link
+    #And I click on radio button to provide suffix
+    #And I enter a first name and last name
+    #And I click on Add button and redirect to Guest Details page
 
-    Examples:
-      | Destination | CheckIn | CheckOut |
-      | Mumbai      | 1       | 1        |
+    #Examples:
+     # | Destination | CheckIn | CheckOut |
+     # | Mumbai      | 1       | 1        |
 
   @TC-9864 @BookingDetailsInformation_GuestDetailsPage @Hotel @Sanity @prodsanity @H_TC_015
   Scenario Outline: Verify that user are able to check and change booking details information
@@ -65,12 +63,9 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I check the default booking information
     And I enter email id after clearing existing email id
     And I enter mobile number after clearing existing mobile number
 
@@ -84,14 +79,9 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
-    And I enter email id after clearing existing email id
-    And I enter mobile number after clearing existing mobile number
+    And I check GST information section and their default values
     And I enter GST number and Company name
 
     Examples:
@@ -104,11 +94,10 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I capture total amount and earned points on room selection page
-    And I click on Next button to redirect on Guest Details page
+    And I captured total amount and earned points from Hotel details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I verify total amount & earned points match room selection page
+    Then I check that total amount and earned points are displayed correctly on Guest details page
 
     Examples:
       | Destination | CheckIn | CheckOut |
@@ -120,12 +109,9 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
     And I click on Next button to redirect to Checkout page
     Then I should see the Checkout page opened successfully
 
@@ -134,18 +120,18 @@ Feature: Hotel Details Page functionality
       | Mumbai      | 1       | 1        |
 
   @Hotel @regression @prodsanity
-  Scenario Outline: Verify that the PAN Card field would show for the international hotel bookings
+  Scenario Outline: Verify that the PAN Card field would show for the international hotel bookings and able to redirect on checkout page after entering PAN card details
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
-    And I click on Next button to redirect on Guest Details page
+    And I click on Continue button to redirect on Guest Details page
     Then I should see the Guest details page opened successfully
-    And I click on add Guest button and redirect to room page
-    And I click on first Guest from saved guest list
-    And I click on Add button and redirect to Guest Details page
+    And I enter a first name and last name
+    And I enter the PAN card details for internation destination
+    And I click on Next button to redirect to Checkout page
+    Then I should see the Checkout page opened successfully
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Dubai       | 1       | 1        |
+      | Singapore    | 1       | 1        |

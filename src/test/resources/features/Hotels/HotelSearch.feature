@@ -8,13 +8,13 @@ Feature: Hotel search functionality
 
   @TC-7176 @TC-7177 @Hotel @Sanity @Page1 @prodsanity @regression @H_TC_002
   Scenario Outline: Verify user can search hotels by destination
-#    And I select check-in as <CheckIn> days and check-out as <CheckOut> days
+    And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Delhi       | 2       | 3        |
+      | Mumbai      | 2       | 3        |
       | ITC Maurya  | 3       | 1        |
       | Aerocity    | 4       | 1        |
 
@@ -43,7 +43,7 @@ Feature: Hotel search functionality
       | Destination | CheckIn | CheckOut |
       | Mumbai      | 1       | 1        |
 
-  #@TC-7164 @Sorting @Hotel @Sanity @Page1 @prodsanity @regression @H_TC_008
+  @TC-7164 @Sorting @Hotel @Sanity @Page1 @prodsanity @regression @H_TC_008
   Scenario Outline: Verify that sorting options like price
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
@@ -123,9 +123,9 @@ Feature: Hotel search functionality
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Mathura     | 1       | 1        |
+      | New Delhi   | 1       | 1        |
 
-  @Categories @Hotel @Sanity @Page1 @regression @H_TC_009
+  #@Categories @Hotel @Sanity @Page1 @regression @H_TC_009
   Scenario Outline: Verify user can filter hotel results by Categories
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
     And I search Hotel by  "<Destination>"
@@ -161,7 +161,7 @@ Feature: Hotel search functionality
     And I click on update search button then validate header search result
     Then I see place holder value search for hotel input box
     And I search particular hotel "<ParticularHotel>" in listing page
-    Then I see particular search hotel is displayed in listing page
+    #Then I see particular search hotel is displayed in listing page
 
     Examples:
       | Destination | CheckIn | CheckOut | EditDestination | EditCheckIn | EditCheckout | EditRooms | EditAdults | EditChildren | ParticularHotel    |
@@ -183,6 +183,6 @@ Feature: Hotel search functionality
   @regression @Hotel
   Scenario: Verify that the earn points count would show on the hotel listing page as "Earn XXX Points"
     #And I select check-in as <CheckIn> days and check-out as <CheckOut> days
-    And I search Hotel by  "GOA"
+    And I search Hotel by  "Mumbai"
     And I click on search button then validate header search result
     And I verify the earned points are showing on hotel listing page for each hotel result

@@ -1,6 +1,7 @@
 package com.cc.automation.stepdefinitions.Hotels;
 
 import com.cc.automation.pages.Hotels.HotelCheckoutPage;
+import com.cc.automation.pages.Hotels.HotelGuestDetailsPage;
 import com.cc.automation.utils.DriverFactory;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -18,27 +19,28 @@ public class HotelCheckoutSteps {
 
     WebDriver driver = DriverFactory.getDriver();
     HotelCheckoutPage checkoutPage = new HotelCheckoutPage(driver);
+    HotelGuestDetailsPage guestDetailsPage = new HotelGuestDetailsPage(driver);
 
     @And("I click on Pay Now button to redirect on Payment gateway page")
     public void clickPayNowToRedirectPaymentPage() {
+        checkoutPage.clickOnCheckBox();
         checkoutPage.clickPayNowButton();
-        System.out.println("Clicked Pay Now button and attempting to redirect to Payment Gateway Page");
+        checkoutPage.clickOnContinueAfterPayNow();
     }
 
     @Then("I should see the Payment gateway page opened successfully")
     public void verifyPaymentGatewayPageOpened() {
         boolean result = checkoutPage.verifyPaymentGatewayPageOpened();
         Assert.assertTrue(" Payment Gateway Page did not open!", result);
-        System.out.println("Payment Gateway Page opened successfully");
     }
 
-    @When("I apply a promo from top-of-checkout or pick a random coupon from View All")
-    public void apply_promo_top_or_viewall() {
-        String appliedCode = checkoutPage.applyPromoFromTopOrRandomViewAll();
+    @When("I trying to apply a promo from top-of-checkout or pick a random coupon from View All as {string}")
+    public void apply_promo_top_or_viewall(String PromoCode) {
+        String appliedCode = checkoutPage.selectPromoCode(PromoCode);
         System.out.println("Applied promo code: " + appliedCode);
     }
 
-    @Then("Coupon should be applied and visible as Applied")
+    @Then("The coupon should be apply and visible as Applied")
     public void coupon_should_be_applied_and_visible() {
         String val = checkoutPage.getPromoDiscountValue();
         boolean applied = false;
@@ -52,7 +54,7 @@ public class HotelCheckoutSteps {
         assertTrue("Coupon not applied - promo_discount_val is zero or not found", applied);
     }
 
-    @Then("Promo discount value should be greater than 0 and final price should reflect the discount")
+    @Then("The promo discount value should be greater than 0 and final price should reflect the discount")
     public void promo_discount_and_price_reflect() {
         double discount = 0.0;
         try {
@@ -68,36 +70,10 @@ public class HotelCheckoutSteps {
         assertTrue("Final payable should be less or equal to original after discount", finalPayable <= originalPayable - 0.0);
     }
 
-    @When("I select payment points Cash + Points")
-    public void select_payment_with_points() {
-        try {
-            checkoutPage.openChangeCardModal();
-            checkoutPage.selectCardWithPoints();
-            checkoutPage.clickCashPointsOption();
-
-        } catch (Exception ignored) {
-        }
-    }
-
     @Then("The \"I accept redemption fees\" checkbox should be visible")
     public void tnC_checkbox_should_be_visible() {
         boolean visible = checkoutPage.isTnCCheckboxVisible();
         assertTrue("T&C checkbox should be visible when payment-with-points selected", visible);
-    }
-
-    @When("I toggled the T&C checkbox")
-    public void toggle_tc_checkbox() {
-        checkoutPage.toggleTnCCheckbox();
-    }
-
-    @Then("The T&C checkbox state should be toggled successfully")
-    public void tnc_checkbox_toggled() {
-        checkoutPage.isTnCCheckboxSelected();
-    }
-
-    @When("I select 100 points and validated conversion rate and price deduction")
-    public void selectPointsAndVerifyConversionAndPriceDeduction() {
-        checkoutPage.selectPointsAndVerifyConversionAndPriceDeduction();
     }
 
     @When("I read the earn points")
@@ -151,7 +127,6 @@ public class HotelCheckoutSteps {
         for (WebElement card : cards) {
             String pts = card.findElement(By.xpath(".//div[contains(@class,'pointboxsec-inner')]//span")).getText().trim().replaceAll("[,\\s]", "");
             if (!pts.equals("") && !pts.equals("0")) {
-//                String cardName = card.getAttribute("data-card-name");
                 checkoutPage.selectCardWithPoints();
                 break;
             }
@@ -175,13 +150,39 @@ public class HotelCheckoutSteps {
         }
     }
 
-    @And("I remove the applied promocode")
+    @And("I removed the promocode applied")
     public void iRemoveThePromocodeApplied() {
         checkoutPage.removePromoIfApplied();
     }
 
+    @When("I select payment with point Cash + Points")
+    public void select_payment_with_points() {
+        // Check if "Select Card TO pay with points" section is visible
+        if (checkoutPage.isSelectCardToPaySectionVisible()) {
+            checkoutPage.selectPaymentWithPointsDirect();
+        } else {
+            throw new RuntimeException("Select Card TO pay with points section is not visible");
+        }
+    }
+
+    @When("I select 100 points and verify conversion rate and price deductions")
+    public void selectPointsAndVerifyConversionAndPriceDeduction() {
+        checkoutPage.selectPointsAndVerifyConversionAndPriceDeduction();
+    }
+
+    @When("I toggled the T&C checkbox")
+    public void toggle_tc_checkbox() {
+        checkoutPage.toggleTnCCheckbox();
+    }
+
+    @Then("The T&C checkbox state should be toggled successfully")
+    public void tnc_checkbox_toggled() {
+        checkoutPage.isTnCCheckboxSelected();
+    }
+
     @And("User select Promo code {string} and verifies the discount is applied")
     public void userSelectsDefinedPromoCode(String promo) {
+
         checkoutPage.selectPromoCode(promo);
     }
 
@@ -207,11 +208,27 @@ public class HotelCheckoutSteps {
         System.out.println("Successfully verified burn related features on checkout page");
     }
 
-
     @And("User verifies the Price Summary details on Checkout Page")
     public void verifyPriceSummaryDetails() {
         checkoutPage.verifyPriceSummaryDetails();
     }
+
+    @And("User verify the auto applied promo code")
+    public void userVerifiesTheAutoAppliedPromoCode() {
+        checkoutPage.verifyAppliedPromoCode();
+    }
+
+    @And("User verify clicking on Back button to redirect to previous page")
+    public void userVerifiesClickingOnBackButton() {
+        checkoutPage.clickBackButtonCheckout();
+        guestDetailsPage.verifyPreviousPageVisible();
+    }
+
+    @And("User verify the card based reward points are displayed correctly")
+    public void userVerifiesTheCardBasedRewardPointsAreDisplayedCorrectly() {
+        checkoutPage.verifyEarnPointsForAllRewardCards();
+    }
+
 }
 
 

@@ -1,30 +1,37 @@
 package com.cc.automation.stepdefinitions.Hotels;
 
+import com.cc.automation.base.ConfigReader;
 import com.cc.automation.pages.Hotels.HotelCheckoutPage;
+import com.cc.automation.pages.Hotels.HotelDetailsPage;
 import com.cc.automation.pages.Hotels.HotelDetailsResultPage;
 import com.cc.automation.pages.Hotels.HotelGuestDetailsPage;
 import com.cc.automation.utils.DriverFactory;
+import com.cc.automation.utils.JsonDataReader;
+import com.google.gson.JsonObject;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
 import org.junit.Assert;
 import org.openqa.selenium.WebDriver;
 
+import java.io.IOException;
+import java.util.Objects;
+
 public class HotelGuestDetailsSteps {
 
     WebDriver driver = DriverFactory.getDriver();
     HotelGuestDetailsPage guestDetailsPage = new HotelGuestDetailsPage(driver);
+    HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
 
-    @And("I click on Next button to redirect on Guest Details page")
-    public void clickNextButtonToGuestDetailsPage() {
-        guestDetailsPage.clickNextButton();
-        System.out.println("Clicked on Next button and navigating to Guest Details Page...");
+    @And("I click on Continue button to redirect on Guest Details page")
+    public void clickContinueButtonToGuestDetailsPage() {
+        guestDetailsPage.clickContinueButton();
+        System.out.println("Clicked on Continue button and navigating to GuestDetails Page...");
     }
 
     @Then("I should see the Guest details page opened successfully")
     public void verifyGuestDetailsPageOpened() {
         boolean result = guestDetailsPage.verifyGuestDetailsPageOpened();
         Assert.assertTrue("Guest Details Page not opened successfully!", result);
-       // System.out.println("Guest Details Page opened successfully.");
     }
 
     @And("I verify that selected hotel name is displayed correctly on guest details page")
@@ -52,34 +59,6 @@ public class HotelGuestDetailsSteps {
         System.out.println("Traveller details displayed correctly.");
     }
 
-    @And("I click on add Guest button and redirect to room page")
-    public void clickAddGuestBtnAndRedirect() {
-        guestDetailsPage.clickAddGuestButton();
-        boolean result = guestDetailsPage.verifyRoomPageOpened();
-        Assert.assertTrue("Room page did not open after clicking Add Guest button", result);
-        System.out.println("Successfully navigated to Room page");
-    }
-
-    @And("I click on first Guest from saved guest list")
-    public void clickFirstSavedGuest() {
-        boolean result = guestDetailsPage.selectFirstSavedGuest();
-        Assert.assertTrue("Unable to click first saved guest from list", result);
-        System.out.println("First saved guest clicked successfully");
-    }
-
-    @And("I click on Add button and redirect to Guest Details page")
-    public void clickAddBtnAndRedirectToGuestDetails() {
-        boolean result = guestDetailsPage.clickAddButtonAndReturn();
-        Assert.assertTrue("Did not return to Guest Details page after clicking Add button", result);
-        System.out.println("Successfully returned to Guest Details Page");
-    }
-
-    @And("I click on Add New Guest hyper link")
-    public void clickAddNewGuestLink() {
-        guestDetailsPage.clickAddNewGuest();
-        System.out.println("Add New Guest hyperlink clicked successfully");
-    }
-
     @And("I click on radio button to provide suffix")
     public void selectSuffixRadio() {
         boolean result = guestDetailsPage.selectSuffixRadio();
@@ -89,11 +68,29 @@ public class HotelGuestDetailsSteps {
 
     @And("I enter a first name and last name")
     public void enterFirstAndLastName() {
-        String firstName = "John";
-        String lastName = "Doe";
-        boolean result = guestDetailsPage.enterFirstAndLastName(firstName, lastName);
-        Assert.assertTrue("Failed to enter first and last name", result);
+        boolean isInternationalBooking = guestDetailsPage.isPanFieldVisibleInPrimaryGuestSection();
+        
+        String firstName;
+        String lastName;
+        
+        if (isInternationalBooking) {
+            firstName = "Lata";
+            lastName = "Kumari";
+            boolean result = guestDetailsPage.enterFirstAndLastNameForInternational(firstName, lastName);
+            Assert.assertTrue("Failed to enter first and last name for international booking", result);
+        } else {
+            firstName = "John";
+            lastName = "Doe";
+            boolean result = guestDetailsPage.enterFirstAndLastName(firstName, lastName);
+            Assert.assertTrue("Failed to enter first and last name", result);
+        }
         System.out.println("First and Last name entered successfully: " + firstName + " " + lastName);
+    }
+
+    @And("I enter the PAN card details for internation destination")
+    public void enterPanCardDetailsForInternationalDestination() {
+        boolean result = guestDetailsPage.enterPanCardDetailsForInternationalDestination();
+        Assert.assertTrue("Failed to enter PAN card details for international destination. PAN field may not be visible or details could not be entered.", result);
     }
 
     @And("I enter email id after clearing existing email id")
@@ -101,7 +98,7 @@ public class HotelGuestDetailsSteps {
         boolean byDefaultValue = guestDetailsPage.verifyEmailAndPhoneVisibleByDefault();
         Assert.assertTrue("Email and Phone numver is not visible by default", byDefaultValue);
 
-        String newEmail = "test.user" + System.currentTimeMillis() + "@mail.com"; // Dynamic email
+        String newEmail = "test.user" + System.currentTimeMillis() + "@mail.com";
         boolean result = guestDetailsPage.updateEmail(newEmail);
         Assert.assertTrue("Failed to update email field", result);
         System.out.println("Email updated successfully: " + newEmail);
@@ -131,16 +128,56 @@ public class HotelGuestDetailsSteps {
         System.out.println("Company Name entered successfully: " + companyName);
     }
 
-    @And("I capture total amount and earned points on room selection page")
-    public void captureAmountBeforeNavigating() {
-        boolean roomCapture = guestDetailsPage.captureAmountAndPointsOnRoomPage();
-        Assert.assertTrue("Unable to capture Amount + Points on Room Page before next", roomCapture);
+    @And("I captured total amount and earned points from Hotel details page")
+    public void captureTotalAmountAndEarnedPointsFromHotelDetailsPage() {
+        boolean captured = hotelDetailsPage.captureTotalAmountAndEarnedPointsFromHotelDetailsPage();
+        Assert.assertTrue("Unable to capture Total Amount and Earned Points on Hotel Details page", captured);
     }
 
-    @And("I verify total amount & earned points match room selection page")
-    public void verifyAmountPointsMatch() throws InterruptedException {
-        boolean matchResult = guestDetailsPage.validateAmountAndPointsOnGuestDetailsPage();
-        Assert.assertTrue("Total Amount or Earned Points mismatch!", matchResult);
+    @Then("I check that total amount and earned points are displayed correctly on Guest details page")
+    public void verifyTotalAmountAndEarnedPointsOnGuestDetailsPageFromHotelDetails() {
+        boolean match = guestDetailsPage.validateTotalAmountAndEarnedPointsOnGuestDetailsPage();
+        Assert.assertTrue("Total Amount or Earned Points mismatch between Hotel Details and Guest Details page", match);
+    }
+
+    @And("I check the primary guest details section")
+    public void checkPrimaryGuestDetailsSection() {
+        boolean visible = guestDetailsPage.isPrimaryGuestSectionVisible();
+        Assert.assertTrue("Primary guest details section is not visible on Guest Details page", visible);
+    }
+
+    @And("I verify the default guest details are same as login user details")
+    public void verifyDefaultGuestDetailsSameAsLoginUser() throws IOException {
+        String env = ConfigReader.get("env");
+        String expectedMobile = "";
+
+        if (Objects.equals(env, "prod")) {
+            JsonObject credentials = JsonDataReader.readJson("LoginPage", "prodUser");
+            if (credentials.has("mobile-number")) {
+                expectedMobile = credentials.get("mobile-number").getAsString();
+            }
+        } else {
+            JsonObject credentials = JsonDataReader.readJson("LoginPage", "validUser");
+            if (credentials.has("mobile-number")) {
+                expectedMobile = credentials.get("mobile-number").getAsString();
+            }
+        }
+
+        boolean result = guestDetailsPage.verifyDefaultGuestDetails(expectedMobile);
+        Assert.assertTrue("Default primary guest details are not populated / not matching login user mobile", result);
+        System.out.println("Default primary guest details validated successfully against login user details.");
+    }
+
+    @And("I check GST information section and their default values")
+    public void checkGSTInformationSectionAndTheirDefaultValues() {
+        boolean result = guestDetailsPage.checkGSTInformationSectionAndDefaultValues();
+        Assert.assertTrue("GST information section or its default values are not displayed / editable as expected", result);
+    }
+
+    @And("I check the default booking information")
+    public void checkDefaultBookingInformation() {
+        boolean result = guestDetailsPage.checkDefaultBookingInformation();
+        Assert.assertTrue("Default booking information section is not visible or fields are not editable", result);
     }
 
     @And("I click on Next button to redirect to Checkout page")

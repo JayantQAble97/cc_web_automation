@@ -3,6 +3,7 @@ package com.cc.automation.stepdefinitions.Hotels;
 import com.cc.automation.enums.CardType;
 import com.cc.automation.pages.Hotels.HotelDetailsPage;
 import com.cc.automation.pages.Hotels.HotelDetailsResultPage;
+import com.cc.automation.pages.Hotels.HotelGuestDetailsPage;
 import com.cc.automation.utils.DriverFactory;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Then;
@@ -14,6 +15,7 @@ public class HotelDetailsPageSteps {
     WebDriver driver = DriverFactory.getDriver();
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
     HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
+    HotelGuestDetailsPage hotelGuestDetailsPage = new HotelGuestDetailsPage(driver);
     private CardType selectedCard;
 
     String selectedHotelName;
@@ -46,7 +48,6 @@ public class HotelDetailsPageSteps {
     public void iVerifyTravellerDetailsAreDisplayedCorrectly() {
         boolean result = hotelDetailsPage.verifyTravellerDetails();
         Assert.assertTrue("Traveller details are not displayed correctly on the Hotel Details Page.", result);
-        System.out.println("Traveller details are displayed correctly.");
     }
 
     @And("I click on image icon and redirect to next page")
@@ -68,23 +69,16 @@ public class HotelDetailsPageSteps {
     }
 
     @And("I click on view all link to open amenities modal")
-    public void clickViewAllAmenitiesLink() {
+    public void clickViewAllAmenitiesLink() throws InterruptedException {
         selectedHotelName = hotelDetailsPage.getHotelName();
         System.out.println("Hotel before opening amenities: " + selectedHotelName);
-        hotelDetailsPage.clickOnViewAll();
+        hotelDetailsPage.clickOnAmenities();
     }
 
     @Then("I should see amenities title on amenities window")
     public void verifyAmenitiesTitle() {
         Assert.assertTrue("Amenities modal not visible!",
                 hotelDetailsPage.isAmenitiesTitleVisible());
-    }
-
-    @And("I close amenities modal and verify hotel details page is displayed")
-    public void verifyReturnToHotelDetailsPage() {
-        hotelDetailsPage.closeAmenitiesPopup();
-        String hotelAfterReturn = hotelDetailsPage.getHotelName();
-        Assert.assertEquals("Returned to wrong page!", selectedHotelName, hotelAfterReturn);
     }
 
     @And("I click on view map tab to open map")
@@ -97,15 +91,11 @@ public class HotelDetailsPageSteps {
     public void iShouldSeeMapTitleOnMapWindow() {
         boolean status = hotelDetailsPage.verifyMapTitle();
         Assert.assertTrue("Map window did not open OR title missing", status);
-        System.out.println("Map window opened & title displayed correctly");
     }
 
-    @And("I close map window and verify hotel details page is displayed")
-    public void iCloseMapWindowAndVerifyHotelDetailsPageIsDisplayed() {
-        hotelDetailsPage.closeMapWindow();
-        boolean result = hotelDetailsPage.isHotelDetailsPageDisplayed();
-        Assert.assertTrue("Hotel Details Page NOT visible after closing map window", result);
-        System.out.println("Map closed & Hotel details page verified again");
+    @Then("I check back to image option will showing and click on it to return with view map option")
+    public void iCheckBackToImageOptionWillShowingAndClickOnItToReturnWithViewMapOption() throws InterruptedException {
+        hotelDetailsPage.checkBackToImageAndReturnToViewMap();
     }
 
     @And("I verify the Earn points on the Room Details Page based on card {string}")
@@ -124,6 +114,7 @@ public class HotelDetailsPageSteps {
         hotelDetailsPage.getAllRoomTypeTitles();
     }
 
+
     @Then("I should verify that each room types have earned points displayed")
     public void verifyPointsEarnedForEachRoomType() {
         hotelDetailsPage.verifyEarnedPointsForAllRoomTypes();
@@ -133,7 +124,7 @@ public class HotelDetailsPageSteps {
     public void iClickOnMoreDetailsLinkForRoomsDetailsAndAmenitiesDetails() {
         hotelDetailsPage.clickMoreDetailsLink();
         hotelDetailsPage.verifyRoomDetailsTitle();
-        hotelDetailsPage.verifyRoomOrCancellationPolicy();
+        hotelDetailsPage.verifyCancellationPolicy();
         hotelDetailsPage.verifyAmenitiesAvailability();
     }
 
@@ -143,7 +134,7 @@ public class HotelDetailsPageSteps {
     }
 
     @Then("I click on room types and should see more room types displayed")
-    public void openMoreRoomTypesAndVerify() {
+    public void openMoreRoomTypesAndVerify() throws InterruptedException {
         hotelDetailsPage.openMoreRoomTypesAndPrintAll();
     }
 
@@ -157,4 +148,5 @@ public class HotelDetailsPageSteps {
         boolean result = hotelDetailsPage.verifyHotelPoliciesAndDescription();
         Assert.assertTrue("Hotel policies and/or description are not displayed correctly on the Hotel Details Page.", result);
     }
+
 }

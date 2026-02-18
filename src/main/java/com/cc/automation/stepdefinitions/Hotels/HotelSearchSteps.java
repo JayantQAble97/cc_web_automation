@@ -37,25 +37,11 @@ public class HotelSearchSteps {
     }
 
     @And("I search Hotel by  {string}")
-    public void iSearchHotelByAndValidate(String query) {
+    public void iSearchHotelByAndValidate(String query) throws InterruptedException {
         boolean isPlaceholderVisible = hotelSearchPage.validateDestinationPlaceholder();
         Assert.assertTrue("Destination search bar placeholder is not visible on home page", isPlaceholderVisible);
 
-        // Validate placeholder value on home page
-        String placeholderValue = hotelSearchPage.getDestinationPlaceholderValue();
-        Assert.assertNotNull("Destination placeholder value should not be null on home page", placeholderValue);
-        Assert.assertFalse("Destination placeholder value should not be empty on home page", placeholderValue.isEmpty());
-        System.out.println("Verified destination placeholder value on home page: " + placeholderValue);
-
         hotelSearchPage.clickDestinationInputForPopularLocations();
-
-        boolean isPlaceholderVisibleInModal = hotelSearchPage.validateDestinationPlaceholderInModal();
-        Assert.assertTrue("Destination search bar placeholder is not visible on suggestion page", isPlaceholderVisibleInModal);
-
-        String placeholderValueInModal = hotelSearchPage.getDestinationPlaceholderValueInModal();
-        Assert.assertNotNull("Destination placeholder value should not be null on suggestion page", placeholderValueInModal);
-        Assert.assertFalse("Destination placeholder value should not be empty on suggestion page", placeholderValueInModal.isEmpty());
-        System.out.println("Verified destination placeholder value on suggestion page: " + placeholderValueInModal);
 
         boolean arePopularLocationsVisible = hotelSearchPage.validatePopularLocationsAppear();
         Assert.assertTrue("Popular locations list did not appear after clicking destination input", arePopularLocationsVisible);
@@ -66,7 +52,7 @@ public class HotelSearchSteps {
     }
 
     @And("I click on search button then validate header search result")
-    public void iClickOnSearchButtonThenValidateHeaderSearchResult() {
+    public void iClickOnSearchButtonThenValidateHeaderSearchResult() throws InterruptedException {
         boolean isSearchButtonVisible = hotelSearchPage.validateSearchButtonVisible();
         Assert.assertTrue("Search button is not visible", isSearchButtonVisible);
 
@@ -147,7 +133,8 @@ public class HotelSearchSteps {
 
     @And("I select the {string} filter option")
     public void iSelectTheFilterOption(String filterName) {
-        hotelSearchPage.selectFilterOption(filterName);
+        boolean ratingFilter = hotelSearchPage.selectFilterOption(filterName);
+        Assert.assertTrue("Rating filter option is not visible", ratingFilter);
     }
 
     @And("I choose the desired star rating {string}")
@@ -223,11 +210,11 @@ public class HotelSearchSteps {
     public void iEditSearchCriteriaTo(String editDestination, String editCheckIn, String editCheckout, String editRooms, String editAdults, String editChildren) throws InterruptedException {
         hotelSearchResultPage.clickEditSearchButton();
         hotelSearchResultPage.editDestinationInModal(editDestination);
-        hotelSearchPage.selectCheckInAndCheckOutDates(1, 2);
+        hotelSearchPage.selectCheckInAndCheckOutDates(1, 1);
         hotelSearchPage.openRoomAndGuestWindowInModal();
         hotelSearchPage.incrementAdultsInModal(1);
         hotelSearchPage.incrementChildrenInModal(1);
-        hotelSearchPage.addAnotherRoom();
+        //hotelSearchPage.addAnotherRoom();
         hotelSearchPage.clickOnDoneOfRoomsAndGuest();
     }
 

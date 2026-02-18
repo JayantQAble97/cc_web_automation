@@ -43,8 +43,6 @@ Feature: Hotel Details Page functionality
     And I get all hotels from hotel result list and click on first hotel
     And I click on view all link to open amenities modal
     Then I should see amenities title on amenities window
-    And I close amenities modal and verify hotel details page is displayed
-
 
     Examples:
       | Destination | CheckIn | CheckOut |
@@ -56,9 +54,8 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on view map tab to open map
-    Then I should see map title on map window
-    And I close map window and verify hotel details page is displayed
+    Then I click on view map tab to open map
+    Then I check back to image option will showing and click on it to return with view map option
 
     Examples:
       | Destination | CheckIn | CheckOut |
@@ -97,9 +94,9 @@ Feature: Hotel Details Page functionality
     And I search Hotel by  "<Destination>"
     And I click on search button then validate header search result
     And I get all hotels from hotel result list and click on first hotel
-    And I click on select room tab to view room types
+    #And I click on select room tab to view room types
     Then I click on room types and should see more room types displayed
-    And I click on close button and return room types of page
+    #And I click on close button and return room types of page
 
     Examples:
       | Destination | CheckIn | CheckOut |

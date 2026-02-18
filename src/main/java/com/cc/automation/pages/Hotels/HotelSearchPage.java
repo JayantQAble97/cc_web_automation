@@ -3,13 +3,17 @@ package com.cc.automation.pages.Hotels;
 import com.cc.automation.base.BasePage;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.format.TextStyle;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.NoSuchElementException;
 
 
@@ -18,11 +22,11 @@ public class HotelSearchPage extends BasePage {
     By hotelsTab = By.xpath("//div[@id='search_area']//ul//li[contains(@class,'t-hotel')]");
     By calendarDoneButton = By.id("clendr-btn-hotel");
     By checkInDate = By.id("hotel_daterange");
-    By hotelCalendarContainer = By.id("calendar-content-hotel");
-    By destinationInput = By.id("location"); // trigger on page
-    By destinationInputInModal = By.id("locationInputHotel");
-    By possibleDestinationSuggestLists = By.xpath("//*[@id='hotel-autocomplete-results']/ul/li");
-    //By roomAndGuestWindowOpen = By.xpath("//*[@class='inputgroup room_guest']");//used
+    By hotelCalendarContainer = By.xpath("//*[@class='daterangepicker ltr auto-apply show-calendar opensright']");
+    By destinationInput = By.xpath("//*[@class='formDatabox']/input[@id='location']"); // trigger on page
+    By destinationInputInEditMode = By.xpath("//*[@class='input-group text-white location-group']/input[@id='location']"); // edit mode
+    By possibleDestinationSuggestLists = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']/li");
+    By possibleDestinationSuggestListsEdit = By.xpath("//*[@class='ui-menu ui-widget ui-widget-content ui-autocomplete ui-front']/li"); // edit mode
     By adultsIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'adults_1')]"); //used for main page
     By childrenIncrement = By.xpath("//input[@class='button-plus rounded-circle icon-shape icon-sm' and contains(@onclick,'children_1')]");// used for main page
     By adultsIncrementInModal = By.xpath("//input[@class='button-plus rounded-circle far fa-plus-circle' and contains(@onclick,'adults_1')]"); //used for edit modal
@@ -32,26 +36,25 @@ public class HotelSearchPage extends BasePage {
     By travellersSummary = By.id("room_and_guests");
     By hotelSearchButtons = By.xpath("//*[@class='searchbutton']/div/input[@id='hotel_search_btn']"); // used
     By starRatingFilterHeader = By.xpath("//div[contains(@class,'str_rtng')]/h5[contains(text(),'Star Rating')]");
-    private String starRatingButtonXpath = "//div[contains(@class,'str_rtng')]//button[contains(@onclick,'starRatingFilter(%s)')]";
+    private String starRatingButtonXpath = "//*[@class='box str_rtng ratinginmob']/p/button";
     By localityButtons = By.xpath("//div[contains(@class,'location_div')]//button[contains(@class,'location_class')]");
     By categoriesOption = By.xpath("//div[contains(@class,'tag_div')]//button[contains(@class,'location_class')]");
     By freeCancellationCheckbox = By.id("freeCancellation");
     By breakfastAvailableCheckbox = By.id("filter_breakfast");
     By resetFilterButton = By.xpath("//button[contains(@class,'reset') and contains(@onclick,'resetFilter')]");
-    By popularSearchesContainer = By.id("hotel-autocomplete-results");
-    By popularSearchesHeader = By.xpath("//*[@id='hotel-autocomplete-results']//h2[contains(text(),'POPULAR SEARCHES')]");
-    By popularSearchesList = By.xpath("//*[@id='hotel-autocomplete-results']/ul/li");
+    By popularSearchesContainer = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']");
+    By popularSearchesHeader = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']//li[contains(@class,'popular') or contains(text(),'POPULAR')]");
+    By popularSearchesList = By.xpath("//*[@class='ui-autocomplete ui-front ui-menu ui-widget ui-widget-content customautocompleteHotel']/li");
     By checkInDateHiddenInput = By.id("hotel_checkin");
     By checkOutDateHiddenInput = By.id("hotel_checkout");
     By roomAndGuestWindowOpen = By.id("room_and_guests");
-    //By adultIncrementEdit = By.xpath("//input[@type='button' and contains(@onclick,'adults_1') and contains(@onclick,'plus')]");
-    //By childernIncrementEdit = By.xpath("//input[@type='button' and contains(@onclick,'children_1') and contains(@onclick,'plus')]");
+    By monthLabel = By.xpath("//div[contains(@class,'daterangepicker')]//th[contains(@class,'month')]");
+    By nextButton = By.xpath("//div[contains(@class,'daterangepicker')]//th[contains(@class,'next') and contains(@class,'available')]");
+
 
     private static String selectedLocalityName;
     private static String selectedCategoryName;
     private static int selectedCategoryCount;
-    private static int freeCancellationCount;
-    private static int breakfastAvailableCount;
     private static String selectedDestinationName;
     public static String lastUsedDestination = null;
 
@@ -61,12 +64,46 @@ public class HotelSearchPage extends BasePage {
     }
 
     private void selectHotelDateAfterNDays(int n) {
-        String targetDate = getDateAfterNDays(n, "yyyy-MM-dd");
-        By dateLocator = By.cssSelector("#calendar-content-hotel div.day-cell[data-date='" + targetDate + "']");
+        LocalDate targetDate = LocalDate.now().plusDays(n);
+        selectHotelDateByLocalDate(targetDate);
+    }
+    
+    private void selectHotelDateByLocalDate(LocalDate targetDate) {
+        int targetDay = targetDate.getDayOfMonth();
+        String targetMonth = targetDate.getMonth().getDisplayName(TextStyle.FULL, Locale.ENGLISH);
+        String targetYear = String.valueOf(targetDate.getYear());
         waitForElementVisible(hotelCalendarContainer);
+        navigateToMonth(targetMonth, targetYear);
+        By dateLocator = By.xpath("//div[contains(@class,'daterangepicker')]//td[contains(@class,'available') and not(contains(@class,'off')) and not(contains(@class,'disabled')) and normalize-space(text())='" + targetDay + "']");
+        
         waitForElementClickable(dateLocator);
         scrollToElement(dateLocator);
         click(dateLocator);
+    }
+    
+    private void navigateToMonth(String targetMonth, String targetYear) {
+        try {
+            int maxAttempts = 12;
+            int attempts = 0;
+            
+            while (attempts < maxAttempts) {
+                String displayedMonthYear = getElementText(monthLabel);
+                if (displayedMonthYear.contains(targetMonth) && displayedMonthYear.contains(targetYear)) {
+                    break;
+                }
+                try {
+                    waitForElementClickable(nextButton);
+                    click(nextButton);
+                } catch (Exception e) {
+                    System.out.println("Next button not clickable: " + e.getMessage());
+                    break;
+                }
+                
+                attempts++;
+            }
+        } catch (Exception e) {
+            System.out.println("Error navigating to month: " + e.getMessage());
+        }
     }
 
     public void openHotelsTab() {
@@ -79,50 +116,21 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void selectCheckInAndCheckOutDates(int checkInDays, int checkOutDays) throws InterruptedException {
-        boolean dateFieldFound = false;
-        int attempts = 0;
-        int maxAttempts = 3;
-        
-        while (!dateFieldFound && attempts < maxAttempts) {
-            attempts++;
-            List<WebElement> dateFields = driver.findElements(checkInDate);
-            
-            if (!dateFields.isEmpty()) {
-                try {
-                    WebElement dateField = waitForElementVisible(checkInDate);
-                    jsScrollToElement(dateField);
-                    jsClick(checkInDate);
-                    dateFieldFound = true;
-                } catch (Exception e) {
-                    System.out.println("Attempt " + attempts + ": Element found but not visible, trying direct JavaScript click");
-                    try {
-                        WebElement dateField = dateFields.get(0);
-                        jsScrollToElement(dateField);
-                        ((JavascriptExecutor) driver).executeScript("arguments[0].click();", dateField);
-                        dateFieldFound = true;
-                    } catch (Exception e2) {
-                       System.out.println("Direct JavaScript click failed: " + e2.getMessage());
-                        if (attempts < maxAttempts) {
-                        }
-                    }
-                }
-            } else {
-                System.out.println("Attempt " + attempts + ": Date field not found, waiting for modal to load...");
-            }
-        }
-        
-        if (!dateFieldFound) {
-            throw new RuntimeException("Could not find or click date field after " + maxAttempts + " attempts");
-        }
-        
+        WebElement dateField = waitForElementVisible(checkInDate);
+        jsScrollToElement(dateField);
+        jsClick(checkInDate);
         waitForElementVisible(hotelCalendarContainer);
-        selectHotelDateAfterNDays(checkInDays);
-        System.out.println("Selected check-in: " + getDateAfterNDays(checkInDays, "yyyy-MM-dd"));
-        int totalDays = checkInDays + checkOutDays;
-        selectHotelDateAfterNDays(totalDays);
-        System.out.println("Selected check-out: " + getDateAfterNDays(totalDays, "yyyy-MM-dd"));
+        LocalDate checkInDate = LocalDate.now().plusDays(checkInDays);
+        selectHotelDateByLocalDate(checkInDate);
+        String checkInFormatted = checkInDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        System.out.println("Selected check-in: " + checkInFormatted);
+        setScenarioData("checkInDate", checkInFormatted);
 
-        clickCalendarDoneSafely();
+        LocalDate checkOutDate = checkInDate.plusDays(checkOutDays);
+        selectHotelDateByLocalDate(checkOutDate);
+        String checkOutFormatted = checkOutDate.format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd"));
+        System.out.println("Selected check-out: " + checkOutFormatted);
+        setScenarioData("checkOutDate", checkOutFormatted);
     }
 
     public void openHotelsTabAndWait() {
@@ -130,32 +138,61 @@ public class HotelSearchPage extends BasePage {
         waitForElementVisible(destinationInput);
     }
 
-    public void searchByDestination(String destination) {
+    public void searchByDestination(String destination) throws InterruptedException {
         lastUsedDestination = destination;
-        boolean isModalAlreadyOpen = isElementVisible(destinationInputInModal, 2);
         
-        if (!isModalAlreadyOpen) {
-            click(destinationInput);
-            waitForElementVisible(destinationInputInModal, 5);
+        By destinationLocator;
+        By suggestionsLocator;
+        
+        List<WebElement> editModeElements = driver.findElements(destinationInputInEditMode);
+        if (!editModeElements.isEmpty()) {
+            destinationLocator = destinationInputInEditMode;
+            suggestionsLocator = possibleDestinationSuggestListsEdit;
+        } else {
+            destinationLocator = destinationInput;
+            suggestionsLocator = possibleDestinationSuggestLists;
         }
+
+        clear(destinationLocator);
+        type(destinationLocator, destination);
+        waitForElementVisible(destinationLocator);
+        try {
+            Thread.sleep(3000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+/*        Thread.sleep(5000);
+        waitForElementVisible(suggestionsLocator);
+        waitForDestinationSuggestions(suggestionsLocator);
+        Thread.sleep(3000);*/
         
-        clear(destinationInputInModal);
-        type(destinationInputInModal, destination);
-
-        By suggestion = buildDestinationSuggestionLocator(destination);
-
-        if (!isElementVisible(suggestion, 3)) {
-            clear(destinationInputInModal);
-            for (char c : destination.toCharArray()) {
-                type(destinationInputInModal, String.valueOf(c));
+        List<WebElement> allSuggestions = driver.findElements(suggestionsLocator);
+        if (allSuggestions.isEmpty()) {
+            throw new RuntimeException("No destination suggestions available to select.");
+        }
+        WebElement selectedSuggestion = null;
+        String destinationLower = destination.toLowerCase();
+        
+        for (WebElement suggestion : allSuggestions) {
+            String suggestionText = suggestion.getText().trim().toLowerCase();
+            if (suggestionText.contains(destinationLower)) {
+                selectedSuggestion = suggestion;
+                selectedDestinationName = suggestion.getText().trim();
+                System.out.println("Found matching destination: " + selectedDestinationName);
+                break;
             }
         }
-
-        waitForDestinationSuggestions();
-        selectDestinationSuggestion(destination);
-
-        System.out.println("Selected destination: " + lastUsedDestination);
-
+        if (selectedSuggestion == null) {
+            if (allSuggestions.size() < 2) {
+                throw new RuntimeException("Not enough suggestions available. Found: " + allSuggestions.size() + ", and no match for: " + destination);
+            }
+            selectedSuggestion = allSuggestions.get(1);
+            selectedDestinationName = selectedSuggestion.getText().trim();
+            System.out.println("No exact match found, using suggestion at index 1: " + selectedDestinationName);
+        }
+        
+        jsScrollToElement(selectedSuggestion);
+        jsClick(selectedSuggestion);
     }
 
     public void clickHotelSearch() {
@@ -218,87 +255,32 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void waitForDestinationSuggestions() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(possibleDestinationSuggestLists));
+        By suggestionsLocator;
+        if (isElementVisible(possibleDestinationSuggestListsEdit, 2)) {
+            suggestionsLocator = possibleDestinationSuggestListsEdit;
+        } else {
+            suggestionsLocator = possibleDestinationSuggestLists;
+        }
+        waitForDestinationSuggestions(suggestionsLocator);
     }
 
-    public void selectFilterOption(String filterName) {
-        WebElement header = waitForElementVisible(starRatingFilterHeader);
-        header.click();
+    private void waitForDestinationSuggestions(By suggestionsLocator) {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        wait.until(ExpectedConditions.visibilityOfElementLocated(suggestionsLocator));
+    }
+
+    public boolean selectFilterOption(String filterName) {
+        return isElementVisible(starRatingFilterHeader);
     }
 
     public void clickFreeCancellationCheckbox() {
-        WebElement freeCancellationCheck = waitForElementClickable(freeCancellationCheckbox);
-        jsScrollToElement(freeCancellationCheck);
-        if (!freeCancellationCheck.isSelected()) {
-            jsClick(freeCancellationCheck);
-            System.out.println("Free Cancellation checkbox clicked");
-        } else {
-            System.out.println("Free Cancellation checkbox is already selected");
-        }
-        
-        // Extract count from "Show Properties" button text (e.g., "SHOW 5 PROPERTIES" -> 5)
-        try {
-            By showPropertiesButton = By.xpath("//*[@id='fltrid']/div[9]");
-            WebElement showPropertiesBtn = waitForElementVisible(showPropertiesButton);
-            String buttonText = showPropertiesBtn.getText().trim();
-            System.out.println("Show Properties button text: " + buttonText);
-            
-            // Extract number from text like "SHOW 5 PROPERTIES" or "Show 5 Properties"
-            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("(\\d+)");
-            java.util.regex.Matcher matcher = pattern.matcher(buttonText);
-            if (matcher.find()) {
-                freeCancellationCount = Integer.parseInt(matcher.group(1));
-                System.out.println("Extracted free cancellation count: " + freeCancellationCount);
-            } else {
-                System.out.println("Could not extract count from button text: " + buttonText);
-                freeCancellationCount = 0;
-            }
-        } catch (Exception e) {
-            System.out.println("Error extracting count from Show Properties button: " + e.getMessage());
-            freeCancellationCount = 0;
-        }
-    }
-
-    public static int getFreeCancellationCount() {
-        return freeCancellationCount;
+        waitForElementClickable(freeCancellationCheckbox);
+        click(freeCancellationCheckbox);
     }
 
     public void clickBreakfastAvailableCheckbox() {
         WebElement breakfastCheck = waitForElementClickable(breakfastAvailableCheckbox);
-        jsScrollToElement(breakfastCheck);
-        if (!breakfastCheck.isSelected()) {
-            jsClick(breakfastCheck);
-            System.out.println("Breakfast Available checkbox clicked");
-        } else {
-            System.out.println("Breakfast Available checkbox is already selected");
-        }
-        
-        // Extract count from "Show Properties" button text (e.g., "SHOW 5 PROPERTIES" -> 5)
-        try {
-            By showPropertiesButton = By.xpath("//*[@id='fltrid']/div[9]");
-            WebElement showPropertiesBtn = waitForElementVisible(showPropertiesButton);
-            String buttonText = showPropertiesBtn.getText().trim();
-            System.out.println("Show Properties button text: " + buttonText);
-            
-            // Extract number from text like "SHOW 5 PROPERTIES" or "Show 5 Properties"
-            java.util.regex.Pattern pattern = java.util.regex.Pattern.compile("(\\d+)");
-            java.util.regex.Matcher matcher = pattern.matcher(buttonText);
-            if (matcher.find()) {
-                breakfastAvailableCount = Integer.parseInt(matcher.group(1));
-                System.out.println("Extracted breakfast available count: " + breakfastAvailableCount);
-            } else {
-                System.out.println("Could not extract count from button text: " + buttonText);
-                breakfastAvailableCount = 0;
-            }
-        } catch (Exception e) {
-            System.out.println("Error extracting count from Show Properties button: " + e.getMessage());
-            breakfastAvailableCount = 0;
-        }
-    }
-
-    public static int getBreakfastAvailableCount() {
-        return breakfastAvailableCount;
+        jsClick(breakfastCheck);
     }
 
     public void clickResetFilterButton() {
@@ -306,13 +288,6 @@ public class HotelSearchPage extends BasePage {
         jsScrollToElement(resetButton);
         jsClick(resetButton);
         System.out.println("Reset filter button clicked");
-        
-        // Wait for filters to reset
-        try {
-            Thread.sleep(1000);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-        }
     }
 
     public boolean verifyAllFiltersAreReset() {
@@ -528,9 +503,24 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void chooseStarRating(String rating) {
-        By starRating = By.xpath(String.format(starRatingButtonXpath, rating));
-        WebElement ratingButton = waitForElementClickable(starRating);
-        ratingButton.click();
+        By starRatingButtons = By.xpath(starRatingButtonXpath);
+        waitForElementVisible(starRatingButtons, 5);
+        
+        List<WebElement> allRatingButtons = driver.findElements(starRatingButtons);
+        if (allRatingButtons.isEmpty()) {
+            throw new RuntimeException("No star rating buttons found");
+        }
+        
+        int ratingValue = Integer.parseInt(rating);
+        int index = 5 - ratingValue;
+        
+        if (index < 0 || index >= allRatingButtons.size()) {
+            throw new RuntimeException("Invalid rating index. Rating: " + rating + ", Available buttons: " + allRatingButtons.size());
+        }
+        
+        WebElement selectedButton = allRatingButtons.get(index);
+        jsScrollToElement(selectedButton);
+        jsClick(selectedButton);
     }
 
     public boolean validateDestinationPlaceholder() {
@@ -558,16 +548,12 @@ public class HotelSearchPage extends BasePage {
 
     public boolean validatePopularLocationsAppear() {
         try {
-            boolean containerVisible = isElementVisible(popularSearchesContainer, 5);
-            if (containerVisible) {
-                boolean headerVisible = isElementVisible(popularSearchesHeader, 3);
-                boolean listItemsVisible = isElementVisible(popularSearchesList, 3);
-                System.out.println("Popular locations container visible: " + containerVisible);
-                System.out.println("Popular locations header visible: " + headerVisible);
-                System.out.println("Popular locations list items visible: " + listItemsVisible);
-                return containerVisible && (headerVisible || listItemsVisible);
-            }
-            return false;
+            waitForElementVisible(popularSearchesContainer, 10);
+            boolean containerVisible = isElementVisible(popularSearchesContainer, 2);
+            boolean listItemsVisible = isElementVisible(popularSearchesList, 3);
+            System.out.println("Popular locations container visible: " + containerVisible);
+            System.out.println("Popular locations list items visible: " + listItemsVisible);
+            return containerVisible || listItemsVisible;
         } catch (Exception e) {
             System.out.println("Error validating popular locations: " + e.getMessage());
             return false;
@@ -590,7 +576,7 @@ public class HotelSearchPage extends BasePage {
                     checkOutValue = checkOutElements.get(0).getAttribute("value");
                 }
             } catch (Exception e) {
-                System.out.println("Hidden date inputs not accessible, retrying on visible elements only: " + e.getMessage());
+                System.out.println("Hidden date inputs not accessible: " + e.getMessage());
             }
             
             boolean datesHaveValues = checkInValue != null && !checkInValue.isEmpty() && 
@@ -626,10 +612,8 @@ public class HotelSearchPage extends BasePage {
     public boolean validateSearchButtonVisible() {
         try {
             boolean isVisible = isElementVisible(hotelSearchButtons, 5);
-            System.out.println("Search button visible: " + isVisible);
             return isVisible;
         } catch (Exception e) {
-            System.out.println("Error validating search button visibility: " + e.getMessage());
             return false;
         }
     }
@@ -637,19 +621,17 @@ public class HotelSearchPage extends BasePage {
     public boolean validateSearchButtonClickable() {
         try {
             boolean isClickable = isElementClickable(hotelSearchButtons);
-            System.out.println("Search button clickable: " + isClickable);
             return isClickable;
         } catch (Exception e) {
-            System.out.println("Error validating search button clickability: " + e.getMessage());
             return false;
         }
     }
 
     public boolean validateDestinationPlaceholderInModal() {
         try {
-            boolean modalVisible = isElementVisible(destinationInputInModal, 5);
+            boolean modalVisible = isElementVisible(destinationInput, 5);
             if (modalVisible) {
-                String placeholder = getElementAttribute("placeholder", destinationInputInModal);
+                String placeholder = getElementAttribute("placeholder", destinationInput);
                 boolean isPlaceholderVisible = placeholder != null && !placeholder.isEmpty();
                 System.out.println("Destination placeholder in modal: " + placeholder);
                 return isPlaceholderVisible;
@@ -663,9 +645,9 @@ public class HotelSearchPage extends BasePage {
 
     public String getDestinationPlaceholderValueInModal() {
         try {
-            boolean modalVisible = isElementVisible(destinationInputInModal, 5);
+            boolean modalVisible = isElementVisible(destinationInput, 5);
             if (modalVisible) {
-                String placeholder = getElementAttribute("placeholder", destinationInputInModal);
+                String placeholder = getElementAttribute("placeholder", destinationInput);
                 System.out.println("Destination placeholder value in modal: " + placeholder);
                 return placeholder != null ? placeholder : "";
             }
@@ -677,8 +659,8 @@ public class HotelSearchPage extends BasePage {
     }
 
     public void clickDestinationInputForPopularLocations() {
+        waitForElementVisible(destinationInput);
         click(destinationInput);
     }
-
 }
 

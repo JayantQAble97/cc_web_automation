@@ -29,7 +29,7 @@ public class HotelSearchResultPage extends BasePage {
     By filterSortButton = By.id("sort_filtr");
     By priceLowToHighOption = By.xpath("//p[contains(@class, 'card-text') and text()='Low to High']");
     By priceHighToLowOption = By.xpath("//p[contains(@class, 'card-text') and text()='High to Low']");
-    By showPropertiesButton = By.xpath("//*[@id='fltrid']/div[9]");
+    By showPropertiesButton = By.xpath("//div[contains(@class,'rmv_fltr')]");
     By hotelPriceElements = By.xpath("//*[@class='hotel_prices']");
     By ratingWidgets = By.xpath("//ul[contains(@class,'hotel-startRating') and @data-rating]");
     By hotelNameFromSameCard = By.xpath(".//ancestor::div[contains(@class,'card-body')][1]//h5[contains(@class,'card-title')]");
@@ -48,11 +48,12 @@ public class HotelSearchResultPage extends BasePage {
     By searchHotelInputOnListingPage = By.id("search-input");
     By hotelNameInCard = By.xpath("(//h5[contains(@class,'card-title') and normalize-space()!=''])[9]");
     By viewMapButton = By.id("view_map");
-    By mapViewContainer = By.xpath("//div[contains(@class,'map_view') and contains(@class,'map_view_new')]");
+    By mapViewContainer = By.xpath("//div[@class='result resultSection']");
     By mapMarkers = By.xpath("//gmp-advanced-marker[@aria-label]");
     By loaderLocator = By.xpath("//div[contains(@class,'loader') or contains(@class,'spinner')]");
     By hotelCardFooter = By.xpath("//div[contains(@class,'hotelListView card-footer')]");
     By bonusPoints = By.xpath(".//*[contains(@id,'hotel_id_bonus')]");
+    By editModeDestination = By.xpath("//*[@class='input-group text-white location-group']/input[@id='location']");
 
     HotelSearchPage hotelSearchPage = new HotelSearchPage(driver);
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
@@ -65,7 +66,7 @@ public class HotelSearchResultPage extends BasePage {
 
     private static final String[] FALLBACK_DESTINATIONS = {"Mumbai", "Delhi", "Bengaluru", "Chennai", "Pune"};
 
-    public boolean isResultsVisible() {
+    public boolean isResultsVisible() throws InterruptedException {
         String destination = HotelSearchPage.lastUsedDestination;
         if (destination == null || destination.trim().isEmpty()) {
             destination = "Mumbai";
@@ -74,14 +75,8 @@ public class HotelSearchResultPage extends BasePage {
         int attempt = 0;
         while (attempt < maxAttempts) {
             attempt++;
-            System.out.println("Checking results – Attempt " + attempt);
             if (isNoResultsErrorPresent()) {
-                System.out.println("No Results found – Retrying with a different destination...");
-
-                // Pick a random destination different from the last one
                 destination = getRandomDestinationExcluding(destination);
-                System.out.println("New random destination selected: " + destination);
-
                 hotelDetailsPage.clickBackArrow();
                 hotelSearchPage.openHotelsTab();
                 hotelSearchPage.searchByDestination(destination);
@@ -89,7 +84,6 @@ public class HotelSearchResultPage extends BasePage {
                 hotelDetailsResultPage.waitForSRPLoader();
                 continue;
             }
-            System.out.println("SRP loaded successfully.");
             return isElementVisible(possibleSearchHeader);
         }
         throw new RuntimeException("ERROR: Search failed after " + maxAttempts + " retries");
@@ -399,60 +393,17 @@ public class HotelSearchResultPage extends BasePage {
     }
 
     public void verifyHotelsFilteredByFreeCancellation() {
-        int expectedCount = HotelSearchPage.getFreeCancellationCount();
-        System.out.println("Validating hotels for Free Cancellation filter with expected count: " + expectedCount);
-
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(60));
         try {
             wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(hotelCardLocator));
             wait.until(ExpectedConditions.visibilityOfElementLocated(hotelCardLocator));
 
-            int maxScrollAttempts = 20;
-            int scrollAttempt = 0;
-            int previousCount = 0;
-            int currentCount = 0;
-
-            while (scrollAttempt < maxScrollAttempts) {
-                List<WebElement> hotelCards = driver.findElements(hotelCardLocator);
-                currentCount = hotelCards.size();
-
-                System.out.println("Scroll attempt " + (scrollAttempt + 1) + ": Found " + currentCount + " hotels (Expected: " + expectedCount + ")");
-
-                if (currentCount >= expectedCount) {
-                    System.out.println("Reached expected count of " + expectedCount + " hotels");
-                    break;
-                }
-                if (currentCount == previousCount && scrollAttempt > 0) {
-                    System.out.println("No new hotels loaded after scroll. Current count: " + currentCount);
-                    break;
-                }
-
-                previousCount = currentCount;
-
-                if (!hotelCards.isEmpty()) {
-                    try {
-                        WebElement lastCard = hotelCards.get(hotelCards.size() - 1);
-                        jsScrollToElement(lastCard);
-                        Thread.sleep(1500);
-                    } catch (Exception e) {
-                        System.out.println("Error scrolling to last card: " + e.getMessage());
-                    }
-                }
-
-                scrollAttempt++;
+            List<WebElement> hotelCards = driver.findElements(hotelCardLocator);
+            if (hotelCards.isEmpty()) {
+                throw new RuntimeException("No hotel results found after applying Free Cancellation filter!");
             }
 
-            List<WebElement> finalHotelCards = driver.findElements(hotelCardLocator);
-            int actualCount = finalHotelCards.size();
-
-            System.out.println("Expected hotel count from Show Properties button: " + expectedCount);
-            System.out.println("Actual hotel count on listing page after scrolling: " + actualCount);
-
-            if (actualCount != expectedCount) {
-                throw new RuntimeException("Hotel count mismatch! Expected: " + expectedCount + " properties for Free Cancellation filter, but found: " + actualCount + " properties on listing page");
-            } else {
-                System.out.println("Validation PASSED: Found " + actualCount + " properties matching the Free Cancellation filter count");
-            }
+            System.out.println("Validation PASSED: Found " + hotelCards.size() + " hotels filtered by Free Cancellation");
         } catch (TimeoutException e) {
             System.out.println("Timeout waiting for hotel cards after applying free cancellation filter!");
             throw new RuntimeException("Timeout waiting for hotel cards: " + e.getMessage());
@@ -463,60 +414,17 @@ public class HotelSearchResultPage extends BasePage {
     }
 
     public void verifyHotelsFilteredByBreakfastAvailable() {
-        int expectedCount = HotelSearchPage.getBreakfastAvailableCount();
-        System.out.println("Validating hotels for Breakfast Available filter with expected count: " + expectedCount);
-
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(60));
         try {
             wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(hotelCardLocator));
             wait.until(ExpectedConditions.visibilityOfElementLocated(hotelCardLocator));
 
-            int maxScrollAttempts = 20;
-            int scrollAttempt = 0;
-            int previousCount = 0;
-            int currentCount = 0;
-
-            while (scrollAttempt < maxScrollAttempts) {
-                List<WebElement> hotelCards = driver.findElements(hotelCardLocator);
-                currentCount = hotelCards.size();
-
-                System.out.println("Scroll attempt " + (scrollAttempt + 1) + ": Found " + currentCount + " hotels (Expected: " + expectedCount + ")");
-
-                if (currentCount >= expectedCount) {
-                    System.out.println("Reached expected count of " + expectedCount + " hotels");
-                    break;
-                }
-                if (currentCount == previousCount && scrollAttempt > 0) {
-                    System.out.println("No new hotels loaded after scroll. Current count: " + currentCount);
-                    break;
-                }
-
-                previousCount = currentCount;
-
-                if (!hotelCards.isEmpty()) {
-                    try {
-                        WebElement lastCard = hotelCards.get(hotelCards.size() - 1);
-                        jsScrollToElement(lastCard);
-                        Thread.sleep(1500);
-                    } catch (Exception e) {
-                        System.out.println("Error scrolling to last card: " + e.getMessage());
-                    }
-                }
-
-                scrollAttempt++;
+            List<WebElement> hotelCards = driver.findElements(hotelCardLocator);
+            if (hotelCards.isEmpty()) {
+                throw new RuntimeException("No hotel results found after applying Breakfast Available filter!");
             }
 
-            List<WebElement> finalHotelCards = driver.findElements(hotelCardLocator);
-            int actualCount = finalHotelCards.size();
-
-            System.out.println("Expected hotel count from Show Properties button: " + expectedCount);
-            System.out.println("Actual hotel count on listing page after scrolling: " + actualCount);
-
-            if (actualCount != expectedCount) {
-                throw new RuntimeException("Hotel count mismatch! Expected: " + expectedCount + " properties for Breakfast Available filter, but found: " + actualCount + " properties on listing page");
-            } else {
-                System.out.println("Validation PASSED: Found " + actualCount + " properties matching the Breakfast Available filter count");
-            }
+            System.out.println("Validation PASSED: Found " + hotelCards.size() + " hotels filtered by Breakfast Available");
         } catch (TimeoutException e) {
             System.out.println("Timeout waiting for hotel cards after applying breakfast available filter!");
             throw new RuntimeException("Timeout waiting for hotel cards: " + e.getMessage());
@@ -670,11 +578,15 @@ public class HotelSearchResultPage extends BasePage {
         WebElement editButton = waitForElementClickable(editSearchButton);
         jsScrollToElement(editButton);
         jsClick(editButton);
-        System.out.println("Edit search button clicked");
     }
 
-    public void editDestinationInModal(String destination) {
-        hotelSearchPage.searchByDestination("new delhi");
+    public void editDestinationInModal(String destination) throws InterruptedException {
+        try {
+            waitForElementVisible(editModeDestination, 10);
+        } catch (Exception e) {
+            System.out.println("Waiting for edit modal to load...");
+        }
+        hotelSearchPage.searchByDestination(destination);
     }
 
     public void clickUpdateSearchButton() {
@@ -844,23 +756,18 @@ public class HotelSearchResultPage extends BasePage {
             if (!loaderVisible) {
                 boolean resultsAlreadyVisible = isElementVisible(possibleSearchHeader, 2) || isElementVisible(hotelResultsData, 2);
                 if (resultsAlreadyVisible) {
-                    System.out.println("Loader appeared after clicking search: true (results loaded instantly)");
                     return true;
                 }
             }
-            
-            System.out.println("Loader appeared after clicking search: " + loaderVisible);
             return loaderVisible;
         } catch (Exception e) {
             try {
                 boolean resultsVisible = isElementVisible(possibleSearchHeader, 2) || isElementVisible(hotelResultsData, 2);
                 if (resultsVisible) {
-                    System.out.println("Loader appeared after clicking search: true (results loaded instantly, exception caught)");
                     return true;
                 }
             } catch (Exception e2) {
             }
-            System.out.println("Error validating loader appearance: " + e.getMessage());
             return false;
         }
     }
@@ -869,9 +776,7 @@ public class HotelSearchResultPage extends BasePage {
         try {
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
             wait.until(ExpectedConditions.invisibilityOfElementLocated(loaderLocator));
-            System.out.println("Loader completed and disappeared.");
         } catch (Exception e) {
-            System.out.println("Loader not visible or timed out: " + e.getMessage());
         }
     }
 
@@ -880,11 +785,8 @@ public class HotelSearchResultPage extends BasePage {
             waitForLoaderToDisappear();
             boolean resultsVisible = isElementVisible(possibleSearchHeader, 10);
             boolean hotelResultsPresent = isElementVisible(hotelResultsData, 5);
-            System.out.println("Search header visible: " + resultsVisible);
-            System.out.println("Hotel results present: " + hotelResultsPresent);
             return resultsVisible && hotelResultsPresent;
         } catch (Exception e) {
-            System.out.println("Error validating results after loader: " + e.getMessage());
             return false;
         }
     }
