@@ -39,22 +39,7 @@ public class Hooks {
             // Clean and create report directories
             File reportsFolder = new File(REPORT_DIR);
             if (reportsFolder.exists()) {
-                try {
-                    // Try to delete the directory, but don't fail if it's locked
-                    FileUtils.deleteDirectory(reportsFolder);
-                } catch (Exception e) {
-                    // If deletion fails (e.g., files are locked), just log and continue
-                    System.out.println("Warning: Could not delete reports directory (may be in use): " + e.getMessage());
-                    // Try to delete only the HTML report file if directory deletion fails
-                    try {
-                        File reportFile = new File(REPORT_DIR + "/ExtentReport.html");
-                        if (reportFile.exists()) {
-                            reportFile.delete();
-                        }
-                    } catch (Exception ex) {
-                        System.out.println("Warning: Could not delete existing report file: " + ex.getMessage());
-                    }
-                }
+                FileUtils.deleteDirectory(reportsFolder);
             }
 
             // Create necessary directories
@@ -82,18 +67,6 @@ public class Hooks {
         } catch (Exception e) {
             System.err.println("Failed to setup report environment: " + e.getMessage());
             e.printStackTrace();
-            // Even if setup fails, try to initialize extent to avoid NullPointerException
-            if (extent == null) {
-                try {
-                    new File(SCREENSHOT_DIR).mkdirs();
-                    ExtentSparkReporter sparkReporter = new ExtentSparkReporter(REPORT_DIR + "/ExtentReport.html");
-                    extent = new ExtentReports();
-                    extent.attachReporter(sparkReporter);
-                    System.out.println("ExtentReports initialized after recovery from setup failure");
-                } catch (Exception recoveryException) {
-                    System.err.println("Failed to recover ExtentReports initialization: " + recoveryException.getMessage());
-                }
-            }
         }
     }
 
@@ -118,9 +91,6 @@ public class Hooks {
             addSystemInfo(env);
 
             // Create test in ExtentReports
-            if (extent == null) {
-                throw new RuntimeException("ExtentReports not initialized. Please check report setup.");
-            }
             test = extent.createTest(scenario.getName());
 
             // Set the test instance in ExtentLogger for manual logging from page classes
@@ -153,8 +123,8 @@ public class Hooks {
             String appUrl = TestDataManager.getEnvData("app.url");
             driver.get(appUrl);
             // Initialize WebDriver
-         //   driver = DriverFactory.initializeDriver();
-           // String appUrl = TestDataManager.getEnvData("app.url");
+            //   driver = DriverFactory.initializeDriver();
+            // String appUrl = TestDataManager.getEnvData("app.url");
             //driver.get(appUrl);
 
         } catch (Exception e) {
@@ -166,7 +136,7 @@ public class Hooks {
         }
     }
 
-/*    @After
+    @After
     public void tearDown(Scenario scenario) {
         if (driver != null) {
             try {
@@ -206,7 +176,7 @@ public class Hooks {
                 }
             }
         }
-    }*/
+    }
 
     private void addSystemInfo(String env) {
         if (!systemInfoAdded && extent != null) {

@@ -670,6 +670,10 @@ public class FlightSearchResultPage extends BasePage {
     }
 
     public void clickFirstFlightBookNowButtonSRP() {
+        try {
+            Thread.sleep(250);
+        } catch (Exception ignored) {
+        }
         waitForElementClickable(firstBookNowButton);
         scrollUpUntilVisible(firstBookNowButton);
         click(firstBookNowButton);
@@ -783,6 +787,7 @@ public class FlightSearchResultPage extends BasePage {
     public void getAirportAndTerminalNames() {
         fromAirportName = getElementText(departureAirportCode);
         toAirportName = getElementText(arrivalAirportCode);
+        System.out.println(fromAirportName + " , " + toAirportName);
     }
 
     public void clickOnEditButton() {
