@@ -50,7 +50,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Daman            | 2       | 1        | 4405234069752523 | 0432       | 123 | 123456 |
+      | Jaisalmer   | 2       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
 
   @TC-7161 @Sanity @Hotel @CheckingErrorMessageInvalidCard_PaymentGateway
   Scenario Outline: Verify that the user is shown a payment failure message for invalid payment details..
@@ -71,8 +71,8 @@ Feature: Hotel Details Page functionality
     Then I see the error message for invalid card details and unable to proceed with payment
 
     Examples:
-      | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Jaipur           | 1       | 3        | 4015618995498567 | 0423       | 123 | 123456 |
+      | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv |
+      | Jaipur      | 1       | 3        | 5277530052290151 | 0423       | 123 |
 
   @Sanity @Hotel @ValidateVoucherDownload_PaymentGateway
   Scenario Outline: Verify that the user can view and download the confirmation voucher after booking. && Cancellation Booking && Verify user can view their confirmed booking details
@@ -102,7 +102,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Goa         | 1       | 1        | 4015618995475542 | 0432       | 123 | 123456 |
+      | Surat   | 1       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
 
   @Sanity
   Scenario Outline: Verify User use Reward points for Booking and Validation

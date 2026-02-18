@@ -81,7 +81,7 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | CardNumber       | expiryDate | cvv | OTP    |
-      | AMD       | BLR     | 4405234069752523 | 0432       | 123 | 123456 |
+      | AMD       | BLR     | 5277530052290153 | 0432       | 123 | 123456 |
 
   @flights @regression
   Scenario Outline: Verify by cancel the payment and check the booking would not done and payment status would be declined
@@ -174,5 +174,5 @@ Feature: MyAccount feature functionality
     And promo discount value should be greater than 0 and final price should reflect the discount
 
     Examples:
-      | FromValue | ToValue | CardNumber       | expiryDate | cvv | OTP    |
-      | DEL       | BLR     | 5277530052290153 | 0432       | 321 | 123654 |
+      | FromValue | ToValue |
+      | DEL       | BLR     |

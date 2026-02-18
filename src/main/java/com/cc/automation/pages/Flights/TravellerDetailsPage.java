@@ -35,14 +35,15 @@ public class TravellerDetailsPage extends BasePage {
     By firstMealCardAddBtn = By.xpath("(//div[contains(@class,'meal_bx')]//div[contains(@class,'meal_add_btn')])[1]");
     By continueBtnTravellerDetailsPage = By.xpath("//div[@class='butn btnpaybobcard']//button[1]");
     By skipBtn = By.xpath("//a[@id='check_selected']");
-    By cardNumberTextBox = By.xpath("//input[@name='card.number']");
-    By cardsOptionPayU = By.xpath("//span[@data-testid='Pay Via Card']");
-    By cardExpiryTextBox = By.xpath("//input[@name='card.expiry']");
-    By cardCvvTextBox = By.xpath("//input[@name='card.cvv']");
-    By proceedButtonPayU = By.xpath("//button[@data-testid='bottom-cta-button']");
-    By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card']");
-    By otpTextBox = By.xpath("//input[@name='otp']");
-    By payButtonPayU = By.xpath("//button[@type='submit' and @validateform='true']");
+    By cardNumberTextBox = By.xpath("//input[@name='card.number'] | //input[@name='cardNumber']");
+    By cardsOptionPayU = By.xpath("//span[@data-testid='Pay Via Card'] | //*[contains(text(),'Cards')]");
+    By cardExpiryTextBox = By.xpath("//input[@name='card.expiry'] | //input[@name='cardExpiry']");
+    By cardCvvTextBox = By.xpath("//input[@name='card.cvv'] | //input[@name='cardCvv']");
+    By cardOwnerTextBox = By.xpath("//input[@name='cardOwnerName']");
+    By proceedButtonPayU = By.xpath("//button[@data-testid='bottom-cta-button']|//span[text()='PROCEED']");
+    By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card'] | //button[@data-testid='closeWithoutSave']");
+    By otpTextBox = By.xpath("//input[@name='otp'] | //input[@name='password']");
+    By payButtonPayU = By.xpath("//button[@type='submit'']");
     By continueBtnFlightDetailPage = By.xpath("//button[contains(@id,'move_to_pax')]");
     By finalAmountFooterPaymentPage = By.xpath("//span[@class='grandtotal_after_red']");
     By payNowButtonPaymentPage = By.xpath("//a[@id='pay_btn_new']");
@@ -482,7 +483,7 @@ public class TravellerDetailsPage extends BasePage {
 
 
     public void fillAdultTravellerDetails() {
-
+        waitForElementToDisappear(By.xpath("//div[@id='loading_book_btn']"));
         waitForElementVisible(titleDropdown);
         selectDropdownByVisibleText(titleDropdown, "Mr");
 
@@ -580,11 +581,13 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public void clickCardsPayU() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        By.cssSelector("iframe.razorpay-checkout-frame");
-        WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
-        driver.switchTo().frame(razorpayFrame);
         if (!isElementVisible(cardNumberTextBox, 3)) {
+            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 3)) {
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                By.cssSelector("iframe.razorpay-checkout-frame");
+                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
+                driver.switchTo().frame(razorpayFrame);
+            }
             waitForElementClickable(cardsOptionPayU);
             click(cardsOptionPayU);
         }
@@ -594,6 +597,9 @@ public class TravellerDetailsPage extends BasePage {
         clearAndType(cardNumberTextBox, CardNumber);
         clearAndType(cardExpiryTextBox, expiryDate);
         clearAndType(cardCvvTextBox, cvv);
+        if (isElementVisible(cardOwnerTextBox, 2)) {
+            clearAndType(cardOwnerTextBox, "Test User");
+        }
     }
 
     public void clickProceedButtonPayU() {
