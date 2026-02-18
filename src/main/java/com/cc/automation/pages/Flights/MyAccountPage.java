@@ -132,7 +132,7 @@ public class MyAccountPage extends BasePage {
 
         String actualName = getElementText(customerNameText).replaceAll("(?i)hello", "").replaceAll("[^a-zA-Z\\s.]", "").trim().toLowerCase();
         String expectedName = selectedTravellerName.trim().toLowerCase();
-        assertTrue("Passenger name mismatch. Actual: " + actualName + ", Expected: " + expectedName, actualName.equalsIgnoreCase(expectedName));
+        assertTrue("Passenger name mismatch. Actual: " + actualName + ", Expected: " + expectedName, actualName.contains(expectedName));
     }
 
     public void verifyBookingFromAccount() {

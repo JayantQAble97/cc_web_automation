@@ -40,7 +40,7 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | DepDate | CardNumber       | expiryDate | cvv | OTP    |
-      | DEL       | HYD     | 20      | 5277530052290153 | 0432       | 123 | 123456 |
+      | HYD       | BOM     | 20      | 5277530052290153 | 0432       | 123 | 123456 |
 
 
   @sanity @flights @regression
@@ -81,7 +81,7 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | CardNumber       | expiryDate | cvv | OTP    |
-      | AMD       | BLR     | 5277530052290153 | 0432       | 123 | 123456 |
+      | AMD       | BLR     | 5277530047556593 | 0432       | 123 | 123456 |
 
   @flights @regression
   Scenario Outline: Verify by cancel the payment and check the booking would not done and payment status would be declined

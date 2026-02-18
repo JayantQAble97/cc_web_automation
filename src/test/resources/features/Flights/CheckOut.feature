@@ -7,7 +7,7 @@ Feature: Checkout feature functionality
     Then I should be redirected to Home page
 
 
-  @prodSanity @flights @Checkout
+  @prodSanity @flights @Checkout @prodsanity
   Scenario Outline: Verify user can apply promo codes or discounts && Verify points earned are displayed based on total payable amount && Verify that if redemption flow is enabled then user is getting card list with available points && Verify that for redeem points conversion rate & percentage of redemption allowed is shown appropriately && Verify Terms & conditions checkbox
     Given I am on the home page
     And I validate the One way option is selected by default
@@ -37,7 +37,7 @@ Feature: Checkout feature functionality
       | FromValue | ToValue | DepDate |
       | AMD       | BOM     | 30      |
 
-  @regression @flights
+  @regression @flights @prodsanity
   Scenario Outline: Verify if the promo code is auto-applied
     Given I am on the home page
     And I validate the One way option is selected by default
