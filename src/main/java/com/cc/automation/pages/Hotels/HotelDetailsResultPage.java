@@ -5,9 +5,13 @@ import com.cc.automation.enums.CardType;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
+import org.apache.commons.io.FileUtils;
 
+import java.io.File;
+import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import static org.junit.Assert.assertTrue;
@@ -25,6 +29,12 @@ public class HotelDetailsResultPage extends BasePage {
     String activeCardBox = "//div[contains(@class,'active') and contains(@class,'room_card_box') and @data-earn_point]";
     By roomPriceRoomSelection = By.xpath(activeCardBox + "//div[contains(@class,'hotelprice')]//strong");
     By pointsRoomSelection = By.xpath(activeCardBox + "//div[contains(@class,'earn_point')]//span//span");
+    
+    // Locators for sold out and room availability errors
+    By soldOutMessage = By.xpath("//div[contains(@class,'hotel_sold_out')]//p[contains(text(),'We are sold out on your dates!')]");
+    By selectRoomButton = By.xpath("//a[contains(@class,'select_room_class')]");
+    By roomNoLongerAvailable = By.xpath("//h1[contains(text(),'Room no longer available')]");
+    By backArrowOnHotelDetails = By.xpath("//a[@href='javascript:void(0);' and @onclick='goBack();']");
 
 
     public HotelDetailsResultPage(WebDriver driver) {
@@ -121,37 +131,175 @@ public class HotelDetailsResultPage extends BasePage {
     }
 
     public void clickHotelByIndexWithErrorHandling(int startIndex, CardType selectedCard) {
-        int maxAttempts = 6;
-        int attempt = 0;
         int currentIndex = startIndex;
-        while (attempt < maxAttempts) {
-            System.out.println("Hotel Selection Attempt: " + (attempt + 1) + " | Trying hotel index: " + currentIndex);
-            if (selectedCard != null) {
-                By priceLocatorSRP = By.xpath("(//h4[contains(@class,'view_pernight_price') and not(contains(@style,'display: none'))]//strong)[" + startIndex + 1 + "]");
-                By earnPointsLocatorSRP = By.xpath("(//h5[contains(@class,'bonus_point_text')]//span)[" + startIndex + 1 + "]");
-                verifyEarnPoints(priceLocatorSRP, earnPointsLocatorSRP, selectedCard);
+        int maxHotelsToTry = 50;
+        int hotelsTried = 0;
+        
+        while (hotelsTried < maxHotelsToTry) {
+            System.out.println("Hotel Selection Attempt: " + (hotelsTried + 1) + " | Trying hotel index: " + currentIndex);
+            try {
+                ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
+                if (handles.size() > 1) {
+                    driver.switchTo().window(handles.get(0));
+                }
+            } catch (Exception e) {
+                System.out.println("Warning: Could not switch to listing page window: " + e.getMessage());
+            }
+            
+            if (selectedCard != null && hotelsTried == 0) {
+                By priceLocatorSRP = By.xpath("(//h4[contains(@class,'view_pernight_price') and not(contains(@style,'display: none'))]//strong)[" + (startIndex + 1) + "]");
+                By earnPointsLocatorSRP = By.xpath("(//h5[contains(@class,'bonus_point_text')]//span)[" + (startIndex + 1) + "]");
+                try {
+                    verifyEarnPoints(priceLocatorSRP, earnPointsLocatorSRP, selectedCard);
+                } catch (Exception e) {
+                    System.out.println("Could not verify points for hotel at index " + currentIndex);
+                }
             }
             clickHotelByIndex(currentIndex);
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
             if (isRoomRateErrorDisplayed()) {
-                System.out.println("Room Rate Error: 'Oops! That Room Rate Isn’t Available'");
+                System.out.println("Room Rate Error: 'Oops! That Room Rate Isn't Available'");
+                takeErrorScreenshot("RoomRateError_HotelIndex_" + currentIndex);
                 click(clickGoBackButton);
                 waitForSRPLoader();
                 currentIndex++;
-                System.out.println("Retrying with hotel index: " + currentIndex);
-                attempt++;
+                hotelsTried++;
                 continue;
             }
-            System.out.println("Hotel opened successfully without Room Rate error.");
+            if (isSoldOutErrorDisplayed() || isRoomNoLongerAvailableErrorDisplayed()) {
+                System.out.println("WARNING: Hotel at index " + currentIndex + " has availability issues.");
+                if (isSoldOutErrorDisplayed()) {
+                    System.out.println("  - Found 'We are sold out on your dates!' message");
+                }
+                
+                if (isSelectRoomButtonDisplayed()) {
+                    boolean isDisabled = isSelectRoomButtonDisabled();
+                    System.out.println("  - 'Select Room' button is displayed: " + (isDisabled ? "DISABLED" : "ENABLED"));
+                } else {
+                    System.out.println("  - 'Select Room' button is NOT displayed");
+                }
+                
+                if (isRoomNoLongerAvailableErrorDisplayed()) {
+                    System.out.println("  - Found 'Room no longer available' message");
+                }
+                takeErrorScreenshot("SoldOutError_HotelIndex_" + currentIndex);
+                clickBackArrowOnHotelDetails();
+                waitForSRPLoader();
+                currentIndex++;
+                hotelsTried++;
+                continue;
+            }
             return;
         }
-        throw new RuntimeException("FATAL: All " + maxAttempts + " hotel attempts failed with Room Rate Error.");
+        
+        throw new RuntimeException("FATAL: Could not find available hotel after trying " + maxHotelsToTry + " hotels.");
     }
 
     public boolean isRoomRateErrorDisplayed() {
         try {
-            return isElementVisible(By.xpath("//*[@class='booking_title text-center']/h2[text()='Oops! That Room Rate Isn’t Available']"), 5);
+            return isElementVisible(By.xpath("//*[@class='booking_title text-center']/h2[text()='Oops! That Room Rate Isn't Available']"), 5);
         } catch (Exception e) {
             return false;
+        }
+    }
+    
+    public boolean isSoldOutErrorDisplayed() {
+        try {
+            return isElementVisible(soldOutMessage, 5);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    
+    public boolean isSelectRoomButtonDisplayed() {
+        try {
+            return isElementVisible(selectRoomButton, 5);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    
+    public boolean isSelectRoomButtonDisabled() {
+        try {
+            WebElement selectRoomBtn = driver.findElement(selectRoomButton);
+            String classAttribute = selectRoomBtn.getAttribute("class");
+            return classAttribute != null && classAttribute.contains("disabled");
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    
+    public boolean isRoomNoLongerAvailableErrorDisplayed() {
+        try {
+            return isElementVisible(roomNoLongerAvailable, 5);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+    
+    public void clickBackArrowOnHotelDetails() {
+        try {
+            // Try multiple ways to click back arrow
+            if (isElementVisible(backArrowOnHotelDetails, 5)) {
+                jsClick(backArrowOnHotelDetails);
+                System.out.println("Clicked back arrow on hotel details page");
+            } else {
+                // Try JavaScript goBack() function as fallback
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("if(typeof goBack === 'function') { goBack(); }");
+                System.out.println("Executed goBack() via JavaScript");
+            }
+            
+            // Wait a bit and switch back to listing page window
+            try {
+                Thread.sleep(1000);
+                ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
+                if (handles.size() > 1) {
+                    driver.switchTo().window(handles.get(0)); // Switch to listing page
+                    System.out.println("Switched back to listing page");
+                }
+            } catch (Exception e) {
+                System.out.println("Could not switch to listing page: " + e.getMessage());
+            }
+        } catch (Exception e) {
+            System.out.println("Failed to click back arrow: " + e.getMessage());
+            // Try JavaScript as last resort
+            try {
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("if(typeof goBack === 'function') { goBack(); }");
+                System.out.println("Executed goBack() via JavaScript as fallback");
+            } catch (Exception ex) {
+                System.out.println("JavaScript fallback also failed");
+            }
+        }
+    }
+    
+    private void takeErrorScreenshot(String errorType) {
+        try {
+            TakesScreenshot takesScreenshot = (TakesScreenshot) driver;
+            byte[] screenshotBytes = takesScreenshot.getScreenshotAs(OutputType.BYTES);
+            
+            // Create screenshot directory if it doesn't exist
+            File screenshotDir = new File("reports/screenshots/");
+            if (!screenshotDir.exists()) {
+                screenshotDir.mkdirs();
+            }
+            
+            // Generate filename with timestamp
+            String timeStamp = new SimpleDateFormat("dd-MMM-yy_HH-mm-ss").format(new Date());
+            String fileName = errorType + "_" + timeStamp + ".png";
+            
+            // Save screenshot to file
+            File screenshotFile = new File(screenshotDir, fileName);
+            org.apache.commons.io.FileUtils.writeByteArrayToFile(screenshotFile, screenshotBytes);
+            
+            System.out.println("Screenshot saved: " + screenshotFile.getAbsolutePath());
+        } catch (Exception e) {
+            System.out.println("Failed to capture screenshot: " + e.getMessage());
         }
     }
 

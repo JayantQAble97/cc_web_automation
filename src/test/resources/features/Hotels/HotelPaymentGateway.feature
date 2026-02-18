@@ -50,7 +50,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Jaisalmer   | 2       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
+      | Goa         | 2       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
 
   @TC-7161 @Sanity @Hotel @CheckingErrorMessageInvalidCard_PaymentGateway
   Scenario Outline: Verify that the user is shown a payment failure message for invalid payment details..
