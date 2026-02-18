@@ -131,6 +131,45 @@ public class ScreenshotUtils {
     }
 
     /**
+     * Capture screenshot for error scenarios (without ExtentReports)
+     * @param driver WebDriver instance
+     * @param errorType Error type/name to be included in filename
+     * @return Relative path to screenshot file, or null if failed
+     */
+    public static String captureErrorScreenshot(WebDriver driver, String errorType) {
+        try {
+            // Create screenshot directory if it doesn't exist
+            File screenshotDir = new File(SCREENSHOT_DIR);
+            if (!screenshotDir.exists()) {
+                screenshotDir.mkdirs();
+            }
+
+            // Generate filename with timestamp
+            String timeStamp = new SimpleDateFormat("dd-MMM-yy_HH-mm-ss").format(new Date());
+            String errorName = errorType.replaceAll("[^a-zA-Z0-9\\s]", "_")
+                    .replaceAll("\\s+", "_")
+                    .trim();
+            String fileName = errorName + "_" + timeStamp + ".png";
+
+            // Take screenshot
+            TakesScreenshot takesScreenshot = (TakesScreenshot) driver;
+            byte[] screenshotBytes = takesScreenshot.getScreenshotAs(OutputType.BYTES);
+
+            // Save screenshot to file
+            File screenshotFile = new File(screenshotDir, fileName);
+            FileUtils.writeByteArrayToFile(screenshotFile, screenshotBytes);
+
+            System.out.println("Screenshot saved: " + screenshotFile.getAbsolutePath());
+            return "./screenshots/" + fileName;
+
+        } catch (Exception e) {
+            System.err.println("Failed to capture error screenshot: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
+    }
+
+    /**
      * Check if driver is responsive for screenshot
      */
     public static boolean isDriverResponsive(WebDriver driver) {

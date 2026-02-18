@@ -2,16 +2,13 @@ package com.cc.automation.pages.Hotels;
 
 import com.cc.automation.base.BasePage;
 import com.cc.automation.enums.CardType;
+import com.cc.automation.utils.ScreenshotUtils;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
-import org.apache.commons.io.FileUtils;
 
-import java.io.File;
-import java.text.SimpleDateFormat;
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 
 import static org.junit.Assert.assertTrue;
@@ -163,7 +160,7 @@ public class HotelDetailsResultPage extends BasePage {
             }
             if (isRoomRateErrorDisplayed()) {
                 System.out.println("Room Rate Error: 'Oops! That Room Rate Isn't Available'");
-                takeErrorScreenshot("RoomRateError_HotelIndex_" + currentIndex);
+                ScreenshotUtils.captureErrorScreenshot(driver, "RoomRateError_HotelIndex_" + currentIndex);
                 click(clickGoBackButton);
                 waitForSRPLoader();
                 currentIndex++;
@@ -186,13 +183,14 @@ public class HotelDetailsResultPage extends BasePage {
                 if (isRoomNoLongerAvailableErrorDisplayed()) {
                     System.out.println("  - Found 'Room no longer available' message");
                 }
-                takeErrorScreenshot("SoldOutError_HotelIndex_" + currentIndex);
+                ScreenshotUtils.captureErrorScreenshot(driver, "SoldOutError_HotelIndex_" + currentIndex);
                 clickBackArrowOnHotelDetails();
                 waitForSRPLoader();
                 currentIndex++;
                 hotelsTried++;
                 continue;
             }
+            System.out.println("Hotel opened successfully without any errors.");
             return;
         }
         
@@ -278,30 +276,6 @@ public class HotelDetailsResultPage extends BasePage {
         }
     }
     
-    private void takeErrorScreenshot(String errorType) {
-        try {
-            TakesScreenshot takesScreenshot = (TakesScreenshot) driver;
-            byte[] screenshotBytes = takesScreenshot.getScreenshotAs(OutputType.BYTES);
-            
-            // Create screenshot directory if it doesn't exist
-            File screenshotDir = new File("reports/screenshots/");
-            if (!screenshotDir.exists()) {
-                screenshotDir.mkdirs();
-            }
-            
-            // Generate filename with timestamp
-            String timeStamp = new SimpleDateFormat("dd-MMM-yy_HH-mm-ss").format(new Date());
-            String fileName = errorType + "_" + timeStamp + ".png";
-            
-            // Save screenshot to file
-            File screenshotFile = new File(screenshotDir, fileName);
-            org.apache.commons.io.FileUtils.writeByteArrayToFile(screenshotFile, screenshotBytes);
-            
-            System.out.println("Screenshot saved: " + screenshotFile.getAbsolutePath());
-        } catch (Exception e) {
-            System.out.println("Failed to capture screenshot: " + e.getMessage());
-        }
-    }
 
     private List<WebElement> waitForStableHotelCards() {
         WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
