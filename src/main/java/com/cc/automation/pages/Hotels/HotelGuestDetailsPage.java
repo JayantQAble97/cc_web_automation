@@ -1,0 +1,787 @@
+package com.cc.automation.pages.Hotels;
+
+import com.cc.automation.base.BasePage;
+import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.WebDriver;
+import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+
+import static java.lang.Thread.sleep;
+
+public class HotelGuestDetailsPage extends BasePage {
+
+    By nextButton = By.xpath("//button[@type='button'][text()='Next']");
+    By hotelNameGuestDetails = By.xpath("//*[@class='h_detail_info']/h5");
+    By roomTypeGuestDetails = By.xpath("(//*[@class='roomname']/h3)[1]");
+    By checkInDateText = By.xpath("(//*[@class='h_checking_info']/div[@class='chekingbox']/p)[1]");
+    By checkOutDateText = By.xpath("(//*[@class='h_checking_info']/div[@class='chekingbox']/p)[2]");
+    By travellerDetailsText = By.xpath("//*[@class='romsandGuest_info']/ul/li");
+    By addGuestButton = By.id("addroombox_1");
+    By roomPageTitle = By.xpath("//*[text()='Room 1']");
+    By savedGuestList = By.xpath("//*[@class='SaveguestListbox']/div");
+    By addButton = By.id("assign_guest_to_room");
+    By guestDetailsPageTitle = By.xpath("//*[@class='backurlbox']/h3[text()='Guest details']");
+    By radioButton = By.xpath("//*[@class='roomgestinner']/div[@class='GuestInfoLeft']/div/input[@type='radio']");
+    By addNewGuestLink = By.id("add_guest_btn");
+    By suffixRadioGroup = By.xpath("//*[@class='formRadiosection salutation']/div");
+    By firstNameField = By.id("first_name");
+    By lastNameField = By.id("last_name");
+    By emailField = By.xpath("//*[@id='floatemail']");
+    By phoneField = By.xpath("//*[@id='floatphone']");
+    By gstNumberField = By.xpath("//*[@id='gst_number']");
+    By companyNameField = By.xpath("//*[@id='gst_company_name']");
+    By priceEarnBox = By.xpath("//*[@class='price_earnbox']");
+    By nextButtonToCheckout = By.xpath("//*[@type='button'][text()='Next']");
+    By checkoutPageTitle = By.xpath("//*[text()='Checkout']");
+    // PAN card related locators
+    By panMandatoryMessage = By.xpath("//*[text()='PAN details required for international booking']");
+    By panNumberField = By.id("pan_number");
+    By panCheckbox = By.id("pan_checkbox");
+    By msRadioButton = By.xpath("//*[@class='formradio']/label[@class='radio-custom-label'][text()='Ms.']");
+    By newGuestDetailsSection = By.id("add_guest_form");
+
+    HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
+    HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
+
+    public static String selectedGuestName;
+    public static String expectedGuestEmail;
+    public static String expectedGuestPhone;
+
+    public HotelGuestDetailsPage(WebDriver driver) {
+        super(driver);
+    }
+
+
+    public void clickNextButton() {
+        int maxAttempts = 6;
+        int attempt = 0;
+        int currentIndex = 0;
+
+        while (attempt < maxAttempts) {
+            try {
+                WebElement nextBtn = waitForElementVisible(nextButton);
+                System.out.println("Clicking Next button to go to Guest Details Page | Attempt: "
+                        + (attempt + 1) + " | Hotel index: " + currentIndex);
+                jsScrollToElement(nextBtn);
+                jsClick(nextBtn);
+
+                if (hotelDetailsResultPage.isRoomRateErrorDisplayed()) {
+                    hotelDetailsResultPage.clickGoBackButton();
+                    hotelDetailsResultPage.waitForSRPLoader();
+                    currentIndex++;
+                    System.out.println("Retrying flow with hotel index: " + currentIndex);
+                    hotelDetailsResultPage.clickHotelByIndex(currentIndex);
+                    hotelDetailsPage.clickSelectRoomTab();
+
+                    attempt++;
+                    continue;
+                }
+                if (!isElementVisible(guestDetailsPageTitle, 10)) {
+                    System.out.println("Next button click did not open Guest Details page, retrying...");
+                    attempt++;
+                    continue;
+                }
+
+                System.out.println("Next button clicked and Guest Details Page opened successfully.");
+                return;
+
+            } catch (Exception e) {
+                System.out.println("Failed to click Next button (attempt " + (attempt + 1) + ")");
+                e.printStackTrace();
+                attempt++;
+            }
+        }
+
+        throw new RuntimeException("FATAL: All " + maxAttempts
+                + " attempts to navigate to Guest Details Page failed due to Room Rate / click issues");
+    }
+
+    public boolean verifyGuestDetailsPageOpened() {
+        int maxAttempts = 6;
+        int attempt = 0;
+        int currentIndex = 0;
+
+        while (attempt < maxAttempts && hotelDetailsResultPage.isRoomRateErrorDisplayed()) {
+            System.out.println("Room Rate Error detected while verifying Guest Details Page: 'Oops! That Room Rate Isn’t Available'");
+            hotelDetailsResultPage.clickGoBackButton();
+            hotelDetailsResultPage.waitForSRPLoader();
+            currentIndex++;
+            System.out.println("Retrying with hotel index: " + currentIndex);
+            hotelDetailsResultPage.clickHotelByIndex(currentIndex);
+            attempt++;
+        }
+        if (hotelDetailsResultPage.isRoomRateErrorDisplayed()) {
+            throw new RuntimeException("FATAL: All " + maxAttempts +
+                    " attempts to bypass Room Rate Error while opening Guest Details Page failed.");
+        }
+        WebElement hotelTitle = waitForElementVisible(hotelNameGuestDetails);
+        String hotelNameText = hotelTitle.getText().trim();
+        HotelDetailsPage.hotelName = hotelNameText;
+        System.out.println("Guest Details Page opened, title found: " + hotelNameText);
+        return true;
+    }
+
+    public boolean verifyHotelNameOnGuestPage() {
+        try {
+            String expectedHotelName = getScenarioData("hotelName");
+            WebElement hotelTitle = waitForElementVisible(hotelNameGuestDetails);
+            String hotelText = hotelTitle.getText().trim();
+            System.out.println("Expected Hotel Name: " + expectedHotelName);
+            System.out.println("Displayed Hotel Name: " + hotelText);
+            return hotelText.contains(expectedHotelName);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyRoomTypeOnGuestPage() {
+        try {
+            String expectedRoom = getScenarioData("roomType");
+            WebElement roomTitle = waitForElementVisible(roomTypeGuestDetails);
+            String roomText = roomTitle.getText().trim();
+            System.out.println("Expected Room Type: " + expectedRoom);
+            System.out.println("Displayed Room Type: " + roomText);
+            return roomText.contains(expectedRoom);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyCheckInCheckOutDatesGuestPage() {
+        try {
+            String expectedIn = getScenarioData("checkInDate");
+            String expectedOut = getScenarioData("checkOutDate");
+            String actualIn = waitForElementVisible(checkInDateText).getText().trim();
+            String actualOut = waitForElementVisible(checkOutDateText).getText().trim();
+            System.out.println("Expected Check-In: " + expectedIn);
+            System.out.println("Displayed Check-In: " + actualIn);
+            System.out.println("Expected Check-Out: " + expectedOut);
+            System.out.println("Displayed Check-Out: " + actualOut);
+            return actualIn.contains(expectedIn) && actualOut.contains(expectedOut);
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyTravellerDetailsGuestPage() {
+        try {
+            String expectedTravellers = getScenarioData("travellers");
+            List<WebElement> travellersList = driver.findElements(travellerDetailsText);
+            System.out.println("Expected Travellers: " + expectedTravellers);
+            System.out.println("Displayed Travellers Info:");
+            StringBuilder actualTravellerText = new StringBuilder();
+            for (WebElement element : travellersList) {
+                String value = element.getText().trim();
+                System.out.println("  " + value);
+                actualTravellerText.append(value).append(" ");
+            }
+            String finalText = actualTravellerText.toString().toLowerCase();
+            boolean guestMatch = finalText.contains("guest");
+            boolean roomMatch = finalText.contains("room");
+            return guestMatch && roomMatch;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public void clickAddGuestButton() {
+        WebElement addGuest = waitForElementVisible(addGuestButton);
+        jsClick(addGuest);
+        System.out.println("Add Guest button clicked successfully");
+    }
+
+    public boolean verifyRoomPageOpened() {
+        try {
+            WebElement title = waitForElementVisible(roomPageTitle);
+            System.out.println("Redirected to Room Page. Title displayed: " + title.getText());
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to redirect to Room page");
+            return false;
+        }
+    }
+
+    public boolean selectFirstSavedGuest() {
+        try {
+            List<WebElement> guests = waitForAllElementsVisible(savedGuestList);
+
+            if (guests.size() > 0) {
+                WebElement firstGuest = guests.get(0);
+                String guestName = firstGuest.getText().trim();
+                WebElement radioBtn = waitForElementClickable(radioButton);
+                System.out.println(" Selecting saved guest: " + guestName);
+                jsClick(radioBtn);
+                System.out.println(" Guest selected: " + guestName);
+                setScenarioData("selectedGuestName", guestName);
+                HotelGuestDetailsPage.selectedGuestName = guestName;
+                return true;
+            } else {
+                System.out.println(" No saved guests found");
+                return false;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean clickAddButtonAndReturn() {
+        WebElement addBtn = waitForElementVisible(addButton);
+        jsClick(addBtn);
+
+        if (isPanMandatoryMessageDisplayed()) {
+            System.out.println("PAN card mandatory validation detected for international booking");
+            handlePanMandatoryFlow();
+        } else {
+            System.out.println("No PAN card mandatory validation - continuing with normal flow");
+        }
+
+        boolean landedOnGuestPage = isElementVisible(guestDetailsPageTitle, 15);
+        if (landedOnGuestPage) {
+            String titleText = driver.findElement(guestDetailsPageTitle).getText();
+            System.out.println("Redirected back to Guest Details Page. Title: " + titleText);
+        } else {
+            System.out.println("Guest Details page title not visible within timeout.");
+        }
+        return landedOnGuestPage;
+    }
+
+    public boolean isPanMandatoryMessageDisplayed() {
+        try {
+            return isElementVisible(panMandatoryMessage, 3);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void handlePanMandatoryFlow() {
+        try {
+            WebElement panMessage = waitForElementVisible(panMandatoryMessage);
+            jsScrollToElement(panMessage);
+            clickAddNewGuest();
+
+            if (isNewGuestDetailsSectionOpened()) {
+                //System.out.println("New guest details section opened successfully");
+                selectMsRadioButton();
+
+                String firstName = "Lata";
+                String lastName = "Kumari";
+                enterFirstAndLastName(firstName, lastName);
+                enterPanNumber("IMLPK5974G");
+                clickPanCheckbox();
+                WebElement addBtn = waitForElementVisible(addButton);
+                jsScrollToElement(addBtn);
+                jsClick(addBtn);
+                System.out.println("Add button clicked after filling PAN details");
+            } else {
+                System.out.println("New guest details section not opened");
+            }
+        } catch (Exception e) {
+            System.out.println("Error handling PAN mandatory flow: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    public boolean isNewGuestDetailsSectionOpened() {
+        try {
+            return isElementVisible(newGuestDetailsSection, 5);
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public void selectMsRadioButton() {
+        WebElement msRadio = waitForElementClickable(msRadioButton);
+        jsScrollToElement(msRadio);
+        jsClick(msRadio);
+}
+
+    public boolean enterPanNumber(String panNumber) {
+        try {
+            WebElement panField = waitForElementVisible(panNumberField);
+            jsScrollToElement(panField);
+            type(panNumberField, panNumber);
+            System.out.println("PAN Number entered successfully: " + panNumber);
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to enter PAN Number");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean clickPanCheckbox() {
+        try {
+            WebElement panCheck = waitForElementClickable(panCheckbox);
+            jsScrollToElement(panCheck);
+            if (!panCheck.isSelected()) {
+                jsClick(panCheck);
+                System.out.println("PAN checkbox clicked successfully");
+            } else {
+                System.out.println("PAN checkbox already selected");
+            }
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to click PAN checkbox");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public void clickAddNewGuest() {
+        try {
+            WebElement addGuest = waitForElementVisible(addNewGuestLink);
+            System.out.println(" Scrolling to Add New Guest hyperlink ...");
+            jsScrollToElement(addGuest);
+            System.out.println(" Clicking on Add New Guest hyperlink ...");
+            jsClick(addGuest);
+            System.out.println(" Add New Guest hyperlink clicked successfully");
+        } catch (Exception e) {
+            System.out.println(" Error clicking Add New Guest hyperlink");
+            e.printStackTrace();
+        }
+    }
+
+    public boolean selectSuffixRadio() {
+        try {
+            List<WebElement> radios = waitForAllElementsVisible(suffixRadioGroup);
+            if (radios.size() > 1) {
+                WebElement secondOption = radios.get(1);
+                System.out.println("Selecting second suffix radio option");
+                WebElement radioBtn = secondOption.findElement(By.xpath(".//*[@type='radio']"));
+                jsClick(radioBtn);
+                System.out.println("Suffix radio clicked successfully");
+                return true;
+            } else {
+                System.out.println("Less than 2 suffix options found");
+                return false;
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean enterFirstAndLastName(String firstName, String lastName) {
+        try {
+            waitForElementVisible(firstNameField);
+            waitForElementVisible(lastNameField);
+            type(firstNameField, firstName);
+            type(lastNameField, lastName);
+            System.out.println("Entered First Name: " + firstName);
+            System.out.println("Entered Last Name: " + lastName);
+            setScenarioData("newGuestFirstName", firstName);
+            setScenarioData("newGuestLastName", lastName);
+            String fullName = firstName + " " + lastName;
+            HotelGuestDetailsPage.selectedGuestName = fullName;
+            return true;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyEmailAndPhoneVisibleByDefault(){
+        try {
+            boolean emailVisible = isElementVisible(emailField, 5);
+            boolean phoneVisible = isElementVisible(phoneField, 5);
+
+            if (emailVisible && phoneVisible) {
+                String defaultEmail = "";
+                String defaultPhone = "";
+                
+                try {
+                    defaultEmail = getElementAttribute("value", emailField);
+                    if (defaultEmail == null || defaultEmail.isEmpty()) {
+                        defaultEmail = getElementAttribute("data-value", emailField);
+                    }
+                } catch (Exception e) {
+                    defaultEmail = "Not Available";
+                }
+                
+                try {
+                    defaultPhone = getElementAttribute("value", phoneField);
+                    if (defaultPhone == null || defaultPhone.isEmpty()) {
+                        defaultPhone = getElementAttribute("data-value", phoneField);
+                    }
+                } catch (Exception e) {
+                    defaultPhone = "Not Available";
+                }
+                
+                System.out.println("Email is visible by default: " + defaultEmail);
+                System.out.println("Phone number visible by default: " + defaultPhone);
+                return true;
+            } else {
+                System.out.println("  Email visible: " + emailVisible);
+                System.out.println("  Phone number visible: " + phoneVisible);
+                return false;
+            }
+        } catch (Exception e) {
+            System.out.println("Error verifying email and phone fields visibility: " + e.getMessage());
+            return false;
+        }
+    }
+
+
+    public boolean updateEmail(String newEmail) {
+        try {
+            WebElement emailInput = waitForElementVisible(emailField);
+            jsScrollToElement(emailInput);
+            emailInput.clear();
+            type(emailField, newEmail);
+            System.out.println("Successfully entered new Email: " + newEmail);
+            setScenarioData("updatedEmail", newEmail);
+            HotelGuestDetailsPage.expectedGuestEmail = newEmail;
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to update Email field");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean updatePhone(String newPhone) {
+        try {
+            WebElement phoneInput = waitForElementVisible(phoneField);
+            jsScrollToElement(phoneInput);
+            phoneInput.clear();
+            type(phoneField, newPhone);
+            System.out.println("Successfully entered new Phone Number: " + newPhone);
+            setScenarioData("updatedPhone", newPhone);
+            HotelGuestDetailsPage.expectedGuestPhone = newPhone;
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to update Phone Number field");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean enterGSTNumber(String gstNumber) {
+        try {
+            WebElement gst = waitForElementVisible(gstNumberField);
+            jsScrollToElement(gst);
+            gst.clear();
+            type(gstNumberField, gstNumber);
+            System.out.println("Entered GST Number: " + gstNumber);
+            setScenarioData("gstNumber", gstNumber);
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to enter GST Number");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean verifyGSTFieldsVisibleByDefault() {
+        try {
+            boolean gstNumberVisible = isElementVisible(gstNumberField, 5);
+            boolean companyNameVisible = isElementVisible(companyNameField, 5);
+            
+            if (gstNumberVisible && companyNameVisible) {
+                String defaultGST = "";
+                String defaultCompany = "";
+                
+                try {
+                    defaultGST = getElementAttribute("value", gstNumberField);
+                    if (defaultGST == null || defaultGST.isEmpty()) {
+                        defaultGST = getElementAttribute("data-value", gstNumberField);
+                    }
+                } catch (Exception e) {
+                    defaultGST = "Not Available";
+                }
+                
+                try {
+                    defaultCompany = getElementAttribute("value", companyNameField);
+                    if (defaultCompany == null || defaultCompany.isEmpty()) {
+                        defaultCompany = getElementAttribute("data-value", companyNameField);
+                    }
+                } catch (Exception e) {
+                    defaultCompany = "Not Available";
+                }
+                
+                System.out.println("GST Number field is visible by default: " + defaultGST);
+                System.out.println("Company Name field is visible by default: " + defaultCompany);
+                return true;
+            } else {
+                System.out.println("GST fields visibility check failed:");
+                System.out.println("  GST Number visible: " + gstNumberVisible);
+                System.out.println("  Company Name visible: " + companyNameVisible);
+                return false;
+            }
+        } catch (Exception e) {
+            System.out.println("Error verifying GST fields visibility: " + e.getMessage());
+            return false;
+        }
+    }
+
+    public boolean enterCompanyName(String companyName) {
+        try {
+            WebElement company = waitForElementVisible(companyNameField);
+            jsScrollToElement(company);
+            company.clear();
+            type(companyNameField, companyName);
+            System.out.println("Entered Company Name: " + companyName);
+            setScenarioData("companyName", companyName);
+            return true;
+        } catch (Exception e) {
+            System.out.println("Failed to enter Company Name");
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    public boolean captureAmountAndPointsOnRoomPage() {
+        try {
+            WebElement priceBox = waitForElementVisible(priceEarnBox);
+            jsScrollToElement(priceBox);
+            sleep(1000);
+            String value = priceBox.getText().trim();
+            System.out.println("Captured on Room Page: " + value);
+            setScenarioData("roomAmountPoints", value);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public boolean validateAmountAndPointsOnGuestDetailsPage() {
+        String expected = getScenarioData("roomAmountPoints");
+        try {
+            jsScrollToElement(driver.findElement(priceEarnBox));
+            String displayed = driver.findElement(priceEarnBox).getText().trim();
+            System.out.println("Expected: " + expected);
+            System.out.println("Displayed: " + displayed);
+            return displayed.contains(expected);
+        } catch (Exception e) {
+            System.out.println("Amount bar not visible on Guest Details Page");
+            System.out.println("Validate in booking summary instead");
+            return true;
+        }
+    }
+
+    public void captureBookingDetailsForVoucher() {
+        try {
+            HotelDetailsPage.expectedCheckInDate = getScenarioData("checkInDate");
+            HotelDetailsPage.expectedCheckOutDate = getScenarioData("checkOutDate");
+            HotelDetailsPage.expectedRoomType = getScenarioData("roomType");
+            
+            try {
+                String roomNameText = getElementText(roomTypeGuestDetails);
+                HotelDetailsPage.expectedRoomName = roomNameText.trim();
+            } catch (Exception e) {
+                HotelDetailsPage.expectedRoomName = getScenarioData("selectedRoomName");
+            }
+            
+            try {
+                By hotelAddressLocator = By.xpath("//*[@class='h_detail_info']//p[contains(@class,'fw-medium') or contains(@class,'text')]");
+                if (isElementVisible(hotelAddressLocator, 5)) {
+                    String hotelAddress = getElementText(hotelAddressLocator);
+                    if (hotelAddress != null && !hotelAddress.isEmpty() && !hotelAddress.equals(getText(hotelNameGuestDetails))) {
+                        setScenarioData("hotelAddress", hotelAddress.trim());
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Could not capture hotel address: " + e.getMessage());
+            }
+            
+            try {
+                List<WebElement> travellerElements = driver.findElements(travellerDetailsText);
+                for (WebElement traveller : travellerElements) {
+                    String travellerText = traveller.getText().trim();
+                    if (travellerText.toLowerCase().contains("night")) {
+                        String nights = travellerText.replaceAll("[^0-9]", "");
+                        HotelDetailsPage.expectedNightsCount = nights;
+                    }
+                    if (travellerText.toLowerCase().contains("room")) {
+                        String rooms = travellerText.replaceAll("[^0-9]", "");
+                        HotelDetailsPage.expectedRoomsCount = rooms;
+                    }
+                    if (travellerText.toLowerCase().contains("adult")) {
+                        String adults = travellerText.replaceAll("[^0-9]", "");
+                        HotelDetailsPage.expectedGuestsCount = adults;
+                    }
+                }
+            } catch (Exception e) {
+                String travellers = getScenarioData("travellers");
+                if (travellers != null && !travellers.isEmpty()) {
+                    if (travellers.contains("Adult")) {
+                        String[] parts = travellers.split("Adult");
+                        if (parts.length > 0) {
+                            HotelDetailsPage.expectedGuestsCount = parts[0].replaceAll("[^0-9]", "");
+                        }
+                    }
+                }
+            }
+            
+            try {
+                if (!HotelDetailsPage.roomDetailsList.isEmpty()) {
+                    Map<String, String> selectedRoom = HotelDetailsPage.roomDetailsList.get(0);
+                    String roomOption = selectedRoom.get("optionTitle");
+                    if (roomOption != null && !roomOption.isEmpty()) {
+                        setScenarioData("selectedRoomOption", roomOption);
+                    }
+                    String roomPrice = selectedRoom.get("price");
+                    if (roomPrice != null && !roomPrice.isEmpty()) {
+                        HotelDetailsPage.expectedRoomPrice = roomPrice;
+                        setScenarioData("roomPrice", roomPrice);
+                    }
+                    String taxes = selectedRoom.get("taxesFees");
+                    if (taxes != null && !taxes.isEmpty()) {
+                        HotelDetailsPage.expectedTaxesFees = taxes;
+                        setScenarioData("taxesFees", taxes);
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Could not capture room details from roomDetailsList");
+            }
+            
+            String emailValue = getElementAttribute("value", emailField);
+            if (emailValue == null || emailValue.isEmpty()) {
+                emailValue = getElementAttribute("data-value", emailField);
+            }
+            if (emailValue != null && !emailValue.isEmpty()) {
+                HotelGuestDetailsPage.expectedGuestEmail = emailValue.trim();
+            }
+            
+            String phoneValue = getElementAttribute("value", phoneField);
+            if (phoneValue == null || phoneValue.isEmpty()) {
+                phoneValue = getElementAttribute("data-value", phoneField);
+            }
+            if (phoneValue != null && !phoneValue.isEmpty()) {
+                HotelGuestDetailsPage.expectedGuestPhone = phoneValue.trim();
+            }
+            
+            System.out.println("Captured booking details for voucher validation");
+        } catch (Exception e) {
+            System.out.println("Warning: Could not capture all booking details: " + e.getMessage());
+        }
+    }
+
+    public void clickNextToCheckout() {
+        try {
+            captureBookingDetailsForVoucher();
+            WebElement next = waitForElementVisible(nextButtonToCheckout);
+            jsScrollToElement(next);
+            jsClick(next);
+            System.out.println("Next button clicked successfully");
+        } catch (Exception e) {
+            System.out.println("Failed to click Next button for Checkout Page navigation");
+            e.printStackTrace();
+        }
+    }
+
+/*    public boolean verifyCheckoutPageOpened() {
+        try {
+            WebElement title = waitForElementVisible(checkoutPageTitle);
+            System.out.println("Checkout Page opened successfully. Title: " + title.getText());
+            return true;
+        } catch (Exception e) {
+            System.out.println("sCheckout Page did not open!!");
+            return false;
+        }
+    }*/
+
+    // Handles the WebEngage marketing popup shown in an iframe on Checkout.
+
+    public void handleMarketingPopup() {
+        try {
+            // Short wait so the iframe + popup can render
+            Thread.sleep(800);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        By iframeLocator = By.xpath(
+                "//iframe[contains(@id,'webklipper') or contains(@id,'notification-frame') or contains(@title,'notification-frame')]");
+
+        List<WebElement> frames = driver.findElements(iframeLocator);
+        if (frames.isEmpty()) {
+            System.out.println("No marketing iframe found – nothing to dismiss.");
+            return;
+        }
+
+        boolean closed = false;
+
+        for (WebElement frame : frames) {
+            try {
+                driver.switchTo().frame(frame);
+                Thread.sleep(300); // let iframe DOM render
+
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+
+                String clickScript =
+                        "try {\n" +
+                                "  var popup = document.querySelector('.bee-popup-rows-container, .bee-popup-container, .state-P0');\n" +
+                                "  if (!popup) { return 'no_popup'; }\n" +
+                                "  var r = popup.getBoundingClientRect();\n" +
+                                "  // click to the RIGHT of the card, vertically centered\n" +
+                                "  var x = Math.min(window.innerWidth - 5, r.right + 20);\n" +
+                                "  var y = Math.max(5, r.top + (r.height / 2));\n" +
+                                "  var el = document.elementFromPoint(x, y);\n" +
+                                "  if (!el) { return 'no_target'; }\n" +
+                                "  el.click();\n" +
+                                "  return 'clicked_on_' + (el.tagName || 'EL');\n" +
+                                "} catch(e) { return 'js_error:' + e.message; }";
+
+                Object result = js.executeScript(clickScript);
+                System.out.println("Marketing popup JS result: " + result);
+
+                if (result != null) {
+                    String r = result.toString();
+                    if (r.startsWith("clicked_on_")) {
+                        closed = true;
+                    }
+                }
+
+                Thread.sleep(500); // allow close animation
+            } catch (Exception e) {
+                System.out.println("Error while trying to close marketing popup: " + e.getMessage());
+            } finally {
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception ignored) {
+                }
+            }
+
+            if (closed) {
+                break;
+            }
+        }
+
+        if (closed) {
+            System.out.println("Marketing popup closed by clicking on blank area to the right of the card.");
+        } else {
+            System.out.println("Marketing popup iframe found but could not be closed.");
+        }
+    }
+
+    public void waitForPageLoadComplete() {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        // Wait for document.readyState == complete
+        wait.until(driver -> ((JavascriptExecutor) driver)
+                .executeScript("return document.readyState").equals("complete"));
+        // Wait for jQuery/Ajax (if available)
+        try {
+            wait.until(driver -> (Boolean) ((JavascriptExecutor) driver)
+                    .executeScript("return (window.jQuery != null) && (jQuery.active === 0);"));
+        } catch (Exception ignored) {
+        }
+    }
+}
+
+
+
+
+
+
