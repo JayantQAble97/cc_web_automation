@@ -32,6 +32,10 @@ public class HotelDetailsResultPage extends BasePage {
     By selectRoomButton = By.xpath("//a[contains(@class,'select_room_class')]");
     By roomNoLongerAvailable = By.xpath("//h1[contains(text(),'Room no longer available')]");
     By backArrowOnHotelDetails = By.xpath("//a[@href='javascript:void(0);' and @onclick='goBack();']");
+    
+    // Locators for Room Rate Error
+    By roomRateErrorHeading = By.xpath("//*[@class='booking_title text-center']/h2[contains(text(),'Oops! That Room Rate Isn't Available')]");
+    By roomRateErrorDescription = By.xpath("//*[@class='booking_title text-center']/p[contains(text(),'We're sorry, but the rate you selected')]");
 
 
     public HotelDetailsResultPage(WebDriver driver) {
@@ -42,6 +46,58 @@ public class HotelDetailsResultPage extends BasePage {
     public void clickGoBackButton() {
         click(clickGoBackButton);
         System.out.println("Clicked on 'Go Back' button from Room Rate error page");
+    }
+    
+    public void clickGoBackButtonAndReturnToListing() {
+        try {
+            // Click Go Back button
+            if (isElementVisible(clickGoBackButton, 5)) {
+                jsClick(clickGoBackButton);
+                System.out.println("Clicked 'Go Back' button from Room Rate error page");
+            } else {
+                // Try JavaScript goBack() function as fallback
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("if(typeof goBack === 'function') { goBack(); }");
+                System.out.println("Executed goBack() via JavaScript");
+            }
+            
+            // Wait a bit and switch back to listing page window
+            try {
+                Thread.sleep(1000);
+                ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
+                if (handles.size() > 1) {
+                    driver.switchTo().window(handles.get(0)); // Switch to listing page
+                    System.out.println("Switched back to listing page after Room Rate error");
+                } else if (handles.size() == 1) {
+                    // Already on listing page, just ensure we're on the right window
+                    driver.switchTo().window(handles.get(0));
+                    System.out.println("Already on listing page");
+                }
+            } catch (Exception e) {
+                System.out.println("Could not switch to listing page: " + e.getMessage());
+            }
+        } catch (Exception e) {
+            System.out.println("Failed to click Go Back button: " + e.getMessage());
+            // Try JavaScript as last resort
+            try {
+                JavascriptExecutor js = (JavascriptExecutor) driver;
+                js.executeScript("if(typeof goBack === 'function') { goBack(); }");
+                System.out.println("Executed goBack() via JavaScript as fallback");
+                
+                // Try to switch windows after JavaScript execution
+                try {
+                    Thread.sleep(1000);
+                    ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
+                    if (handles.size() > 0) {
+                        driver.switchTo().window(handles.get(0));
+                    }
+                } catch (Exception ex) {
+                    System.out.println("Could not switch windows after JavaScript fallback");
+                }
+            } catch (Exception ex) {
+                System.out.println("JavaScript fallback also failed");
+            }
+        }
     }
 
     public void clickHotelByIndex(int index) {
@@ -158,11 +214,30 @@ public class HotelDetailsResultPage extends BasePage {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            
+            // Check for Room Rate Error
             if (isRoomRateErrorDisplayed()) {
-                System.out.println("Room Rate Error: 'Oops! That Room Rate Isn't Available'");
+                System.out.println("WARNING: Hotel at index " + currentIndex + " has Room Rate Error.");
+                System.out.println("  - Found 'Oops! That Room Rate Isn't Available' message");
+                
+                // Get and print error description if available
+                try {
+                    if (isElementVisible(roomRateErrorDescription, 3)) {
+                        String errorDesc = getElementText(roomRateErrorDescription);
+                        System.out.println("  - Error Description: " + errorDesc);
+                    }
+                } catch (Exception e) {
+                    System.out.println("  - Error Description: We're sorry, but the rate you selected for this room is no longer available. Please choose another rate.");
+                }
+                
+                // Take screenshot of the error
                 ScreenshotUtils.captureErrorScreenshot(driver, "RoomRateError_HotelIndex_" + currentIndex);
-                click(clickGoBackButton);
+                
+                // Click Go Back button and ensure we're back on listing page
+                clickGoBackButtonAndReturnToListing();
                 waitForSRPLoader();
+                
+                // Try next hotel
                 currentIndex++;
                 hotelsTried++;
                 continue;
@@ -199,10 +274,22 @@ public class HotelDetailsResultPage extends BasePage {
 
     public boolean isRoomRateErrorDisplayed() {
         try {
-            return isElementVisible(By.xpath("//*[@class='booking_title text-center']/h2[text()='Oops! That Room Rate Isn't Available']"), 5);
+            // Check for Room Rate Error heading
+            return isElementVisible(roomRateErrorHeading, 5);
         } catch (Exception e) {
             return false;
         }
+    }
+    
+    public String getRoomRateErrorDescription() {
+        try {
+            if (isElementVisible(roomRateErrorDescription, 3)) {
+                return getElementText(roomRateErrorDescription);
+            }
+        } catch (Exception e) {
+            // Return default message if not found
+        }
+        return "We're sorry, but the rate you selected for this room is no longer available. Please choose another rate.";
     }
     
     public boolean isSoldOutErrorDisplayed() {
