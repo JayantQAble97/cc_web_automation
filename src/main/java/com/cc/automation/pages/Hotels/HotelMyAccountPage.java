@@ -21,7 +21,7 @@ public class HotelMyAccountPage extends BasePage {
     By hotelOption = By.xpath("//a[text()=' Hotels']");
     By bookingIDCancelPage = By.xpath("//*[@class='cancellation_page']//div[@class='ref_number']/div[@class='rows_cancel']/strong");
     By proceedToCancelButtonCancelPage = By.xpath("//*[@data-target='#confirm_cancel'][text()='Proceed to cancel']");
-    By confirmCancelButtonCancelPage = By.xpath("//*[@class='modal-content']//a[text()='Cancel']");
+    By confirmCancelButtonCancelPage = By.xpath("//*[text()='Confirm Cancellation']");
     By paidAmountCancelPage = By.xpath("(//div[@class='row']//p[@class='refnd_amt refundtext'])[3]");
     By bookingStatusPostCancel = By.xpath("//*[@class='bookng_sts bookng_sts_htl']");
     By cancelledFilter = By.xpath("//div[contains(@class,'account_new')]//a[@class='fliterItem' and text()='Cancelled']");
