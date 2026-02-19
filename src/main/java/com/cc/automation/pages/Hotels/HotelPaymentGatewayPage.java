@@ -23,7 +23,7 @@ import static java.lang.Thread.sleep;
 public class HotelPaymentGatewayPage extends BasePage {
 
     By cardsOption = By.xpath("//span[@data-testid='Pay Via Card'] | //*[contains(text(),'Cards')]");
-    By cardPageTitle = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)']");
+    By cardPageTitle = By.xpath("//*[text()='Card']");
     By cardNumberTextBox = By.xpath("//input[@name='card.number'] | //input[@name='cardNumber']");
     By cardExpiryTextBox = By.xpath("//input[@name='card.expiry'] | //input[@name='cardExpiry']");
     By cardCvvTextBox = By.xpath("//input[@name='card.cvv'] | //input[@name='cardCvv']");

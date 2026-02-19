@@ -24,7 +24,6 @@ public class HotelPaymentGatewaySteps {
     public void verifyRedirectToCardDetailsPage() {
         boolean result = paymentGatewayPage.verifyCardDetailsPageDisplayed();
         Assert.assertTrue(" Card Details Page was not displayed!", result);
-        System.out.println("Card Details Page displayed successfully");
     }
 
     @And("User are enters the card PayU selecting Card as {string}, Expiry Date as {string} and CVV as {string}")
