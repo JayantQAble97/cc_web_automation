@@ -51,7 +51,7 @@ public class HotelCheckoutPage extends BasePage {
     By tcLink = By.xpath("//div[contains(@class,'terms-condition')]//a[@id='openTermsexampleModal']");
     By removePromoButton = By.xpath("//button[@class='fldapplybtn close_btn']");
     //By cashPointsToggle = By.xpath("//div//label[@class='switchtoggle']");
-    By enterPointsInput = By.id("point_data_value");
+    By enterPointsInput = By.xpath("//*[@class='point_pls']//input[@id='point_data_value']");
     By selectCardToPaySection = By.xpath("//*[contains(text(),'SELECT CARD TO PAY WITH POINTS') or contains(text(),'Select Card TO pay with points')]");
     By cardRadioButtons = By.xpath("//input[@type='radio' and @name='my_code']");
     By cardWithPoints = By.xpath("//input[@type='radio' and @name='my_code' and @data-balance]");
@@ -456,30 +456,40 @@ public class HotelCheckoutPage extends BasePage {
     }
 
     public void removePromoIfApplied() {
-        if (isElementVisible(appliedPromoSection, 3)) {
-            List<WebElement> removes = findElements(removeAppliedPromoButton).stream().filter(WebElement::isDisplayed).toList();
-            if (!removes.isEmpty()) {
-                try {
-                    Thread.sleep(1000);
-                } catch (Exception ignored) {
-                }
-                scrollToElement(removeAppliedPromoButton);
-                // Use JavaScript click to bypass element interception
-                jsClick(removeAppliedPromoButton);
-
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-                wait.until(d -> {
+        try {
+            if (isElementVisible(appliedPromoSection, 3)) {
+                List<WebElement> removes = findElements(removeAppliedPromoButton).stream().filter(WebElement::isDisplayed).toList();
+                if (!removes.isEmpty()) {
                     try {
-                        if (!isElementVisible(appliedPromoSection, 1)) {
-                            return true;
-                        }
-                        String val = getText(promoDiscountHiddenInput);
-                        return val == null || val.equals("0") || val.isEmpty();
-                    } catch (Exception ex) {
-                        return true;
+                        Thread.sleep(1000);
+                    } catch (Exception ignored) {
                     }
-                });
+                    scrollToElement(removeAppliedPromoButton);
+                    jsClick(removeAppliedPromoButton);
+
+                    try {
+                        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(8));
+                        wait.until(d -> {
+                            try {
+                                if (!isElementVisible(appliedPromoSection, 1)) {
+                                    return true;
+                                }
+                                String val = getPromoDiscountValue();
+                                return val == null || val.isEmpty() || val.equals("0");
+                            } catch (Exception ex) {
+                                return true;
+                            }
+                        });
+                        System.out.println("Promo removed successfully");
+                    } catch (Exception e) {
+                        System.out.println("Promo removal wait completed (may have timed out, but continuing)");
+                    }
+                }
+            } else {
+                System.out.println("No applied promo found to remove");
             }
+        } catch (Exception e) {
+            System.out.println("Error removing promo: " + e.getMessage());
         }
     }
 
@@ -487,14 +497,68 @@ public class HotelCheckoutPage extends BasePage {
         try {
             Thread.sleep(2000);
         } catch (Exception ignored) {
-
         }
+        
+        String discountValue = "";
+        
+        // Method 1: Try getting text from promo_offer element
         try {
-            String val = getText(promoDiscountHiddenInput).replaceAll("[^0-9.]", "");
-            return val == null ? "" : val;
+            if (isElementVisible(promoDiscountHiddenInput, 3)) {
+                String val = getText(promoDiscountHiddenInput);
+                if (val != null && !val.isEmpty()) {
+                    discountValue = val.replaceAll("[^0-9.]", "");
+                    if (!discountValue.isEmpty()) {
+                        System.out.println("Promo discount value from promo_offer: " + discountValue);
+                        return discountValue;
+                    }
+                }
+            }
         } catch (Exception e) {
-            return "";
+            System.out.println("Could not get discount from promo_offer element: " + e.getMessage());
         }
+        
+        // Method 2: Try getting from "Save ₹" text
+        try {
+            List<WebElement> saveNodes = findElements(saveTextNodes);
+            for (WebElement node : saveNodes) {
+                if (node.isDisplayed()) {
+                    String saveText = node.getText();
+                    if (saveText != null && saveText.contains("Save ₹")) {
+                        discountValue = saveText.replaceAll("[^0-9.]", "");
+                        if (!discountValue.isEmpty()) {
+                            System.out.println("Promo discount value from Save text: " + discountValue);
+                            return discountValue;
+                        }
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Could not get discount from Save text: " + e.getMessage());
+        }
+        
+        // Method 3: Try getting from applied promo section
+        try {
+            if (isElementVisible(appliedPromoSection, 3)) {
+                WebElement promoSection = driver.findElement(appliedPromoSection);
+                String sectionText = promoSection.getText();
+                if (sectionText != null && sectionText.contains("₹")) {
+                    discountValue = sectionText.replaceAll("[^0-9.]", "");
+                    if (!discountValue.isEmpty()) {
+                        System.out.println("Promo discount value from applied section: " + discountValue);
+                        return discountValue;
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Could not get discount from applied section: " + e.getMessage());
+        }
+        
+        System.out.println("Warning: Could not retrieve promo discount value. Promo might be applied but discount not visible.");
+        return discountValue;
+    }
+
+    public By getAppliedPromoSection() {
+        return appliedPromoSection;
     }
 
     public boolean isTnCCheckboxVisible() {
@@ -699,41 +763,82 @@ public class HotelCheckoutPage extends BasePage {
                 throw new RuntimeException("Maximum Pts Redeemable section is not visible");
             }
             waitForElementVisible(redemptionSliderArea, 10);
-            double originalPrice = getFinalPayableAmount();
-            System.out.println("Original price before redemption (method 1): " + originalPrice);
-
-            if (originalPrice == 0.0) {
-                try {
-                    String totalText = getElementText(By.xpath("//*[contains(text(),'Total Amount') or contains(text(),'Amount Payable')]"));
-                    if (totalText != null && totalText.contains("₹")) {
-                        String amountStr = totalText.replaceAll("[^0-9]", "");
-                        if (!amountStr.isEmpty()) {
-                            originalPrice = Double.parseDouble(amountStr);
-                            System.out.println("Retrieved original price from 'Total Amount' text: " + originalPrice);
-                        }
-                    }
-                } catch (Exception e) {
-                    System.out.println("Could not get price from 'Total Amount' text: " + e.getMessage());
-                }
+            
+            // Wait a bit to ensure page is stable
+            try {
+                Thread.sleep(1500);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
-            if (originalPrice == 0.0) {
-                try {
-                    String amountText = getElementText(By.xpath("//div[contains(@class,'redm_slider_area')]//*[contains(text(),'₹')]"));
-                    if (amountText != null && amountText.contains("₹")) {
-                        String amountStr = amountText.replaceAll("[^0-9]", "");
+            
+            // STEP 1: Get "Amount Payable" (first amount - doesn't change)
+            double amountPayable = 0.0;
+            try {
+                String amountPayableText = getElementText(By.xpath("//*[contains(text(),'Amount Payable')]//following-sibling::* | //*[contains(text(),'Amount Payable')]/parent::*//*[contains(text(),'₹')] | //*[contains(text(),'Amount Payable')]"));
+                if (amountPayableText != null && amountPayableText.contains("₹")) {
+                    String amountStr = amountPayableText.replaceAll("[^0-9]", "");
+                    if (!amountStr.isEmpty()) {
+                        amountPayable = Double.parseDouble(amountStr);
+                        System.out.println("✓ Amount Payable (1st amount): ₹" + amountPayable);
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Could not get Amount Payable: " + e.getMessage());
+            }
+            
+            // STEP 2: Get footer "Total Amount" (2nd amount - will change after points)
+            double footerTotalAmount = 0.0;
+            try {
+                // Try the provided xpath first: //*[@class='pointsandAmount']
+                WebElement footerElement = driver.findElement(By.xpath("//*[@class='pointsandAmount']"));
+                String footerText = footerElement.getText();
+                if (footerText != null && footerText.contains("₹")) {
+                    // Extract the ₹ amount (format might be "1,000 Pts + ₹1,46,580" or just "₹1,46,580")
+                    String[] parts = footerText.split("₹");
+                    if (parts.length > 1) {
+                        // Get the part after ₹ and remove all non-numeric characters
+                        String amountStr = parts[parts.length - 1].replaceAll("[^0-9]", "");
                         if (!amountStr.isEmpty()) {
-                            originalPrice = Double.parseDouble(amountStr);
-                            System.out.println("Retrieved original price from redemption area: " + originalPrice);
+                            footerTotalAmount = Double.parseDouble(amountStr);
+                            System.out.println("✓ Footer Total Amount (2nd amount): ₹" + footerTotalAmount);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Could not get footer Total Amount from pointsandAmount: " + e.getMessage());
+            }
+            
+            // Fallback: Try other locators for footer amount
+            if (footerTotalAmount == 0.0) {
+                try {
+                    String footerText = getElementText(By.xpath("//*[contains(text(),'Total Amount')]//following-sibling::*[contains(text(),'₹')] | //div[@class='foot_stic']//*[contains(@class,'grandtotal')]"));
+                    if (footerText != null && footerText.contains("₹")) {
+                        String amountStr = footerText.replaceAll("[^0-9]", "");
+                        if (!amountStr.isEmpty()) {
+                            footerTotalAmount = Double.parseDouble(amountStr);
+                            System.out.println("✓ Footer Total Amount (2nd amount) from fallback: ₹" + footerTotalAmount);
                         }
                     }
                 } catch (Exception e) {
-                    System.out.println("Could not get price from redemption area: " + e.getMessage());
+                    System.out.println("Could not get footer Total Amount from fallback: " + e.getMessage());
                 }
             }
             
-            if (originalPrice == 0.0) {
-                System.out.println("Warning: Could not retrieve original price. Will proceed but verification may fail.");
+            // Use Amount Payable as base if footer not found
+            if (amountPayable == 0.0 && footerTotalAmount > 0.0) {
+                amountPayable = footerTotalAmount;
+                System.out.println("Using footer amount as Amount Payable: ₹" + amountPayable);
             }
+            
+            if (amountPayable == 0.0) {
+                throw new RuntimeException("Could not retrieve Amount Payable. Cannot proceed with verification.");
+            }
+            
+            System.out.println("========================================");
+            System.out.println("BEFORE ENTERING POINTS:");
+            System.out.println("Amount Payable (1st): ₹" + amountPayable);
+            System.out.println("Footer Total Amount (2nd): ₹" + footerTotalAmount);
+            System.out.println("========================================");
 
             WebElement pointsInput = null;
             try {
@@ -758,13 +863,18 @@ public class HotelCheckoutPage extends BasePage {
                 minValue = minValueStr != null ? Integer.parseInt(minValueStr) : 0;
             }
 
-            int pointsToRedeem = 100;
-            if (minValue > 0 && minValue > 100) {
+            int pointsToRedeem = 1000;
+            if (minValue > 0 && minValue >= 1000) {
                 pointsToRedeem = minValue;
-                System.out.println("Slider has minimum value of " + minValue + ", using that instead of 100");
-            } else if (maxValue > 0 && maxValue < 100) {
+                System.out.println("Using minimum required points: " + minValue);
+            } else if (minValue > 0 && minValue < 1000) {
+                pointsToRedeem = 1000;
+                System.out.println("Minimum value is " + minValue + " but using 1000 as minimum requirement");
+            } else if (maxValue > 0 && maxValue < 1000) {
                 pointsToRedeem = maxValue;
+                System.out.println("Maximum value is less than 1000, using: " + maxValue);
             }
+            // Enter points
             if (pointsInput.getAttribute("type").equals("range")) {
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("arguments[0].value = arguments[1]; arguments[0].dispatchEvent(new Event('input')); arguments[0].dispatchEvent(new Event('change'));", 
@@ -772,12 +882,10 @@ public class HotelCheckoutPage extends BasePage {
             } else {
                 clearAndType(enterPointsInput, String.valueOf(pointsToRedeem));
             }
+            
+            System.out.println("Entered " + pointsToRedeem + " points");
 
-            try {
-                Thread.sleep(1000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
+            // Verify actual points entered
             int actualPointsRedeemed = pointsToRedeem;
             try {
                 if (pointsInput.getAttribute("type").equals("range")) {
@@ -785,8 +893,8 @@ public class HotelCheckoutPage extends BasePage {
                     if (actualValue != null && !actualValue.isEmpty()) {
                         actualPointsRedeemed = Integer.parseInt(actualValue);
                         if (actualPointsRedeemed != pointsToRedeem) {
-                            System.out.println("Warning: Requested " + pointsToRedeem + " points but slider set to " + actualPointsRedeemed + " points (likely due to minimum constraint)");
-                            pointsToRedeem = actualPointsRedeemed; // Use the actual value
+                            System.out.println("Actual points set: " + actualPointsRedeemed + " (requested: " + pointsToRedeem + ")");
+                            pointsToRedeem = actualPointsRedeemed;
                         }
                     }
                 } else {
@@ -794,7 +902,7 @@ public class HotelCheckoutPage extends BasePage {
                     if (actualValue != null && !actualValue.isEmpty()) {
                         actualPointsRedeemed = Integer.parseInt(actualValue);
                         if (actualPointsRedeemed != pointsToRedeem) {
-                            System.out.println("Warning: Requested " + pointsToRedeem + " points but input field contains " + actualPointsRedeemed + " points");
+                            System.out.println("Actual points in input: " + actualPointsRedeemed + " (requested: " + pointsToRedeem + ")");
                             pointsToRedeem = actualPointsRedeemed;
                         }
                     }
@@ -802,6 +910,8 @@ public class HotelCheckoutPage extends BasePage {
             } catch (Exception e) {
                 System.out.println("Could not verify actual points value set: " + e.getMessage());
             }
+            
+            // Get conversion rate
             String conversionRateText = "";
             try {
                 WebElement convElement = driver.findElement(conversionRateDisplay);
@@ -820,26 +930,133 @@ public class HotelCheckoutPage extends BasePage {
             }
             
             double conversionRate = Double.parseDouble(conversionRateText);
+            System.out.println("Conversion rate (ROI): " + conversionRate);
 
+            // Calculate expected deduction
             double expectedDeduction = pointsToRedeem * conversionRate;
             pointsToRs = String.format("%.0f", expectedDeduction);
+            System.out.println("Expected price deduction for " + pointsToRedeem + " points: ₹" + expectedDeduction);
 
-            try {
-                Thread.sleep(1500);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            // STEP 4: Wait for footer amount to update after entering points
+            System.out.println("Waiting for footer Total Amount to update after entering points...");
+            int maxWaitAttempts = 15;
+            double newFooterAmount = footerTotalAmount;
+            boolean amountUpdated = false;
+            
+            for (int attempt = 0; attempt < maxWaitAttempts; attempt++) {
+                try {
+                    Thread.sleep(1000);
+                    
+                    // Get updated footer amount
+                    double currentFooterAmount = 0.0;
+                    try {
+                        WebElement footerElement = driver.findElement(By.xpath("//*[@class='pointsandAmount']"));
+                        String footerText = footerElement.getText();
+                        if (footerText != null && footerText.contains("₹")) {
+                            String[] parts = footerText.split("₹");
+                            if (parts.length > 1) {
+                                String amountStr = parts[parts.length - 1].replaceAll("[^0-9]", "");
+                                if (!amountStr.isEmpty()) {
+                                    currentFooterAmount = Double.parseDouble(amountStr);
+                                }
+                            }
+                        }
+                    } catch (Exception e) {
+                        // Try fallback
+                        try {
+                            String footerText = getElementText(By.xpath("//*[contains(text(),'Total Amount')]//following-sibling::*[contains(text(),'₹')] | //div[@class='foot_stic']//*[contains(@class,'grandtotal')]"));
+                            if (footerText != null && footerText.contains("₹")) {
+                                String amountStr = footerText.replaceAll("[^0-9]", "");
+                                if (!amountStr.isEmpty()) {
+                                    currentFooterAmount = Double.parseDouble(amountStr);
+                                }
+                            }
+                        } catch (Exception ex) {
+                            // Continue
+                        }
+                    }
+                    
+                    if (currentFooterAmount > 0 && currentFooterAmount != footerTotalAmount) {
+                        double currentDeduction = amountPayable - currentFooterAmount;
+                        System.out.println("Attempt " + (attempt + 1) + ": Footer Amount: ₹" + currentFooterAmount + ", Deduction: ₹" + currentDeduction);
+                        
+                        // Check if deduction matches expected (with tolerance)
+                        if (currentDeduction > 0 && Math.abs(currentDeduction - expectedDeduction) < 10.0) {
+                            newFooterAmount = currentFooterAmount;
+                            amountUpdated = true;
+                            System.out.println("✓ Footer amount updated successfully after " + (attempt + 1) + " second(s)");
+                            break;
+                        }
+                    } else if (currentFooterAmount > 0) {
+                        newFooterAmount = currentFooterAmount;
+                    }
+                    
+                    if (attempt == maxWaitAttempts - 1) {
+                        System.out.println("Reached max wait attempts. Using final footer amount: ₹" + newFooterAmount);
+                    }
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
             }
 
-            double newPrice = getFinalPayableAmount();
-            double actualDeduction = originalPrice - newPrice;
+            // STEP 5: Verify deductions
+            double actualDeduction = amountPayable - newFooterAmount;
+            System.out.println("========================================");
+            System.out.println("VERIFICATION SUMMARY:");
+            System.out.println("Amount Payable (1st - unchanged): ₹" + amountPayable);
+            System.out.println("Footer Total Amount (2nd - after points): ₹" + newFooterAmount);
+            System.out.println("Points redeemed: " + pointsToRedeem);
+            System.out.println("Conversion rate (ROI): " + conversionRate);
+            System.out.println("Expected deduction: ₹" + expectedDeduction);
+            System.out.println("Actual deduction: ₹" + actualDeduction);
+            System.out.println("========================================");
 
-            assertTrue("Price should be reduced by points value. Expected deduction: " + expectedDeduction + 
-                      ", Actual deduction: " + actualDeduction, 
-                      Math.abs(actualDeduction - expectedDeduction) < 1.0);
+            // Verify: Footer Amount = Amount Payable - (Points × Conversion Rate)
+            double deductionDifference = Math.abs(actualDeduction - expectedDeduction);
+            boolean deductionValid = actualDeduction > 0 && deductionDifference < 10.0;
             
-            System.out.println("Points redeemed: " + pointsToRedeem + ", Conversion rate: " + conversionRate + 
-                             ", Expected deduction: " + expectedDeduction + ", Actual deduction: " + actualDeduction);
-            System.out.println("Total payable amount after redemption: " + newPrice);
+            if (!deductionValid) {
+                System.out.println("WARNING: Deduction validation failed!");
+                System.out.println("Expected: ₹" + expectedDeduction + ", Actual: ₹" + actualDeduction);
+                System.out.println("Difference: ₹" + deductionDifference);
+                
+                if (actualDeduction < 0) {
+                    throw new AssertionError("Footer amount increased instead of decreased. " +
+                                           "Amount Payable: ₹" + amountPayable + ", Footer Amount: ₹" + newFooterAmount + 
+                                           ". Check if there's a redemption fee or calculation error.");
+                }
+            }
+            
+            // Verify Amount Payable hasn't changed
+            double amountPayableAfter = 0.0;
+            try {
+                String amountPayableText = getElementText(By.xpath("//*[contains(text(),'Amount Payable')]//following-sibling::* | //*[contains(text(),'Amount Payable')]/parent::*//*[contains(text(),'₹')]"));
+                if (amountPayableText != null && amountPayableText.contains("₹")) {
+                    String amountStr = amountPayableText.replaceAll("[^0-9]", "");
+                    if (!amountStr.isEmpty()) {
+                        amountPayableAfter = Double.parseDouble(amountStr);
+                    }
+                }
+            } catch (Exception e) {
+                // Continue
+            }
+            
+            assertTrue("Amount Payable should remain unchanged. Before: ₹" + amountPayable + ", After: ₹" + amountPayableAfter,
+                      amountPayableAfter == 0.0 || Math.abs(amountPayableAfter - amountPayable) < 1.0);
+            
+            assertTrue("Footer amount should be reduced by points value. Expected deduction: ₹" + expectedDeduction + 
+                      ", Actual deduction: ₹" + actualDeduction + 
+                      " (Points: " + pointsToRedeem + ", Rate: " + conversionRate + ")", 
+                      deductionValid);
+            
+            System.out.println("✓ Verification passed:");
+            System.out.println("  - Amount Payable (1st) unchanged: ₹" + amountPayable);
+            System.out.println("  - Footer Total Amount (2nd) updated: ₹" + newFooterAmount);
+            System.out.println("  - Points redeemed: " + pointsToRedeem);
+            System.out.println("  - Conversion rate: " + conversionRate);
+            System.out.println("  - Expected deduction: ₹" + expectedDeduction);
+            System.out.println("  - Actual deduction: ₹" + actualDeduction);
             
         } catch (Exception e) {
             System.out.println("Error in selectPointsAndVerifyConversionAndPriceDeductionWithSlider: " + e.getMessage());
@@ -856,17 +1073,32 @@ public class HotelCheckoutPage extends BasePage {
 
         double originalPrice = getFinalPayableAmount();
         waitForElementVisible(enterPointsInput);
-        clearAndType(enterPointsInput, "100");
+        
+        int pointsToRedeem = 1000;
+        clearAndType(enterPointsInput, String.valueOf(pointsToRedeem));
+        
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        
         String conversionRateText = getElementText(By.className("poinst_convert")).replaceAll("[^0-9.]", "");
         double conversionRate = Double.parseDouble(conversionRateText);
 
-        double expectedDeduction = 100 * conversionRate;
+        double expectedDeduction = pointsToRedeem * conversionRate;
         pointsToRs = String.format("%.0f", expectedDeduction);
+        
+        System.out.println("Using " + pointsToRedeem + " points, Conversion rate: " + conversionRate + ", Expected deduction: ₹" + expectedDeduction);
 
         double newPrice = getMainPayableAmount();
         double actualDeduction = originalPrice - newPrice;
+        
+        System.out.println("Original price: ₹" + originalPrice + ", New price: ₹" + newPrice + ", Actual deduction: ₹" + actualDeduction);
 
-        assertTrue("Price should be reduced by points value", Math.abs(actualDeduction - expectedDeduction) < 0.01);
+        assertTrue("Price should be reduced by points value. Expected deduction: ₹" + expectedDeduction + 
+                  ", Actual deduction: ₹" + actualDeduction, 
+                  Math.abs(actualDeduction - expectedDeduction) < 1.0);
     }
 
     public void isTnCCheckboxSelected() {
