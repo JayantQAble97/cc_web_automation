@@ -214,13 +214,10 @@ public class HotelDetailsResultPage extends BasePage {
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
-            
-            // Check for Room Rate Error
             if (isRoomRateErrorDisplayed()) {
                 System.out.println("WARNING: Hotel at index " + currentIndex + " has Room Rate Error.");
                 System.out.println("  - Found 'Oops! That Room Rate Isn't Available' message");
-                
-                // Get and print error description if available
+
                 try {
                     if (isElementVisible(roomRateErrorDescription, 3)) {
                         String errorDesc = getElementText(roomRateErrorDescription);
@@ -229,15 +226,9 @@ public class HotelDetailsResultPage extends BasePage {
                 } catch (Exception e) {
                     System.out.println("  - Error Description: We're sorry, but the rate you selected for this room is no longer available. Please choose another rate.");
                 }
-                
-                // Take screenshot of the error
                 ScreenshotUtils.captureErrorScreenshot(driver, "RoomRateError_HotelIndex_" + currentIndex);
-                
-                // Click Go Back button and ensure we're back on listing page
                 clickGoBackButtonAndReturnToListing();
                 waitForSRPLoader();
-                
-                // Try next hotel
                 currentIndex++;
                 hotelsTried++;
                 continue;
@@ -274,7 +265,6 @@ public class HotelDetailsResultPage extends BasePage {
 
     public boolean isRoomRateErrorDisplayed() {
         try {
-            // Check for Room Rate Error heading
             return isElementVisible(roomRateErrorHeading, 5);
         } catch (Exception e) {
             return false;
@@ -287,7 +277,6 @@ public class HotelDetailsResultPage extends BasePage {
                 return getElementText(roomRateErrorDescription);
             }
         } catch (Exception e) {
-            // Return default message if not found
         }
         return "We're sorry, but the rate you selected for this room is no longer available. Please choose another rate.";
     }
@@ -328,18 +317,14 @@ public class HotelDetailsResultPage extends BasePage {
     
     public void clickBackArrowOnHotelDetails() {
         try {
-            // Try multiple ways to click back arrow
             if (isElementVisible(backArrowOnHotelDetails, 5)) {
                 jsClick(backArrowOnHotelDetails);
                 System.out.println("Clicked back arrow on hotel details page");
             } else {
-                // Try JavaScript goBack() function as fallback
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("if(typeof goBack === 'function') { goBack(); }");
                 System.out.println("Executed goBack() via JavaScript");
             }
-            
-            // Wait a bit and switch back to listing page window
             try {
                 Thread.sleep(1000);
                 ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
@@ -352,7 +337,6 @@ public class HotelDetailsResultPage extends BasePage {
             }
         } catch (Exception e) {
             System.out.println("Failed to click back arrow: " + e.getMessage());
-            // Try JavaScript as last resort
             try {
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("if(typeof goBack === 'function') { goBack(); }");
