@@ -741,7 +741,7 @@ public class HotelCheckoutPage extends BasePage {
             if (cardRadios.size() < 2) {
                 throw new RuntimeException("Less than 2 cards found in the list. Found: " + cardRadios.size());
             }
-            WebElement secondCard = cardRadios.get(0);
+            WebElement secondCard = cardRadios.get(1);
             jsScrollToElement(secondCard);
             jsClick(secondCard);
             waitForElementVisible(redemptionSliderArea, 5);
@@ -774,7 +774,7 @@ public class HotelCheckoutPage extends BasePage {
             // STEP 1: Get "Amount Payable" (first amount - doesn't change)
             double amountPayable = 0.0;
             try {
-                String amountPayableText = getElementText(By.xpath("//*[contains(text(),'Amount Payable')]//following-sibling::* | //*[contains(text(),'Amount Payable')]/parent::*//*[contains(text(),'₹')] | //*[contains(text(),'Amount Payable')]"));
+                String amountPayableText = getElementText(By.xpath("//*[contains(@class,'payable_price_txt ')]/strong"));
                 if (amountPayableText != null && amountPayableText.contains("₹")) {
                     String amountStr = amountPayableText.replaceAll("[^0-9]", "");
                     if (!amountStr.isEmpty()) {

@@ -94,7 +94,6 @@ Feature: Hotel Details Page functionality
     And User enter the OTP as "<OTP>", and clicks Pay Button and redirect to Booking confirmation page
     And I click on OK button and verify the Details on Booking Confirmation Page
     And I click on Download Itinerary button to checking is clickable and download the Voucher successfully
-    #Then User verifies the Hotel booking details from My Account section
     Then User verify the booking details from My Account section
     And User verifies downloading the Hotel Invoice Receipt
     And User cancels the Hotel booking from My Account section
