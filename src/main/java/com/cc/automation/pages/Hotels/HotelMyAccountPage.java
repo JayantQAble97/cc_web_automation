@@ -22,7 +22,7 @@ public class HotelMyAccountPage extends BasePage {
     By bookingIDCancelPage = By.xpath("//*[@class='cancellation_page']//div[@class='ref_number']/div[@class='rows_cancel']/strong");
     By proceedToCancelButtonCancelPage = By.xpath("//*[@data-target='#confirm_cancel'][text()='Proceed to cancel']");
     By confirmCancelButtonCancelPage = By.xpath("//*[text()='Confirm Cancellation']");
-    By paidAmountCancelPage = By.xpath("(//div[@class='row']//p[@class='refnd_amt refundtext'])[3]");
+    By paidAmountCancelPage = By.xpath("//*[@class='grand_total_num']");
     By bookingStatusPostCancel = By.xpath("//*[@class='bookng_sts bookng_sts_htl']");
     By cancelledFilter = By.xpath("//div[contains(@class,'account_new')]//a[@class='fliterItem' and text()='Cancelled']");
     // GST invoice modal locators (more robust: use contains(@class,'gstInvoiceModal'))
@@ -77,6 +77,7 @@ public class HotelMyAccountPage extends BasePage {
         scrollToElement(proceedToCancelButtonCancelPage);
         jsClick(proceedToCancelButtonCancelPage);
         waitForElementClickable(confirmCancelButtonCancelPage);
+        click(confirmCancelButtonCancelPage);
         String amountPaidText = getElementText(paidAmountCancelPage);
 
         String expectedAmount = HotelPaymentGatewayPage.finalAmountFooter;
@@ -88,7 +89,7 @@ public class HotelMyAccountPage extends BasePage {
                     amountPaidText.contains(expectedAmount)
             );
         }
-        jsClick(confirmCancelButtonCancelPage);
+        //jsClick(confirmCancelButtonCancelPage);
         waitForElementVisible(bookingStatusPostCancel);
         String cancelledStatusText = getElementText(bookingStatusPostCancel);
         Assert.assertTrue("Booking status is not Cancelled. Actual: " + cancelledStatusText, cancelledStatusText.contains("CANCELLED"));
