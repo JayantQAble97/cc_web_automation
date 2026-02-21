@@ -132,6 +132,7 @@ public class HotelCheckoutPage extends BasePage {
 
     By payNowCheckBox = By.id("terms_cond1");
     By continuePayNow = By.id("trigger_submit_form");
+    By payNowLoader = By.xpath("//div[contains(@class,'spinner-border') and contains(@class,'pay_now_loader')]");
     By promoCodeInput = By.id("code");
     By applyPromoButton = By.xpath("(//span[@role='button'][contains(@class,'apply_manual_promo')][text()='apply'])[1]");
     By appliedPromoSection = By.xpath("(//*[contains(@class,'box_auto_tick')])[1]");
@@ -179,9 +180,6 @@ public class HotelCheckoutPage extends BasePage {
     }
 
     public void clickPayNowButton() {
-        guestDetailsPage.waitForPageLoadComplete();
-        guestDetailsPage.handleMarketingPopup();
-
         String env = ConfigReader.get("env");
         By payNowLocator;
         if (env != null && env.equalsIgnoreCase("prod")) {
@@ -193,7 +191,8 @@ public class HotelCheckoutPage extends BasePage {
         boolean buttonClicked = false;
         Exception lastException = null;
         try {
-            WebElement button = waitForElementClickable(payNowLocator);
+            WebElement button = waitForElementVisible(payNowLocator);
+            jsScrollToElement(button);
             jsClick(button);
             System.out.println("Pay Now button clicked successfully");
             buttonClicked = true;
@@ -201,6 +200,7 @@ public class HotelCheckoutPage extends BasePage {
             System.out.println("Primary locator failed: " + e.getMessage());
             lastException = e;
         }
+
     }
 
     public void clickOnCheckBox(){
@@ -215,73 +215,57 @@ public class HotelCheckoutPage extends BasePage {
     }
 
     public void clickOnContinueAfterPayNow(){
+        // Wait for popup to appear and click Continue button
         WebElement continueButton = waitForElementVisible(continuePayNow);
         jsScrollToElement(continueButton);
         jsClick(continueButton);
+        System.out.println("Continue button clicked on popup");
+        
+        // Wait for popup to close (element becomes invisible)
+        try {
+            waitForElementToDisappear(continuePayNow);
+            System.out.println("Popup closed after clicking Continue");
+        } catch (Exception e) {
+            System.out.println("Popup may have already closed or not found: " + e.getMessage());
+        }
+        
+        // Wait for loader on PayNow button to disappear
+        waitForPayNowLoaderToDisappear();
+    }
+    
+    private void waitForPayNowLoaderToDisappear() {
+        try {
+            // Wait for loader to appear (it might take a few seconds to appear after clicking Continue)
+            System.out.println("Waiting for PayNow loader to appear (if present)...");
+            boolean loaderAppeared = isElementVisible(payNowLoader, 10);
+            
+            if (loaderAppeared) {
+                System.out.println("PayNow loader detected, waiting for it to disappear (this may take 5-10 minutes)...");
+                // Wait for loader to disappear (wait up to 10 minutes = 600 seconds)
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(600));
+                wait.until(ExpectedConditions.invisibilityOfElementLocated(payNowLoader));
+                System.out.println("PayNow loader disappeared successfully");
+            } else {
+                System.out.println("PayNow loader not detected within 10 seconds, proceeding to check payment page...");
+            }
+        } catch (Exception e) {
+            System.out.println("Error waiting for PayNow loader to disappear: " + e.getMessage());
+            // Continue anyway - loader might not be present or page might have loaded
+        }
     }
 
     public boolean verifyPaymentGatewayPageOpened() {
-        try {
-            waitForPageLoad();
-            try {
-                Thread.sleep(3000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            try {
-                WebElement title = waitForElementVisible(paymentPageTitle);
-                String titleText = title.getText();
-                return true;
-            } catch (Exception primaryException) {
-                System.out.println("Primary locator timed out after 15 seconds, trying fallback locators...");
-
-                try {
-                    Thread.sleep(2000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                By[] fallbackLocators = {
-                    By.xpath("//*[@class='rightBarHeader amount']/div[@class='amount-title']"),
-                    By.xpath("//*[@class='rightBarHeader amount']//div[@class='amount-title']"),
-                    By.xpath("//div[contains(@class,'rightBarHeader')]//div[contains(@class,'amount-title')]"),
-                    By.xpath("//*[contains(@class,'pymtns-type-accordian')]"),
-                    finalAmountFooterPaymentPage
-                };
-
-                for (By fallbackLocator : fallbackLocators) {
-                    try {
-                        System.out.println("Trying fallback locator: " + fallbackLocator);
-                        if (isElementVisible(fallbackLocator, 10)) {
-                            WebElement element = driver.findElement(fallbackLocator);
-                            if (element.isDisplayed()) {
-                                String elementText = element.getText();
-                                System.out.println("Payment Gateway Page opened successfully. Found element: " + fallbackLocator + ", Text: " + elementText);
-                                return true;
-                            }
-                        }
-                    } catch (Exception e) {
-                        System.out.println("Fallback locator failed: " + e.getMessage());
-                    }
-                }
-                try {
-                    String currentUrl = driver.getCurrentUrl();
-                    System.out.println("Current URL: " + currentUrl);
-                    
-                    if (currentUrl != null && (currentUrl.contains("payment") || currentUrl.contains("gateway") || 
-                        currentUrl.contains("razorpay") || currentUrl.contains("payu"))) {
-                        System.out.println("Payment Gateway Page opened successfully (verified by URL)");
-                        return true;
-                    }
-                } catch (Exception e) {
-                    System.out.println("Could not verify by URL: " + e.getMessage());
-                }
-                
-                System.out.println("Payment Gateway Page not displayed - none of the expected elements found");
-                return false;
-            }
-        } catch (Exception e) {
-            System.out.println("Payment Gateway Page verification failed: " + e.getMessage());
-            e.printStackTrace();
+        // First ensure PayNow loader has disappeared (in case it's still visible)
+        waitForPayNowLoaderToDisappear();
+        
+        // Wait for payment page title to be visible (wait up to 10 minutes = 600 seconds)
+        // The payment page can take 5-10 minutes to load, so we need to wait longer
+        System.out.println("Waiting for Payment Gateway Page title to appear (this may take 5-10 minutes)...");
+        if (isElementVisible(paymentPageTitle, 600)) {
+            System.out.println("Payment Gateway Page opened successfully - Page title is visible");
+            return true;
+        } else {
+            System.out.println("Payment Gateway Page did not open - Page title not visible after waiting 10 minutes");
             return false;
         }
     }

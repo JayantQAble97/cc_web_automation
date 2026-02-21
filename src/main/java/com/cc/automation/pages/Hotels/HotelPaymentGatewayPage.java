@@ -23,7 +23,7 @@ import static java.lang.Thread.sleep;
 public class HotelPaymentGatewayPage extends BasePage {
 
     By cardsOption = By.xpath("//span[@data-testid='Pay Via Card'] | //*[contains(text(),'Cards')]");
-    By cardPageTitle = By.xpath("//*[text()='Card']");
+    By cardPageTitle = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)']");
     By cardNumberTextBox = By.xpath("//input[@name='card.number'] | //input[@name='cardNumber']");
     By cardExpiryTextBox = By.xpath("//input[@name='card.expiry'] | //input[@name='cardExpiry']");
     By cardCvvTextBox = By.xpath("//input[@name='card.cvv'] | //input[@name='cardCvv']");
@@ -106,6 +106,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     By voucherPageTripstaccEmail = By.xpath("//td[@class='vouchr_addrs']//a[contains(@href,'mailto')]");
     By voucherPageTripstaccPhone = By.xpath("//td[@class='cnt_info']//a");
     By contactNumberInput = By.xpath("//input[@name='contact']");
+    By selectedCard = By.xpath("//*[@class='l1Item__content']/p[text()='Cards (Credit/Debit)']");
 
     public static String bookingHotelID;
     public static String finalAmountFooter;
@@ -117,6 +118,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     }
 
     public void selectCardPaymentMethod() {
+        clickOnSelectedCard();
         if (!isElementVisible(cardNumberTextBox, 3)) {
             if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 3)) {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
@@ -127,8 +129,55 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (isElementVisible(contactNumberInput, 5)) {
                 clearAndType(contactNumberInput, "96422429644");
             }
-            WebElement selectedCardOption = waitForElementVisible(cardsOption);
-            jsClick(selectedCardOption);
+/*            WebElement selectedCardOption = waitForElementVisible(cardsOption);
+            jsClick(selectedCardOption);*/
+        }
+    }
+
+    public void clickOnSelectedCard(){
+        try {
+            // Wait for the card option to be visible (wait up to 15 seconds)
+            System.out.println("Waiting for 'Cards (Credit/Debit)' option to be visible...");
+            waitForElementVisible(selectedCard, 15);
+            
+            WebElement cardOption = waitForElementVisible(selectedCard);
+            
+            // Scroll to element to ensure it's in view
+            jsScrollToElement(cardOption);
+            
+            // Try clicking the element itself first
+            try {
+                // Wait for element to be clickable
+                waitForElementClickable(selectedCard);
+                jsClick(cardOption);
+                System.out.println("Clicked on 'Cards (Credit/Debit)' option using JavaScript");
+            } catch (Exception e) {
+                System.out.println("Direct click failed, trying to click parent element: " + e.getMessage());
+                // If direct click fails, try clicking the parent element
+                try {
+                    WebElement parentElement = cardOption.findElement(By.xpath("./.."));
+                    jsScrollToElement(parentElement);
+                    jsClick(parentElement);
+                    System.out.println("Clicked on parent element of 'Cards (Credit/Debit)' option");
+                } catch (Exception e2) {
+                    System.out.println("Parent click also failed, trying regular click: " + e2.getMessage());
+                    // Last resort: try regular click
+                    cardOption.click();
+                    System.out.println("Clicked on 'Cards (Credit/Debit)' option using regular click");
+                }
+            }
+            
+            // Wait a moment for the page to respond
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            
+        } catch (Exception e) {
+            System.out.println("Error clicking on 'Cards (Credit/Debit)' option: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
         }
     }
 

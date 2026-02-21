@@ -15,6 +15,7 @@ public class HotelPaymentGatewaySteps {
 
     @And("I choose a payment method from available options")
     public void choosePaymentMethod() {
+        //paymentGatewayPage.clickOnSelectedCard();
         paymentGatewayPage.selectCardPaymentMethod();
         System.out.println("Selected payment method: Cards (Credit/Debit)");
     }
