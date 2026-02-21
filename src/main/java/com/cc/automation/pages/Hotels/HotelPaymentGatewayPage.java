@@ -78,8 +78,6 @@ public class HotelPaymentGatewayPage extends BasePage {
     By voucherPageHotelRating = By.xpath("//td[@class='htl_dtl']//ul[contains(@class,'star')]");
     By voucherPageCheckInDate = By.xpath("//span[@class='chck_n']");
     By voucherPageCheckOutDate = By.xpath("//span[@class='chck_n_o']");
-
-    // Locators for My Account tabs
     By upcomingTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Upcoming'] | //ul[contains(@class,'flex')]//a[contains(@href,'upcoming')]");
     By completedTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Completed'] | //ul[contains(@class,'flex')]//a[contains(@href,'completed')]");
     By cancelledTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Cancelled'] | //ul[contains(@class,'flex')]//a[contains(@href,'cancelled')]");
@@ -129,31 +127,19 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (isElementVisible(contactNumberInput, 5)) {
                 clearAndType(contactNumberInput, "96422429644");
             }
-/*            WebElement selectedCardOption = waitForElementVisible(cardsOption);
-            jsClick(selectedCardOption);*/
         }
     }
 
     public void clickOnSelectedCard(){
         try {
-            // Wait for the card option to be visible (wait up to 15 seconds)
-            System.out.println("Waiting for 'Cards (Credit/Debit)' option to be visible...");
             waitForElementVisible(selectedCard, 15);
-            
             WebElement cardOption = waitForElementVisible(selectedCard);
-            
-            // Scroll to element to ensure it's in view
             jsScrollToElement(cardOption);
-            
-            // Try clicking the element itself first
             try {
-                // Wait for element to be clickable
                 waitForElementClickable(selectedCard);
                 jsClick(cardOption);
-                System.out.println("Clicked on 'Cards (Credit/Debit)' option using JavaScript");
             } catch (Exception e) {
                 System.out.println("Direct click failed, trying to click parent element: " + e.getMessage());
-                // If direct click fails, try clicking the parent element
                 try {
                     WebElement parentElement = cardOption.findElement(By.xpath("./.."));
                     jsScrollToElement(parentElement);
@@ -161,19 +147,10 @@ public class HotelPaymentGatewayPage extends BasePage {
                     System.out.println("Clicked on parent element of 'Cards (Credit/Debit)' option");
                 } catch (Exception e2) {
                     System.out.println("Parent click also failed, trying regular click: " + e2.getMessage());
-                    // Last resort: try regular click
                     cardOption.click();
                     System.out.println("Clicked on 'Cards (Credit/Debit)' option using regular click");
                 }
             }
-            
-            // Wait a moment for the page to respond
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            
         } catch (Exception e) {
             System.out.println("Error clicking on 'Cards (Credit/Debit)' option: " + e.getMessage());
             e.printStackTrace();
@@ -190,11 +167,6 @@ public class HotelPaymentGatewayPage extends BasePage {
             System.out.println("Card Details Page NOT displayed");
             return false;
         }
-    }
-
-    public void clickCardsPayU() {
-        waitForElementClickable(cardsOption);
-        click(cardsOption);
     }
 
     public void enterCardDetailsPayU(String CardNumber, String expiryDate, String cvv) {
