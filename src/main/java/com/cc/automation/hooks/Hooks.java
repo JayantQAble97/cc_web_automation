@@ -136,7 +136,7 @@ public class Hooks {
         }
     }
 
-/*    @After
+    @After
     public void tearDown(Scenario scenario) {
         if (driver != null) {
             try {
@@ -176,7 +176,7 @@ public class Hooks {
                 }
             }
         }
-    }*/
+    }
 
     private void addSystemInfo(String env) {
         if (!systemInfoAdded && extent != null) {
