@@ -89,7 +89,6 @@ public class HotelMyAccountPage extends BasePage {
                     amountPaidText.contains(expectedAmount)
             );
         }
-        //jsClick(confirmCancelButtonCancelPage);
         waitForElementVisible(bookingStatusPostCancel);
         String cancelledStatusText = getElementText(bookingStatusPostCancel);
         Assert.assertTrue("Booking status is not Cancelled. Actual: " + cancelledStatusText, cancelledStatusText.contains("CANCELLED"));
