@@ -116,28 +116,72 @@ public class HotelPaymentGatewayPage extends BasePage {
     }
 
     public void selectCardPaymentMethod() {
+        // Wait a moment to ensure payment page is fully loaded before trying to click options
+        System.out.println("Waiting for payment page to fully load before selecting payment method...");
+        try {
+            Thread.sleep(3000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        
+        // Click on the card payment option
+        System.out.println("Clicking on 'Cards (Credit/Debit)' payment option...");
         clickOnSelectedCard();
-        if (!isElementVisible(cardNumberTextBox, 3)) {
-            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 3)) {
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-                By.cssSelector("iframe.razorpay-checkout-frame");
-                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
-                driver.switchTo().frame(razorpayFrame);
-            }
+        
+        // Wait a moment for the page to start loading after click
+        try {
+            Thread.sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        
+        // Wait for the card details page to load (wait up to 30 seconds)
+        // First check if card page title is visible (for PayU)
+        boolean cardPageLoaded = isElementVisible(cardPageTitle, 30);
+        
+        // Also check if card number textbox is visible (indicates card details form is loaded)
+        boolean cardFormLoaded = isElementVisible(cardNumberTextBox, 30);
+        
+        if (cardPageLoaded || cardFormLoaded) {
+            System.out.println("Card details page loaded successfully");
+            // For PayU gateway, check if contact number input is needed
             if (isElementVisible(contactNumberInput, 5)) {
                 clearAndType(contactNumberInput, "96422429644");
+                System.out.println("Entered contact number for PayU");
+            }
+        } else {
+            // If card details page is not loaded, check if it's Razorpay gateway
+            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 5)) {
+                System.out.println("Razorpay gateway detected, switching to iframe...");
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
+                driver.switchTo().frame(razorpayFrame);
+                // For Razorpay, wait for cards option
+                if (isElementVisible(cardsOption, 15)) {
+                    WebElement cardsOptionElement = waitForElementVisible(cardsOption);
+                    jsClick(cardsOptionElement);
+                    System.out.println("Clicked on Razorpay Cards option");
+                }
+            } else {
+                System.out.println("Warning: Card details page elements not found after waiting");
             }
         }
     }
 
     public void clickOnSelectedCard(){
         try {
-            waitForElementVisible(selectedCard, 15);
+            // Wait for payment options to load (wait up to 10 minutes = 600 seconds)
+            // Payment options may take 5-10 minutes to appear after payment page title is visible
+            System.out.println("Waiting for 'Cards (Credit/Debit)' option to appear (this may take 5-10 minutes)...");
+            waitForElementVisible(selectedCard, 600);
+            
             WebElement cardOption = waitForElementVisible(selectedCard);
             jsScrollToElement(cardOption);
+            
             try {
                 waitForElementClickable(selectedCard);
                 jsClick(cardOption);
+                System.out.println("Successfully clicked on 'Cards (Credit/Debit)' option");
             } catch (Exception e) {
                 System.out.println("Direct click failed, trying to click parent element: " + e.getMessage());
                 try {
