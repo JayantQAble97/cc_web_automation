@@ -51,7 +51,6 @@ public class HotelCheckoutPage extends BasePage {
     By tcCheckbox = By.id("terms_cond1");
     By tcLink = By.xpath("//div[contains(@class,'terms-condition')]//a[@id='openTermsexampleModal']");
     By removePromoButton = By.xpath("//button[@class='fldapplybtn close_btn']");
-    //By cashPointsToggle = By.xpath("//div//label[@class='switchtoggle']");
     By enterPointsInput = By.xpath("//*[@class='point_pls']//input[@id='point_data_value']");
     By selectCardToPaySection = By.xpath("//*[contains(text(),'SELECT CARD TO PAY WITH POINTS') or contains(text(),'Select Card TO pay with points')]");
     By cardRadioButtons = By.xpath("//input[@type='radio' and @name='my_code']");
@@ -143,15 +142,6 @@ public class HotelCheckoutPage extends BasePage {
     By promoLoadingSpinner = By.xpath("//div[contains(@class,'loading_apply')]//i[@class='fas fa-circle-notch fa-spin']");
     By appliedPromoButtons = By.xpath("//*[text()='Applied']");
     By availablePromoButtons = By.xpath("//div[contains(@class,'promo_code')]//a[contains(@class,'promo-btn') and (text()='Apply' or contains(translate(text(), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz'),'apply'))] | //div[contains(@class,'promo_list')]//div[contains(@class,'promo_code')]//a[contains(@class,'btnapply') and not(contains(@class,'applied'))]");
-   // By promoDiscountHiddenInput = By.xpath("//div[contains(@class,'promo_discount_val')]");
-    //By saveTextNodes = By.xpath("//*[contains(normalize-space(.),'Save ₹')]");
-    //By earnPointsText = By.xpath("//div[contains(@class,'earnpointanimation')]//p[@id='earnPtsText']");
-    //By changeCardButton = By.xpath("//button[contains(@class,'open_card_list_modal') or contains(@class,'Change Card') or contains(normalize-space(.),'Change Card')]");
-    //By cardListItems = By.xpath("//div[contains(@class,'frst_wlth')]");
-    //By tcCheckbox = By.xpath("//label[@for='terms_cond1']");
-    //By tcLink = By.xpath("//div[contains(@class,'terms-condition')]//a[@id='openTermsexampleModal']");
-    //By cashPointsToggle = By.xpath("//div//label[@class='switchtoggle']");
-    //By enterPointsInput = By.id("point_data_value");
     By checkoutBackButton = By.xpath("//span[@class='back_arrow_chk']");
     By paymentPageBackButton = By.cssSelector("[data-testid='nav-back']");
     By yesExitButton = By.xpath("//button[@data-testid='confirm-positive']");
@@ -1725,13 +1715,11 @@ public class HotelCheckoutPage extends BasePage {
             if (isElementVisible(hotelDetailsModalCloseButton, 5)) {
                 jsClick(hotelDetailsModalCloseButton);
                 System.out.println("Clicked on close button to close hotel details popup");
-                //Thread.sleep(1000);
                 System.out.println("Hotel details popup closed successfully");
             } else {
                 System.out.println("Close button not found, trying alternative method");
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("document.getElementById('newhotel_detail').querySelector('button[data-bs-dismiss=\"modal\"]')?.click();");
-                //Thread.sleep(1000);
             }
         } catch (Exception e) {
             System.out.println("Error closing hotel details popup: " + e.getMessage());
@@ -1879,13 +1867,11 @@ public class HotelCheckoutPage extends BasePage {
                 if (isElementVisible(roomDetailsCloseButton, 5)) {
                     jsClick(roomDetailsCloseButton);
                     System.out.println("Clicked on close button to close Room details popup");
-                    //Thread.sleep(1000);
                     System.out.println("Room details popup closed successfully");
                 } else {
                     System.out.println("Close button not found, trying alternative method");
                     JavascriptExecutor js = (JavascriptExecutor) driver;
                     js.executeScript("var modal = document.querySelector('.roomAmentiesmodal.show'); if(modal) { var closeBtn = modal.querySelector('button[data-bs-dismiss=\"modal\"], button.close, button#cls_room_dtls'); if(closeBtn) closeBtn.click(); }");
-                    //Thread.sleep(1000);
                     System.out.println("Room details popup closed using alternative method");
                 }
 
@@ -1903,10 +1889,6 @@ public class HotelCheckoutPage extends BasePage {
 
     public void verifyHotelDetailsAndBookingDetailsOnCheckoutPageAndClosePopup() {
         verifyCheckoutPageHeaderDetails();
-/*        clickHotelDetailsArrow();
-        verifyHotelDetailsPopup();
-        verifyMoreDetailsLinkAndRoomDetailsPopup();
-        closeHotelDetailsPopup();*/
     }
 
     private String extractFirstNameLastName(String fullName) {

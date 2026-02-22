@@ -19,7 +19,6 @@ import static java.lang.Thread.sleep;
 
 public class HotelPaymentGatewayPage extends BasePage {
 
-    By cardsOption = By.xpath("//span[@data-testid='Pay Via Card'] | //*[contains(text(),'Cards')]");
     By cardPageTitle = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)']");
     By cardNumberTextBox = By.xpath("//input[@name='card.number'] | //input[@name='cardNumber']");
     By cardExpiryTextBox = By.xpath("//input[@name='card.expiry'] | //input[@name='cardExpiry']");
@@ -109,15 +108,15 @@ public class HotelPaymentGatewayPage extends BasePage {
     By razorpayContinueButton = By.xpath("//button[contains(text(),'Continue')] | //button[@type='submit'] | //button[contains(@class,'continue')]");
     By razorpayPaymentOptionsHeading = By.xpath("//h3[text()='Payment Options']");
     By razorpayPayViaCardOption = By.xpath("//span[text()='Pay Via Card']");
-    By razorpayCardPageHeading = By.xpath("//h3[text()='Card'] ");
+    By razorpayCardPageHeading = By.xpath("//h3[text()='Card']");
     By razorpayCardNumberInput = By.xpath("//input[@name='card.number']");
     By razorpayContactDetailsHeading = By.xpath("//h3[text()='Contact details'] | //*[contains(text(),'Contact details')]");
     By razorpayEnterMobileText = By.xpath("//p[contains(text(),'Enter mobile number to continue')]");
     
     // PayU-specific locators
-    By payuPaymentOptionsHeading = By.xpath("//h3[text()='ALL PAYMENT OPTIONS'] | //h3[contains(text(),'PAYMENT OPTIONS')] | //*[contains(text(),'ALL PAYMENT OPTIONS')]");
-    By payuCardsOption = By.xpath("//*[@class='l1Item__content']/p[text()='Cards (Credit/Debit)'] | //p[text()='Cards (Credit/Debit)'] | //*[contains(@class,'l1Item')]//p[contains(text(),'Cards (Credit/Debit)')]");
-    By payuCardPageHeading = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)'] | //h3[text()='Cards (Credit/Debit)'] | //h3[contains(text(),'CARDS (CREDIT/DEBIT)')]");
+    By payuPaymentOptionsHeading = By.xpath("//h3[text()='ALL PAYMENT OPTIONS'] | //h3[contains(text(),'PAYMENT OPTIONS')]");
+    By payuCardsOption = By.xpath("//*[@class='l1Item__content']/p[text()='Cards (Credit/Debit)'] | //p[text()='Cards (Credit/Debit)']");
+    By payuCardPageHeading = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)'] | //h3[text()='Cards (Credit/Debit)']");
 
     public static String bookingHotelID;
     public static String finalAmountFooter;
@@ -241,178 +240,6 @@ public class HotelPaymentGatewayPage extends BasePage {
         }
     }
     
-/*    private void handleRazorpayPaymentFlow() throws Exception {
-        try {
-            // Switch to Razorpay iframe
-            System.out.println("Switching to Razorpay iframe...");
-            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-            WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
-            driver.switchTo().frame(razorpayFrame);
-            System.out.println("Switched to Razorpay iframe successfully");
-            
-            // Wait for iframe content to load
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            
-            // Check if we're still on contact details page (mobile number entry might not have been completed)
-            // This handles the case where mobile number entry wasn't done in verifyPaymentGatewayPageOpened
-            if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
-                System.out.println("Contact details page still detected, entering mobile number...");
-                enterRazorpayMobileNumberAndContinue();
-                
-                // Wait for payment options page after mobile entry
-                try {
-                    Thread.sleep(3000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-            }
-            
-            // Wait for payment options page to load
-            System.out.println("Waiting for payment options page...");
-            // Check if we're already on payment options page or card page
-            boolean isPaymentOptionsPage = isElementVisible(razorpayPaymentOptionsHeading, 10);
-            boolean isCardPage = isElementVisible(razorpayCardPageHeading, 5) || isElementVisible(razorpayCardNumberInput, 5);
-            
-            if (isCardPage) {
-                System.out.println("Already on card details page, skipping payment option selection");
-            } else if (isPaymentOptionsPage) {
-                // Click on "Pay Via Card" option with multiple strategies
-                System.out.println("Clicking on 'Pay Via Card' option...");
-                boolean payViaCardClicked = false;
-                
-                // Strategy 1: Try clicking the span element directly
-                try {
-                    WebElement payViaCardOption = wait.until(ExpectedConditions.elementToBeClickable(razorpayPayViaCardOption));
-                    jsScrollToElement(payViaCardOption);
-                    jsClick(payViaCardOption);
-                    System.out.println("Clicked on 'Pay Via Card' span element");
-                    payViaCardClicked = true;
-                } catch (Exception e) {
-                    System.out.println("Strategy 1 failed: " + e.getMessage());
-                }
-                
-                // Strategy 2: Try clicking parent label or div
-                if (!payViaCardClicked) {
-                    try {
-                        WebElement payViaCardOption = waitForElementVisible(razorpayPayViaCardOption);
-                        // Try to find clickable parent
-                        WebElement parentElement = null;
-                        try {
-                            parentElement = payViaCardOption.findElement(By.xpath("./ancestor::label[1]"));
-                        } catch (Exception e) {
-                            try {
-                                parentElement = payViaCardOption.findElement(By.xpath("./ancestor::div[contains(@class,'cursor-pointer')][1]"));
-                            } catch (Exception e2) {
-                                parentElement = payViaCardOption.findElement(By.xpath("./ancestor::div[contains(@class,'flex')][1]"));
-                            }
-                        }
-                        if (parentElement != null) {
-                            jsScrollToElement(parentElement);
-                            jsClick(parentElement);
-                            System.out.println("Clicked on 'Pay Via Card' parent element");
-                            payViaCardClicked = true;
-                        }
-                    } catch (Exception e) {
-                        System.out.println("Strategy 2 failed: " + e.getMessage());
-                    }
-                }
-                
-                // Strategy 3: Try JavaScript click on any element containing "Pay Via Card"
-                if (!payViaCardClicked) {
-                    try {
-                        JavascriptExecutor js = (JavascriptExecutor) driver;
-                        WebElement element = (WebElement) js.executeScript(
-                            "return Array.from(document.querySelectorAll('*')).find(el => el.textContent.includes('Pay Via Card') && (el.tagName === 'LABEL' || el.tagName === 'DIV' || el.tagName === 'BUTTON'))"
-                        );
-                        if (element != null) {
-                            jsScrollToElement(element);
-                            jsClick(element);
-                            System.out.println("Clicked on 'Pay Via Card' using JavaScript search");
-                            payViaCardClicked = true;
-                        }
-                    } catch (Exception e) {
-                        System.out.println("Strategy 3 failed: " + e.getMessage());
-                    }
-                }
-                
-                if (!payViaCardClicked) {
-                    throw new Exception("All strategies to click 'Pay Via Card' failed");
-                }
-                
-                System.out.println("'Pay Via Card' option clicked successfully");
-                
-                // Wait for navigation to card page with polling
-                System.out.println("Waiting for card details page to load after clicking 'Pay Via Card'...");
-                boolean cardPageLoaded = false;
-                boolean paymentOptionsPageGone = false;
-                
-                for (int i = 0; i < 20; i++) {
-                    try {
-                        Thread.sleep(1000);
-                        
-                        // First check if payment options page is gone (indicates navigation started)
-                        if (!paymentOptionsPageGone && !isElementVisible(razorpayPaymentOptionsHeading, 1)) {
-                            paymentOptionsPageGone = true;
-                            System.out.println("Payment options page disappeared, navigation in progress...");
-                        }
-                        
-                        // Check multiple indicators for card page
-                        By[] cardPageIndicators = {
-                            razorpayCardPageHeading,
-                            razorpayCardNumberInput,
-                            By.xpath("//input[@placeholder*='Card number' or @placeholder*='Card Number']"),
-                            By.xpath("//*[contains(text(),'Card Number')]"),
-                            By.xpath("//h3[contains(text(),'Card')]"),
-                            By.xpath("//input[@name='card.number']"),
-                            By.xpath("//label[contains(text(),'Card')]")
-                        };
-                        
-                        for (By indicator : cardPageIndicators) {
-                            if (isElementVisible(indicator, 1)) {
-                                System.out.println("Card details page loaded successfully (detected at " + (i+1) + "s via: " + indicator + ")");
-                                cardPageLoaded = true;
-                                break;
-                            }
-                        }
-                        
-                        if (cardPageLoaded) {
-                            break;
-                        }
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                        break;
-                    }
-                }
-                
-                if (!cardPageLoaded) {
-                    System.out.println("Warning: Card page may not have loaded after clicking 'Pay Via Card'");
-                    System.out.println("Payment options page gone: " + paymentOptionsPageGone);
-                    // Don't throw exception here, let verification method handle it
-                }
-            } else {
-                System.out.println("Payment options page not found, may already be on card page or different page structure");
-            }
-            
-            // Note: We stay in the iframe context - don't switch back to default content here
-            // The verification method will handle iframe switching
-            
-        } catch (Exception e) {
-            System.out.println("Error in Razorpay payment flow: " + e.getMessage());
-            e.printStackTrace();
-            // Switch back to default content in case of error
-            try {
-                driver.switchTo().defaultContent();
-            } catch (Exception ex) {
-                System.out.println("Error switching back to default content: " + ex.getMessage());
-            }
-            throw e;
-        }
-    }*/
-    
     private void enterRazorpayMobileNumberAndContinue() {
         try {
             // Enter mobile number (already handled method, using existing mobile number)
@@ -443,199 +270,6 @@ public class HotelPaymentGatewayPage extends BasePage {
         }
     }
 
-    public void clickOnSelectedCard() throws Exception {
-        try {
-            // Check if Razorpay iframe is present
-            if (isElementVisible(razorpayIframe, 5)) {
-                System.out.println("Razorpay detected in clickOnSelectedCard, handling Razorpay 'Pay Via Card' click...");
-                handleRazorpayPayViaCardClick();
-            } else {
-                // PayU flow - existing logic
-                System.out.println("PayU detected in clickOnSelectedCard, handling PayU 'Cards (Credit/Debit)' click...");
-                System.out.println("Waiting for 'Cards (Credit/Debit)' option to appear (this may take 5-10 minutes)...");
-                waitForElementVisible(selectedCard, 600);
-                
-                WebElement cardOption = waitForElementVisible(selectedCard);
-                jsScrollToElement(cardOption);
-                
-                try {
-                    waitForElementClickable(selectedCard);
-                    jsClick(cardOption);
-                    System.out.println("Successfully clicked on 'Cards (Credit/Debit)' option");
-                } catch (Exception e) {
-                    System.out.println("Direct click failed, trying to click parent element: " + e.getMessage());
-                    try {
-                        WebElement parentElement = cardOption.findElement(By.xpath("./.."));
-                        jsScrollToElement(parentElement);
-                        jsClick(parentElement);
-                        System.out.println("Clicked on parent element of 'Cards (Credit/Debit)' option");
-                    } catch (Exception e2) {
-                        System.out.println("Parent click also failed, trying regular click: " + e2.getMessage());
-                        cardOption.click();
-                        System.out.println("Clicked on 'Cards (Credit/Debit)' option using regular click");
-                    }
-                }
-            }
-        } catch (Exception e) {
-            System.out.println("Error clicking on selected card option: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
-        }
-    }
-    
-    private void handleRazorpayPayViaCardClick() throws Exception {
- /*       try {
-            // Switch to Razorpay iframe
-            System.out.println("Switching to Razorpay iframe for 'Pay Via Card' click...");
-            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-            WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
-            driver.switchTo().frame(razorpayFrame);
-            System.out.println("Switched to Razorpay iframe successfully");
-            
-            // Wait for iframe content to load
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            
-            // Wait for payment options page
-            System.out.println("Waiting for payment options page...");
-            wait.until(ExpectedConditions.presenceOfElementLocated(razorpayPaymentOptionsHeading));
-            
-            // Check if already on card page
-            if (isElementVisible(razorpayCardPageHeading, 3) || isElementVisible(razorpayCardNumberInput, 3)) {
-                System.out.println("Already on card details page, capturing card title...");
-                captureRazorpayCardTitle();
-                return;
-            }
-            
-            // Click on "Pay Via Card" option with multiple strategies
-            System.out.println("Clicking on 'Pay Via Card' option...");
-            boolean payViaCardClicked = false;
-            
-            // Strategy 1: Try clicking the span element directly
-            try {
-                WebElement payViaCardOption = wait.until(ExpectedConditions.elementToBeClickable(razorpayPayViaCardOption));
-                jsScrollToElement(payViaCardOption);
-                jsClick(payViaCardOption);
-                System.out.println("Clicked on 'Pay Via Card' span element");
-                payViaCardClicked = true;
-            } catch (Exception e) {
-                System.out.println("Strategy 1 failed: " + e.getMessage());
-            }
-            
-            // Strategy 2: Try clicking parent label or div
-            if (!payViaCardClicked) {
-                try {
-                    WebElement payViaCardOption = waitForElementVisible(razorpayPayViaCardOption);
-                    // Try to find clickable parent
-                    WebElement parentElement = null;
-                    try {
-                        parentElement = payViaCardOption.findElement(By.xpath("./ancestor::label[1]"));
-                    } catch (Exception e) {
-                        try {
-                            parentElement = payViaCardOption.findElement(By.xpath("./ancestor::div[contains(@class,'cursor-pointer')][1]"));
-                        } catch (Exception e2) {
-                            try {
-                                parentElement = payViaCardOption.findElement(By.xpath("./ancestor::div[contains(@class,'flex') and contains(@class,'items-center')][1]"));
-                            } catch (Exception e3) {
-                                parentElement = payViaCardOption.findElement(By.xpath("./ancestor::div[1]"));
-                            }
-                        }
-                    }
-                    if (parentElement != null) {
-                        jsScrollToElement(parentElement);
-                        jsClick(parentElement);
-                        System.out.println("Clicked on 'Pay Via Card' parent element");
-                        payViaCardClicked = true;
-                    }
-                } catch (Exception e) {
-                    System.out.println("Strategy 2 failed: " + e.getMessage());
-                }
-            }
-            
-            // Strategy 3: Try JavaScript click on any element containing "Pay Via Card"
-            if (!payViaCardClicked) {
-                try {
-                    JavascriptExecutor js = (JavascriptExecutor) driver;
-                    WebElement element = (WebElement) js.executeScript(
-                        "return Array.from(document.querySelectorAll('*')).find(el => el.textContent.includes('Pay Via Card') && (el.tagName === 'LABEL' || el.tagName === 'DIV' || el.tagName === 'BUTTON'))"
-                    );
-                    if (element != null) {
-                        jsScrollToElement(element);
-                        jsClick(element);
-                        System.out.println("Clicked on 'Pay Via Card' using JavaScript search");
-                        payViaCardClicked = true;
-                    }
-                } catch (Exception e) {
-                    System.out.println("Strategy 3 failed: " + e.getMessage());
-                }
-            }
-            
-            if (!payViaCardClicked) {
-                throw new Exception("All strategies to click 'Pay Via Card' failed");
-            }
-            
-            System.out.println("'Pay Via Card' option clicked successfully");
-            
-            // Wait for card details page to load
-            System.out.println("Waiting for card details page to load after clicking 'Pay Via Card'...");
-            boolean cardPageLoaded = false;
-            for (int i = 0; i < 20; i++) {
-                try {
-                    Thread.sleep(1000);
-                    // Check multiple indicators
-                    if (isElementVisible(razorpayCardPageHeading, 1) || 
-                        isElementVisible(razorpayCardNumberInput, 1) ||
-                        isElementVisible(By.xpath("//input[@name='card.number']"), 1) ||
-                        isElementVisible(By.xpath("//h3[contains(text(),'Card')]"), 1)) {
-                        System.out.println("Card details page loaded successfully (detected at " + (i+1) + "s)");
-                        cardPageLoaded = true;
-                        break;
-                    }
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
-            
-            if (cardPageLoaded) {
-                // Capture card title
-                captureRazorpayCardTitle();
-            } else {
-                System.out.println("Warning: Card page may not have loaded after clicking 'Pay Via Card'");
-            }
-            
-            // Stay in iframe context - don't switch back to default content
-            
-        } catch (Exception e) {
-            System.out.println("Error in handleRazorpayPayViaCardClick: " + e.getMessage());
-            e.printStackTrace();
-            // Switch back to default content in case of error
-            try {
-                driver.switchTo().defaultContent();
-            } catch (Exception ex) {
-                System.out.println("Error switching back to default content: " + ex.getMessage());
-            }
-            throw e;
-        }*/
-    }
-    
-    private void captureRazorpayCardTitle() {
-        try {
-            // Try to capture card title/heading
-            if (isElementVisible(razorpayCardPageHeading, 5)) {
-                WebElement cardHeading = waitForElementVisible(razorpayCardPageHeading);
-                String cardTitle = cardHeading.getText();
-                System.out.println("Razorpay Card Title captured: " + cardTitle);
-            } else {
-                System.out.println("Card title not found, but card page is loaded");
-            }
-        } catch (Exception e) {
-            System.out.println("Error capturing Razorpay card title: " + e.getMessage());
-        }
-    }
 
     public boolean verifyCardDetailsPageDisplayed() {
         try {
@@ -822,7 +456,6 @@ public class HotelPaymentGatewayPage extends BasePage {
 
         if (expectedName == null || expectedName.isEmpty()) {
             System.out.println("Warning: Expected guest/traveller name is null or empty. Actual name: " + actualName);
-            //System.out.println("Guest name should be captured in HotelGuestDetailsPage. Skipping name validation.");
         } else {
             System.out.println("[Passenger Name] Actual: " + actualName + ", Expected: " + expectedName);
             Assert.assertTrue("Passenger name mismatch. Actual: " + actualName + ", Expected: " + expectedName, actualName.contains(expectedName));
@@ -1193,8 +826,6 @@ public class HotelPaymentGatewayPage extends BasePage {
                     int taxes = Integer.parseInt(priceSummaryTaxes);
                     int expectedTotal = price + taxes;
                     int actualTotal = Integer.parseInt(priceSummaryAmountPaid);
-
-//                    Assert.assertTrue("Amount Paid mismatch. Expected: ₹" + expectedTotal + " (Price: ₹" + price + " + Taxes: ₹" + taxes + "), Actual: ₹" + actualTotal, actualTotal == expectedTotal);
                     System.out.println("[Amount Paid Validation] ✓ Amount Paid is correct: ₹" + actualTotal + " = ₹" + price + " + ₹" + taxes);
                 } catch (NumberFormatException e) {
                     System.out.println("Could not parse prices for amount paid validation: " + e.getMessage());
@@ -1344,7 +975,6 @@ public class HotelPaymentGatewayPage extends BasePage {
         myAccountFromConfirmationPage();
         verifyMyAccountTabsAndUsedPoints();
         String myAccountBookingID = getBookingIDFromMyAccountPage();
-        //Thread.sleep(1000);
         System.out.println("Voucher Booking ID: " + voucherBookingID + " | My Account Booking ID: " + myAccountBookingID);
         Assert.assertEquals("Booking ID mismatch between Voucher and My Account", voucherBookingID, myAccountBookingID);
         By bookingArrowLocator = By.xpath("//div[contains(@class,'hotelBoking_mobile')]//div[contains(@class,'book_ref')]//strong[normalize-space()='" + voucherBookingID + "']" + "/ancestor::div[@class='pnrnum book_ref_box']//div[@class='arow']");
@@ -1354,13 +984,11 @@ public class HotelPaymentGatewayPage extends BasePage {
             jsScrollToElement(arrowElement);
             arrowElement.click();
             waitForPageLoad();
-            // Thread.sleep(2000);
             verifyVoucherPageDetails();
         } catch (ElementClickInterceptedException e) {
             System.out.println("Booking arrow click intercepted, retrying with JS click: " + e.getMessage());
             jsClick(bookingArrowLocator);
             waitForPageLoad();
-            //Thread.sleep(2000);
             verifyVoucherPageDetails();
         }
     }
