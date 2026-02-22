@@ -301,8 +301,9 @@ public class HotelCheckoutPage extends BasePage {
                         driver.switchTo().defaultContent();
                         
                         if (razorpayDetected) {
-                            // Enter mobile number and click continue for Razorpay (as per requirement)
-                            handleRazorpayMobileNumberEntry();
+                            // Enter mobile number and click continue for Razorpay (using consolidated method)
+                            HotelPaymentGatewayPage paymentGatewayPage = new HotelPaymentGatewayPage(driver);
+                            paymentGatewayPage.enterRazorpayMobileNumberAndContinue();
                             return true;
                         } else {
                             System.out.println("Razorpay iframe found but content not yet loaded, will retry...");
@@ -337,119 +338,6 @@ public class HotelCheckoutPage extends BasePage {
         
         System.out.println("Payment Gateway Page did not open - Neither PayU nor Razorpay detected after " + elapsedTime + " seconds");
         return false;
-    }
-    
-    private void handleRazorpayMobileNumberEntry() {
-        try {
-            By razorpayIframe = By.cssSelector("iframe.razorpay-checkout-frame");
-            By razorpayContactNumberInput = By.xpath("//input[@name='contact'] | //input[@data-testid='contactNumber']");
-            By razorpayContinueButton = By.xpath("//button[contains(text(),'Continue')] | //button[@type='submit'] | //button[contains(@class,'continue')]");
-            By razorpayContactDetailsHeading = By.xpath("//h3[text()='Contact details'] | //*[contains(text(),'Contact details')]");
-            By razorpayEnterMobileText = By.xpath("//p[contains(text(),'Enter mobile number to continue')]");
-            
-            // Check if Razorpay iframe is present
-            if (isElementVisible(razorpayIframe, 5)) {
-                System.out.println("Razorpay iframe detected, entering mobile number...");
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
-                driver.switchTo().frame(razorpayFrame);
-                
-                // Wait for iframe content to load
-                try {
-                    Thread.sleep(2000);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
-                
-                // Check if we're on contact details page (mobile number entry)
-                if (isElementVisible(razorpayContactDetailsHeading, 10) || isElementVisible(razorpayEnterMobileText, 10)) {
-                    System.out.println("Contact details page detected, entering mobile number...");
-                    String mobileNumber = "96422429644"; // Using same mobile number as PayU
-                    System.out.println("Entering mobile number: " + mobileNumber);
-                    
-                    clearAndType(razorpayContactNumberInput, mobileNumber);
-                    System.out.println("Mobile number entered successfully");
-                    
-                    // Click Continue button with multiple locator strategies
-                    System.out.println("Clicking Continue button...");
-                    boolean continueClicked = false;
-                    
-                    // Try multiple locators for Continue button
-                    By[] continueButtonLocators = {
-                        By.xpath("//button[contains(text(),'Continue')]"),
-                        By.xpath("//button[@type='submit']"),
-                        By.xpath("//button[contains(@class,'continue')]"),
-                        By.xpath("//button[contains(@data-testid,'continue')]"),
-                        By.xpath("//button[contains(@class,'cta')]"),
-                        By.xpath("//*[@type='submit' and contains(@class,'button')]"),
-                        By.xpath("//button[contains(.,'Continue')]")
-                    };
-                    
-                    for (By continueLocator : continueButtonLocators) {
-                        try {
-                            if (isElementVisible(continueLocator, 3)) {
-                                WebElement continueBtn = waitForElementClickable(continueLocator);
-                                jsScrollToElement(continueBtn);
-                                jsClick(continueBtn);
-                                System.out.println("Continue button clicked successfully using locator: " + continueLocator);
-                                continueClicked = true;
-                                break;
-                            }
-                        } catch (Exception e) {
-                            // Try next locator
-                            continue;
-                        }
-                    }
-                    
-                    // If all locators failed, try to find button by text using JavaScript
-                    if (!continueClicked) {
-                        try {
-                            JavascriptExecutor js = (JavascriptExecutor) driver;
-                            WebElement continueBtn = (WebElement) js.executeScript(
-                                "return Array.from(document.querySelectorAll('button')).find(btn => btn.textContent.includes('Continue') || btn.textContent.includes('CONTINUE'))"
-                            );
-                            if (continueBtn != null) {
-                                jsScrollToElement(continueBtn);
-                                jsClick(continueBtn);
-                                System.out.println("Continue button clicked successfully using JavaScript search");
-                                continueClicked = true;
-                            }
-                        } catch (Exception e) {
-                            System.out.println("JavaScript search for Continue button also failed: " + e.getMessage());
-                        }
-                    }
-                    
-                    if (!continueClicked) {
-                        System.out.println("Warning: Could not click Continue button, but proceeding anyway...");
-                    }
-                    
-                    // Wait for navigation to payment options page
-                    try {
-                        Thread.sleep(3000);
-                    } catch (InterruptedException e) {
-                        Thread.currentThread().interrupt();
-                    }
-                    
-                    // Switch back to default content after mobile number entry
-                    driver.switchTo().defaultContent();
-                    System.out.println("Mobile number entry completed for Razorpay");
-                } else {
-                    System.out.println("Contact details page not found, mobile number may already be entered or page structure is different");
-                    driver.switchTo().defaultContent();
-                }
-            } else {
-                System.out.println("Razorpay iframe not found, skipping mobile number entry");
-            }
-        } catch (Exception e) {
-            System.out.println("Error handling Razorpay mobile number entry: " + e.getMessage());
-            e.printStackTrace();
-            // Switch back to default content in case of error
-            try {
-                driver.switchTo().defaultContent();
-            } catch (Exception ex) {
-                System.out.println("Error switching back to default content: " + ex.getMessage());
-            }
-        }
     }
 
     public static boolean isCheckoutPageDisplayed(WebDriver driver) {

@@ -387,57 +387,67 @@ public class HotelPaymentGatewayPage extends BasePage {
         }
     }
     
-    private void enterRazorpayMobileNumberAndContinue() {
+    /**
+     * Enter mobile number in RazorPay iframe and click Continue (if needed).
+     * This method handles both scenarios: when already in iframe and when need to switch to iframe.
+     * Can be called from other page classes to avoid code duplication.
+     */
+    public void enterRazorpayMobileNumberAndContinue() {
+        boolean switchedToIframe = false;
         try {
-            // Enter mobile number (already handled method, using existing mobile number)
-            String mobileNumber = "96422429644"; // Using same mobile number as PayU
-            System.out.println("Entering mobile number: " + mobileNumber);
-            
-            clearAndType(razorpayContactNumberInput, mobileNumber);
-            System.out.println("Mobile number entered successfully");
-            
-            // Wait a bit for page to process the mobile number
-            try {
-                Thread.sleep(2000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            
-            // Check if we're already on Payment Options page (page might auto-navigate)
-            if (isElementVisible(razorpayPaymentOptionsHeading, 5)) {
-                System.out.println("Already on Payment Options page after entering mobile number, skipping Continue button click");
-                return;
-            }
-            
-            // Try to click Continue button (optional - page might auto-navigate)
-            try {
-                System.out.println("Looking for Continue button...");
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-                WebElement continueBtn = wait.until(ExpectedConditions.elementToBeClickable(razorpayContinueButton));
-                jsScrollToElement(continueBtn);
-                jsClick(continueBtn);
-                System.out.println("Continue button clicked successfully");
-            } catch (Exception e) {
-                System.out.println("Continue button not found or not clickable, checking if already on Payment Options page: " + e.getMessage());
-                // Check again if we're on Payment Options page
-                if (isElementVisible(razorpayPaymentOptionsHeading, 5)) {
-                    System.out.println("Already on Payment Options page, no Continue button needed");
+            // Switch to iframe if not already in it
+            if (!isElementVisible(razorpayContactDetailsHeading, 2) && !isElementVisible(razorpayEnterMobileText, 2)) {
+                if (isElementVisible(razorpayIframe, 10)) {
+                    System.out.println("Switching to RazorPay iframe...");
+                    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                    driver.switchTo().frame(wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe)));
+                    switchedToIframe = true;
+                    Thread.sleep(2000);
                 } else {
-                    System.out.println("Warning: Continue button not found and not on Payment Options page yet");
+                    System.out.println("RazorPay iframe not found, skipping mobile number entry");
+                    return;
                 }
             }
             
-            // Wait for navigation to payment options page
-            try {
-                Thread.sleep(3000);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            // Enter mobile number if on contact details page
+            if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
+                System.out.println("Entering mobile number...");
+                clearAndType(razorpayContactNumberInput, "96422429644");
+                Thread.sleep(2000);
+                
+                // Check if already navigated to Payment Options (auto-navigation)
+                if (isElementVisible(razorpayPaymentOptionsHeading, 5)) {
+                    System.out.println("Already on Payment Options page, skipping Continue button");
+                    return;
+                }
+                
+                // Try to click Continue button (optional - page may auto-navigate)
+                try {
+                    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+                    WebElement continueBtn = wait.until(ExpectedConditions.elementToBeClickable(razorpayContinueButton));
+                    jsScrollToElement(continueBtn);
+                    jsClick(continueBtn);
+                    System.out.println("Continue button clicked successfully");
+                } catch (Exception e) {
+                    System.out.println("Continue button not found - page may have auto-navigated");
+                }
+                
+                Thread.sleep(2000);
             }
             
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
-            System.out.println("Error entering mobile number: " + e.getMessage());
-            e.printStackTrace();
-            // Don't throw exception - allow flow to continue and check for Payment Options page
+            System.out.println("Error entering RazorPay mobile number: " + e.getMessage());
+        } finally {
+            // Switch back to default content only if we switched to iframe
+            if (switchedToIframe) {
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception e) {
+                    // Error switching back
+                }
+            }
         }
     }
 
