@@ -104,6 +104,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     
     // Razorpay-specific locators
     By razorpayIframe = By.cssSelector("iframe.razorpay-checkout-frame");
+    By razorpayTrustedBusiness = By.xpath("//*[contains(text(),'Razorpay Trusted Business')] | //span[contains(text(),'Razorpay Trusted Business')]");
     By razorpayContactNumberInput = By.xpath("//input[@name='contact'] | //input[@data-testid='contactNumber']");
     By razorpayContinueButton = By.xpath("//button[contains(text(),'Continue')] | //button[@type='submit'] | //button[contains(@class,'continue')]");
     By razorpayPaymentOptionsHeading = By.xpath("//h3[text()='Payment Options']");
@@ -129,46 +130,177 @@ public class HotelPaymentGatewayPage extends BasePage {
 
     public void selectCardPaymentMethod() throws Exception {
         try {
-            // Check if RazorPay payment method is enabled
-            if (isElementVisible(razorpayIframe, 5)) {
-                System.out.println("RazorPay payment method detected");
-                handleRazorPayCardSelection();
-            } 
-            // Check if PayU payment method is enabled
-            else {
-                System.out.println("PayU payment method detected");
-                handlePayUCardSelection();
+            // Ensure we're in default content (not in any iframe)
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception e) {
+                // Already in default content or error switching
             }
-        } catch (Exception e) {
-            System.out.println("Error in selectCardPaymentMethod: " + e.getMessage());
-            e.printStackTrace();
-            throw e;
-        }
-    }
-    
-    private void handleRazorPayCardSelection() throws Exception {
-        try {
-            // Switch to RazorPay iframe
-            System.out.println("Switching to RazorPay iframe...");
-            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-            WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
-            driver.switchTo().frame(razorpayFrame);
-            System.out.println("Switched to RazorPay iframe successfully");
             
-            // Wait for iframe content to load
+            // Wait a bit for page to load
             try {
                 Thread.sleep(2000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
             
-            // Check if payment options page is visible
-            if (isElementVisible(razorpayPaymentOptionsHeading, 10)) {
+            // Check for RazorPay iframe first (wait longer for iframe to appear - up to 60 seconds)
+            boolean isRazorPay = false;
+            System.out.println("Checking for RazorPay iframe...");
+            
+            // Wait for iframe to appear (polling approach)
+            for (int i = 0; i < 60; i++) {
+                if (isElementVisible(razorpayIframe, 2)) {
+                    System.out.println("RazorPay iframe detected (at " + (i+1) + "s), checking for 'Razorpay Trusted Business' text inside iframe...");
+                    try {
+                        // Switch to RazorPay iframe to check for "Razorpay Trusted Business" text
+                        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+                        WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
+                        driver.switchTo().frame(razorpayFrame);
+                        System.out.println("Switched to RazorPay iframe");
+                        
+                        // Wait for iframe content to load
+                        try {
+                            Thread.sleep(3000);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                        
+                        // Check for "Razorpay Trusted Business" text inside iframe
+                        if (isElementVisible(razorpayTrustedBusiness, 10)) {
+                            isRazorPay = true;
+                            System.out.println("RazorPay payment method detected - 'Razorpay Trusted Business' text found in iframe");
+                            break; // Exit loop, we found RazorPay
+                        } else {
+                            System.out.println("RazorPay iframe found but 'Razorpay Trusted Business' text not found, switching back to default content");
+                            driver.switchTo().defaultContent();
+                            break; // Exit loop, not RazorPay
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Error checking RazorPay iframe: " + e.getMessage());
+                        try {
+                            driver.switchTo().defaultContent();
+                        } catch (Exception ex) {
+                            // Error switching back
+                        }
+                        break; // Exit loop on error
+                    }
+                } else {
+                    // Wait 1 second before checking again
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+            
+            // Determine payment method and handle accordingly
+            if (isRazorPay) {
+                // We're already in RazorPay iframe, check if we need to enter mobile number first
+                System.out.println("RazorPay detected, checking if mobile number entry is needed...");
+                
+                // Check if we're on mobile number entry page (Contact details page)
+                if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
+                    System.out.println("RazorPay mobile number entry page detected, entering mobile number...");
+                    enterRazorpayMobileNumberAndContinue();
+                    
+                    // Wait for navigation to payment options page after mobile entry
+                    try {
+                        Thread.sleep(3000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+                
+                // Now proceed with RazorPay card selection flow
+                handleRazorPayCardSelection();
+            } else {
+                // Ensure we're in default content for PayU (PayU doesn't use iframe)
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception e) {
+                    // Already in default content
+                }
+                System.out.println("PayU payment method detected - no RazorPay iframe or 'Razorpay Trusted Business' text found");
+                handlePayUCardSelection();
+            }
+        } catch (Exception e) {
+            System.out.println("Error in selectCardPaymentMethod: " + e.getMessage());
+            e.printStackTrace();
+            // Switch back to default content in case of error
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception ex) {
+                // Error switching back
+            }
+            throw e;
+        }
+    }
+    
+    private void handleRazorPayCardSelection() throws Exception {
+        try {
+            // We should already be in RazorPay iframe from selectCardPaymentMethod
+            // But verify we're in iframe
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            
+            // Verify we're in iframe by checking for RazorPay elements
+            if (!isElementVisible(razorpayTrustedBusiness, 2) && !isElementVisible(razorpayContactDetailsHeading, 2)) {
+                // Not in iframe, switch to it
+                System.out.println("Not in RazorPay iframe, switching to it...");
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception e) {
+                    // Already in default content
+                }
+                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
+                driver.switchTo().frame(razorpayFrame);
+                System.out.println("Switched to RazorPay iframe successfully");
+                
+                // Wait for iframe content to load
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            } else {
+                System.out.println("Already in RazorPay iframe context");
+            }
+            
+            // For RazorPay: Check if we're on mobile number entry page first
+            // After PayNow, RazorPay shows customization page (mobile number entry) before card selection
+            if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
+                System.out.println("RazorPay mobile number entry page detected, entering mobile number...");
+                enterRazorpayMobileNumberAndContinue();
+                
+                // Wait for navigation to payment options page after mobile entry
+                try {
+                    Thread.sleep(3000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            
+            // Wait for payment options page to be visible (after mobile entry or if already on it)
+            System.out.println("Waiting for Payment Options page to appear...");
+            WebDriverWait paymentOptionsWait = new WebDriverWait(driver, Duration.ofSeconds(30));
+            
+            try {
+                // Wait for Payment Options heading to appear
+                paymentOptionsWait.until(ExpectedConditions.presenceOfElementLocated(razorpayPaymentOptionsHeading));
                 System.out.println("Payment Options page is visible");
+                
+                // Wait a bit for page to fully load
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
                 
                 // Click on "Pay Via Card" option
                 System.out.println("Clicking on 'Pay Via Card' option...");
-                WebElement payViaCardOption = wait.until(ExpectedConditions.elementToBeClickable(razorpayPayViaCardOption));
+                WebElement payViaCardOption = paymentOptionsWait.until(ExpectedConditions.elementToBeClickable(razorpayPayViaCardOption));
                 jsScrollToElement(payViaCardOption);
                 jsClick(payViaCardOption);
                 System.out.println("Successfully clicked on 'Pay Via Card' option");
@@ -176,7 +308,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                 // Wait for card page to load - wait for card heading to appear
                 System.out.println("Waiting for card details page to load...");
                 try {
-                    wait.until(ExpectedConditions.presenceOfElementLocated(razorpayCardPageHeading));
+                    paymentOptionsWait.until(ExpectedConditions.presenceOfElementLocated(razorpayCardPageHeading));
                     System.out.println("Card details page loaded successfully");
                 } catch (Exception e) {
                     System.out.println("Card page heading not found immediately, will verify in next step: " + e.getMessage());
@@ -187,11 +319,18 @@ public class HotelPaymentGatewayPage extends BasePage {
                         Thread.currentThread().interrupt();
                     }
                 }
-            } else {
-                System.out.println("Payment Options page not found, may already be on card page");
+            } catch (Exception e) {
+                System.out.println("Payment Options page not found or Pay Via Card not clickable: " + e.getMessage());
+                // Check if we're already on card page
+                if (isElementVisible(razorpayCardPageHeading, 5)) {
+                    System.out.println("Already on card page, skipping Pay Via Card click");
+                } else {
+                    throw new Exception("Unable to find Payment Options page or click Pay Via Card: " + e.getMessage());
+                }
             }
         } catch (Exception e) {
             System.out.println("Error in handleRazorPayCardSelection: " + e.getMessage());
+            e.printStackTrace();
             // Switch back to default content in case of error
             try {
                 driver.switchTo().defaultContent();
@@ -204,38 +343,46 @@ public class HotelPaymentGatewayPage extends BasePage {
     
     private void handlePayUCardSelection() throws Exception {
         try {
-            // Check if payment options page is visible
-            if (isElementVisible(payuPaymentOptionsHeading, 10)) {
-                System.out.println("All Payment Options page is visible");
-            } else {
-                System.out.println("Payment options heading not found, proceeding with card selection");
-            }
-            
-            // Click on "Cards (Credit/Debit)" option (using existing selectedCard locator with fallback)
-            System.out.println("Clicking on 'Cards (Credit/Debit)' option...");
+            // For PayU: After PayNow, we go directly to card selection page (no mobile entry page)
+            // Wait for card selection page to load and find "Cards (Credit/Debit)" option
+            System.out.println("Waiting for PayU card selection page to load...");
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(600));
             
-            // Try existing selectedCard locator first, then fallback to payuCardsOption
+            // Wait for "Cards (Credit/Debit)" option to appear (this is the card selection page)
+            System.out.println("Waiting for 'Cards (Credit/Debit)' option to appear...");
             WebElement cardsOption = null;
+            
+            // Try selectedCard locator first (most specific)
             try {
                 cardsOption = wait.until(ExpectedConditions.elementToBeClickable(selectedCard));
+                System.out.println("Found 'Cards (Credit/Debit)' option using selectedCard locator");
             } catch (Exception e) {
                 System.out.println("selectedCard locator not found, trying payuCardsOption: " + e.getMessage());
-                cardsOption = wait.until(ExpectedConditions.elementToBeClickable(payuCardsOption));
+                // Fallback to payuCardsOption
+                try {
+                    cardsOption = wait.until(ExpectedConditions.elementToBeClickable(payuCardsOption));
+                    System.out.println("Found 'Cards (Credit/Debit)' option using payuCardsOption locator");
+                } catch (Exception e2) {
+                    throw new Exception("Unable to find 'Cards (Credit/Debit)' option on PayU card selection page: " + e2.getMessage());
+                }
             }
             
+            // Click on "Cards (Credit/Debit)" option
+            System.out.println("Clicking on 'Cards (Credit/Debit)' option...");
             jsScrollToElement(cardsOption);
             jsClick(cardsOption);
             System.out.println("Successfully clicked on 'Cards (Credit/Debit)' option");
             
-            // Wait for card page to load
+            // Wait for card details page to load after clicking
+            System.out.println("Waiting for card details page to load...");
             try {
-                Thread.sleep(2000);
+                Thread.sleep(3000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
         } catch (Exception e) {
             System.out.println("Error in handlePayUCardSelection: " + e.getMessage());
+            e.printStackTrace();
             throw e;
         }
     }
@@ -249,24 +396,48 @@ public class HotelPaymentGatewayPage extends BasePage {
             clearAndType(razorpayContactNumberInput, mobileNumber);
             System.out.println("Mobile number entered successfully");
             
-            // Click Continue button
-            System.out.println("Clicking Continue button...");
-            WebElement continueBtn = waitForElementClickable(razorpayContinueButton);
-            jsScrollToElement(continueBtn);
-            jsClick(continueBtn);
-            System.out.println("Continue button clicked successfully");
-            
-            // Wait for navigation to payment options page
+            // Wait a bit for page to process the mobile number
             try {
                 Thread.sleep(2000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
             
+            // Check if we're already on Payment Options page (page might auto-navigate)
+            if (isElementVisible(razorpayPaymentOptionsHeading, 5)) {
+                System.out.println("Already on Payment Options page after entering mobile number, skipping Continue button click");
+                return;
+            }
+            
+            // Try to click Continue button (optional - page might auto-navigate)
+            try {
+                System.out.println("Looking for Continue button...");
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+                WebElement continueBtn = wait.until(ExpectedConditions.elementToBeClickable(razorpayContinueButton));
+                jsScrollToElement(continueBtn);
+                jsClick(continueBtn);
+                System.out.println("Continue button clicked successfully");
+            } catch (Exception e) {
+                System.out.println("Continue button not found or not clickable, checking if already on Payment Options page: " + e.getMessage());
+                // Check again if we're on Payment Options page
+                if (isElementVisible(razorpayPaymentOptionsHeading, 5)) {
+                    System.out.println("Already on Payment Options page, no Continue button needed");
+                } else {
+                    System.out.println("Warning: Continue button not found and not on Payment Options page yet");
+                }
+            }
+            
+            // Wait for navigation to payment options page
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            
         } catch (Exception e) {
-            System.out.println("Error entering mobile number and clicking continue: " + e.getMessage());
+            System.out.println("Error entering mobile number: " + e.getMessage());
             e.printStackTrace();
-            throw e;
+            // Don't throw exception - allow flow to continue and check for Payment Options page
         }
     }
 
@@ -283,21 +454,31 @@ public class HotelPaymentGatewayPage extends BasePage {
                 return verifyRazorPayCardPage();
             }
             
-            // If not in iframe, switch to default content and check for RazorPay iframe
+            // If not in iframe, switch to default content and check for payment method
             try {
                 driver.switchTo().defaultContent();
             } catch (Exception e) {
                 // Might already be in default content
             }
             
-            // Check if RazorPay payment method is enabled
-            if (isElementVisible(razorpayIframe, 5)) {
+            // Check for PayU card page elements first (more specific)
+            boolean isPayU = isElementVisible(cardPageTitle, 3) || 
+                           isElementVisible(payuCardPageHeading, 3) ||
+                           isElementVisible(selectedCard, 3);
+            
+            // Check for RazorPay iframe
+            boolean isRazorPay = isElementVisible(razorpayIframe, 5);
+            
+            // Determine payment method and verify accordingly
+            if (isRazorPay) {
                 System.out.println("RazorPay iframe detected, verifying RazorPay card details page...");
                 return verifyRazorPayCardPage();
-            } 
-            // Check if PayU payment method is enabled
-            else {
-                System.out.println("Verifying PayU card details page...");
+            } else if (isPayU) {
+                System.out.println("PayU payment method detected, verifying PayU card details page...");
+                return verifyPayUCardPage();
+            } else {
+                // Fallback: try PayU verification as default
+                System.out.println("Payment method not clearly detected, trying PayU verification...");
                 return verifyPayUCardPage();
             }
         } catch (Exception e) {
