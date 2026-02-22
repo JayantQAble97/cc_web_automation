@@ -25,7 +25,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Noida       | 1       | 4        |
+      | Goa           | 1       | 4        |
 
   @TC-7169 @Sanity @Hotel @CheckingBookingSuccessfully_PaymentGateway @H_TC_024 @H_TC_062
   Scenario Outline: Verify user can view booking information and points earned on the voucher && Verify that the user can successfully make a payment using a valid card type (Visa, MasterCard, etc.).

@@ -14,9 +14,9 @@ public class HotelPaymentGatewaySteps {
     HotelPaymentGatewayPage paymentGatewayPage = new HotelPaymentGatewayPage(driver);
 
     @And("I choose a payment method from available options")
-    public void choosePaymentMethod() {
+    public void choosePaymentMethod() throws Exception {
         paymentGatewayPage.selectCardPaymentMethod();
-        System.out.println("Selected payment method: Cards (Credit/Debit)");
+        //System.out.println("Selected payment method: Cards (Credit/Debit)");
     }
 
 
