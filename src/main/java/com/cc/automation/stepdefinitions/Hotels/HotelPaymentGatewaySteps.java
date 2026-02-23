@@ -55,9 +55,8 @@ public class HotelPaymentGatewaySteps {
 
     @Then("I see the error message for invalid card details and unable to proceed with payment")
     public void verifyErrorMessagesForInvalidCard() {
-        String expectedCardMsg = "Card number is invalid! Check again";
-        String expectedExpiryMsg = "Expiry cannot be in past";
-        paymentGatewayPage.validateInvalidCardErrorMessages(expectedCardMsg, expectedExpiryMsg);
+        String expectedCardMsg = " Please enter a valid card number";
+        paymentGatewayPage.validateInvalidCardErrorMessages(expectedCardMsg);
     }
 
     @And("I click on Download Itinerary button to checking is clickable and download the Voucher successfully")

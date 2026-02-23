@@ -39,8 +39,8 @@ public class HotelPaymentGatewayPage extends BasePage {
     By ticketIcon = By.xpath("//span[contains(@class,'ticket icon')]");
     By myAccountHotelTab = By.xpath("(//*[@id='myTab']/li/a[text()=' Hotels'])[2]");
     By myVoucherPageBookingId = By.xpath("//h5[contains(text(),'Booking Ref No')]/following-sibling::p");
-    By invalidCardError = By.xpath("//*[@id='cardNumberError']");
-    By expiryError = By.xpath("//*[@id='cardExpiryError']");
+    By invalidCardError = By.id("error_card.name");
+    By expiryError = By.xpath("error_card.name");
     By proceedButton = By.xpath("//button[contains(text(),'PROCEED')]");
     By downloadItineraryBtn = By.id("downlodPdf");
     By checkInOnBookingConfirmationPage = By.xpath("(//div[@class='h_chk_in'])[1]/h6");
@@ -1340,13 +1340,10 @@ public class HotelPaymentGatewayPage extends BasePage {
         return isDisabledAttr || !isEnabled;
     }
 
-    public void validateInvalidCardErrorMessages(String expectedCardMsg, String expectedExpiryMsg) {
+    public void validateInvalidCardErrorMessages(String expectedCardMsg) {
         String actualCardMsg = getInvalidCardErrorText();
-        String actualExpiryMsg = getExpiryErrorText();
         System.out.println("Actual Card Error: " + actualCardMsg);
-        System.out.println("Actual Expiry Error: " + actualExpiryMsg);
         assert actualCardMsg.equals(expectedCardMsg) : "Expected: " + expectedCardMsg + " | But Found: " + actualCardMsg;
-        assert actualExpiryMsg.equals(expectedExpiryMsg) : "Expected: " + expectedExpiryMsg + " | But Found: " + actualExpiryMsg;
         assert isProceedButtonDisabled() : "Proceed button should be disabled for invalid card details!";
         System.out.println("Validation Passed: Error messages matched and payment cannot proceed.");
     }

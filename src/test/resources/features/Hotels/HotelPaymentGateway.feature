@@ -72,7 +72,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv |
-      | Jaipur      | 1       | 3        | 5277530052290151 | 0423       | 123 |
+      | Agra        | 1       | 3        | 5277530052290151 | 0423       | 123 |
 
   @Sanity @Hotel @ValidateVoucherDownload_PaymentGateway
   Scenario Outline: Verify that the user can view and download the confirmation voucher after booking. && Cancellation Booking && Verify user can view their confirmed booking details
