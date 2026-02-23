@@ -28,7 +28,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card'] | //button[@data-testid='closeWithoutSave']");
     By otpTextBox = By.xpath("//input[@name='otp'] | //input[@name='password']");
     By payButtonPayU = By.xpath("//input[@id='submitBtn']");
-    By clickOnOK = By.xpath("//div[@class='booking-confirmed']/a");
+    By clickOnOK = By.xpath("//*[@class='booking-confirmed']/a");
     By guestNameText = By.xpath("//*[@class='traveller-type']/p");
     By hotelTitleName = By.xpath("//*[@class='hotel_title']/h5");
     By voucherPageAmount = By.xpath("(//div[@id='collapseExample']//p/strong)[3]");
@@ -113,6 +113,9 @@ public class HotelPaymentGatewayPage extends BasePage {
     By razorpayCardNumberInput = By.xpath("//input[@name='card.number']");
     By razorpayContactDetailsHeading = By.xpath("//h3[text()='Contact details'] | //*[contains(text(),'Contact details')]");
     By razorpayEnterMobileText = By.xpath("//p[contains(text(),'Enter mobile number to continue')]");
+    By razorpayOTPInput = By.xpath("//input[@name='otp'] | //input[@placeholder='Enter OTP'] | //input[contains(@class,'otp')] | //input[@type='text' and contains(@aria-label,'OTP')] | //input[contains(@id,'otp')]");
+    By razorpayOTPContinueButton = By.xpath("//*[contains(@class,'sticky')]/button[@type='submit'][text()='Continue']");
+    By razorpayOTPHeading = By.xpath("//*[contains(text(),'Enter OTP to complete payment')] | //h3[contains(text(),'OTP')] | //*[contains(text(),'Enter OTP')]");
     
     // PayU-specific locators
     By payuPaymentOptionsHeading = By.xpath("//h3[text()='ALL PAYMENT OPTIONS'] | //h3[contains(text(),'PAYMENT OPTIONS')]");
@@ -596,14 +599,144 @@ public class HotelPaymentGatewayPage extends BasePage {
     }
 
     public void enterOTPClickPayPayU(String OTP) {
-        waitForElementClickable(otpTextBox);
-        clearAndType(otpTextBox, OTP);
-        click(payButtonPayU);
+        try {
+            // Check if we're already in RazorPay iframe context
+            boolean isRazorPay = false;
+            boolean alreadyInIframe = false;
+            
+            // First check if we're already in RazorPay iframe (from previous steps)
+            try {
+                if (isElementVisible(razorpayOTPHeading, 2) || isElementVisible(razorpayOTPInput, 2)) {
+                    isRazorPay = true;
+                    alreadyInIframe = true;
+                    System.out.println("Already in RazorPay iframe context, OTP page detected");
+                }
+            } catch (Exception e) {
+                // Not in iframe, will check below
+            }
+            
+            // If not already in iframe, check for RazorPay iframe from default content
+            if (!isRazorPay && isElementVisible(razorpayIframe, 5)) {
+                try {
+                    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                    WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
+                    driver.switchTo().frame(razorpayFrame);
+                    
+                    // Wait for iframe content to load
+                    try {
+                        Thread.sleep(2000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    
+                    // Check if OTP page is visible in RazorPay iframe
+                    if (isElementVisible(razorpayOTPHeading, 5) || isElementVisible(razorpayOTPInput, 5)) {
+                        isRazorPay = true;
+                        System.out.println("RazorPay OTP page detected after switching to iframe");
+                    } else {
+                        driver.switchTo().defaultContent();
+                    }
+                } catch (Exception e) {
+                    System.out.println("Error checking RazorPay OTP page: " + e.getMessage());
+                    try {
+                        driver.switchTo().defaultContent();
+                    } catch (Exception ex) {
+                        // Error switching back
+                    }
+                }
+            }
+            
+            // Handle based on payment method
+            if (isRazorPay) {
+                // RazorPay OTP flow
+                System.out.println("Entering OTP for RazorPay...");
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                
+                // Wait for OTP input to be visible and enter OTP
+                WebElement otpInput = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayOTPInput));
+                clearAndType(razorpayOTPInput, OTP);
+                System.out.println("OTP entered successfully for RazorPay");
+                
+                // Wait a bit for OTP to be processed
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+                // Click Continue button
+                System.out.println("Clicking Continue button for RazorPay...");
+                WebElement continueBtn = wait.until(ExpectedConditions.elementToBeClickable(razorpayOTPContinueButton));
+                jsScrollToElement(continueBtn);
+                jsClick(continueBtn);
+                System.out.println("Continue button clicked successfully for RazorPay");
+                
+                // Wait for navigation to booking confirmation page (longer wait for page to fully load)
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+                // Always switch back to default content after RazorPay payment
+                // The booking confirmation page is in default content, not in iframe
+                try {
+                    driver.switchTo().defaultContent();
+                    System.out.println("Switched back to default content after RazorPay payment");
+                } catch (Exception e) {
+                    System.out.println("Error switching to default content: " + e.getMessage());
+                }
+                
+                // Wait a bit more for booking confirmation page to fully load
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+            } else {
+                // PayU OTP flow (existing logic)
+                System.out.println("Entering OTP for PayU...");
+                waitForElementClickable(otpTextBox);
+                clearAndType(otpTextBox, OTP);
+                click(payButtonPayU);
+                System.out.println("OTP entered and Pay button clicked for PayU");
+            }
+            
+        } catch (Exception e) {
+            System.out.println("Error entering OTP: " + e.getMessage());
+            e.printStackTrace();
+            // Try to switch back to default content on error
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception ex) {
+                // Ignore
+            }
+            throw e;
+        }
     }
 
     public void clickOnOk() {
-        waitForElementClickable(clickOnOK);
-        click(clickOnOK);
+        try {
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception e) {
+            }
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
+            WebElement okButton = wait.until(ExpectedConditions.visibilityOfElementLocated(clickOnOK));
+            jsScrollToElement(okButton);
+            jsClick(okButton);
+        } catch (Exception e) {
+            e.printStackTrace();
+            try {
+                driver.switchTo().defaultContent();
+                WebElement okButton = waitForElementVisible(clickOnOK);
+                jsScrollToElement(okButton);
+                jsClick(okButton);
+            } catch (Exception ex) {
+                throw new RuntimeException("Unable to click OK button: " + ex.getMessage(), ex);
+            }
+        }
     }
 
     public void verifyBookingDetails() throws InterruptedException {
