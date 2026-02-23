@@ -76,8 +76,10 @@ public class HotelMyAccountPage extends BasePage {
         Assert.assertTrue("Booking ID is not matching. Actual: " + cancelPageBookingID + ", Expected: " + bookingHotelID, cancelPageBookingID.contains(bookingHotelID));
         scrollToElement(proceedToCancelButtonCancelPage);
         jsClick(proceedToCancelButtonCancelPage);
-        waitForElementClickable(confirmCancelButtonCancelPage);
-        click(confirmCancelButtonCancelPage);
+        //waitForElementClickable(confirmCancelButtonCancelPage);
+        //click(confirmCancelButtonCancelPage);
+        scrollToElement(confirmCancelButtonCancelPage);
+        jsClick(confirmCancelButtonCancelPage);
         String amountPaidText = getElementText(paidAmountCancelPage);
 
         String expectedAmount = HotelPaymentGatewayPage.finalAmountFooter;
