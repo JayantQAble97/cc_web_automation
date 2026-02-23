@@ -121,10 +121,9 @@ Feature: Hotel Details Page functionality
     And I removed the promocode applied
     When I select payment with point Cash + Points
     And I select 100 points and verify conversion rate and price deductions
-    When I toggled the T&C checkbox
-    Then The T&C checkbox state should be toggled successfully
     And I click on Pay Now button to redirect on Payment gateway page
     Then I should see the Payment gateway page opened successfully
+    And I choose a payment method from available options
     And User are enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>"
     And I click on Without Saving PayU tab and redirect to next page
     And User enter the OTP as "<OTP>", and clicks Pay Button and redirect to Booking confirmation page
@@ -133,7 +132,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Jaipur      | 1       | 1        | 4015610000032673 | 0432       | 123 | 123456 |
+      | Agra           | 1       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
 
 
 

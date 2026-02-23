@@ -25,7 +25,6 @@ public class HotelMyAccountPage extends BasePage {
     By paidAmountCancelPage = By.xpath("//*[@class='grand_total_num']");
     By bookingStatusPostCancel = By.xpath("//*[@class='bookng_sts bookng_sts_htl']");
     By cancelledFilter = By.xpath("//div[contains(@class,'account_new')]//a[@class='fliterItem' and text()='Cancelled']");
-    // GST invoice modal locators (more robust: use contains(@class,'gstInvoiceModal'))
     By gstText = By.xpath("//*[contains(@class,'gstInvoiceModal')]//div[@class='modal-body']/p");
     By closeButton = By.xpath("//*[contains(@class,'gstInvoiceModal')]//div[@class='modal-footer']/button");
 
@@ -76,10 +75,9 @@ public class HotelMyAccountPage extends BasePage {
         Assert.assertTrue("Booking ID is not matching. Actual: " + cancelPageBookingID + ", Expected: " + bookingHotelID, cancelPageBookingID.contains(bookingHotelID));
         scrollToElement(proceedToCancelButtonCancelPage);
         jsClick(proceedToCancelButtonCancelPage);
-        //waitForElementClickable(confirmCancelButtonCancelPage);
-        //click(confirmCancelButtonCancelPage);
-        scrollToElement(confirmCancelButtonCancelPage);
-        jsClick(confirmCancelButtonCancelPage);
+        WebElement confirmButton = waitForElementVisible(confirmCancelButtonCancelPage);
+        jsScrollToElement(confirmButton);
+        jsClick(confirmButton);
         String amountPaidText = getElementText(paidAmountCancelPage);
 
         String expectedAmount = HotelPaymentGatewayPage.finalAmountFooter;

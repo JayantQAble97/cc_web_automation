@@ -16,7 +16,6 @@ public class HotelPaymentGatewaySteps {
     @And("I choose a payment method from available options")
     public void choosePaymentMethod() throws Exception {
         paymentGatewayPage.selectCardPaymentMethod();
-        //System.out.println("Selected payment method: Cards (Credit/Debit)");
     }
 
 
@@ -38,7 +37,7 @@ public class HotelPaymentGatewaySteps {
     }
 
     @And("User enter the OTP as {string}, and clicks Pay Button and redirect to Booking confirmation page")
-    public void userEntersOTPClicksPayU(String OTP) {
+    public void userEntersOTPClicksPayU(String OTP) throws Exception {
         paymentGatewayPage.enterOTPClickPayPayU(OTP);
     }
 
