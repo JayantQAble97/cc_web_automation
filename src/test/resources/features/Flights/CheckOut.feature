@@ -111,5 +111,5 @@ Feature: Checkout feature functionality
     And User verifies the card based reward points are displayed correctly
     Examples:
       | FromValue | ToValue |
-      | DEL       | BLR     |
+      | BOM       | DEL     |
 

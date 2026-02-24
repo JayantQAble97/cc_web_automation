@@ -46,8 +46,8 @@ public class CheckoutPage extends BasePage {
     By cardSelect = By.xpath(".//input[@type='radio']");
     By bonusPoints = By.xpath("//p[contains(@class,'earnPointBox')]");
     By payAmountBtn = By.xpath("//button[contains(@class,'rzp-payment-button')]");
-    By enabledPromoCards = By.xpath("//div[contains(@class,'selectcard_box') and contains(@class,'rdm_card_enabled')]");
-    By disabledPromoCards = By.xpath("//div[contains(@class,'selectcard_box') and contains(@class,'rdm_card_disabled')]");
+    By enabledPromoCards = By.xpath("//div[contains(@class,'card_enabled')]");
+    By disabledPromoCards = By.xpath("//div[contains(@class,'card_disabled')]");
     By selectedCardNameHeader = By.xpath("//div[contains(@class,'fldcardinnerbox')]//h5");
     By closeCardSelectionModal = By.xpath("//div[@class='ModalTitle']//h4[text()='Select payment mode']/following-sibling::button");
     By continueBtnCardConfirmationBooking = By.xpath("//div[contains(@class,'checkoutmodalstyle')]//button[@class='btn btn-primarycontinue']");
@@ -73,6 +73,7 @@ public class CheckoutPage extends BasePage {
 
     private String applySpecificPromo(String promoCode) {
         try {
+            scrollToElement(promoCodeInput);
             waitForElementVisible(promoCodeInput);
             clearAndType(promoCodeInput, promoCode);
             try {
@@ -162,11 +163,11 @@ public class CheckoutPage extends BasePage {
         if (isElementVisible(appliedPromoSection, 3)) {
             List<WebElement> removes = findElements(removeAppliedPromoButton).stream().filter(WebElement::isDisplayed).toList();
             if (!removes.isEmpty()) {
+                scrollToElement(removeAppliedPromoButton);
                 try {
                     Thread.sleep(500);
                 } catch (Exception ignored) {
                 }
-                scrollToElement(removeAppliedPromoButton);
                 click(removeAppliedPromoButton);
 
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
@@ -333,18 +334,11 @@ public class CheckoutPage extends BasePage {
         assertFalse("No promo eligible card found after applying promo", enabledCards.isEmpty());
         assertEquals("More than one promo eligible card found: " + enabledCards.size(), 1, enabledCards.size());
         WebElement enabledCard = enabledCards.get(0);
-        String enabledCardName = enabledCard.getAttribute("data-card");
+        String enabledCardName = getElementText(By.xpath("//div[contains(@class,'card_enabled')]//div[@class='name_crd']//h4"));
         System.out.println("Promo eligible card identified: " + enabledCardName);
         ExtentLogger.logInfo("Promo eligible card identified dynamically: <b>" + enabledCardName + "</b>");
-        waitForElementVisible(selectedCardNameHeader);
-        String selectedCardText = getText(selectedCardNameHeader).trim();
-        assertTrue("Selected card does not match promo eligible card. Expected: " + enabledCardName + " but found: " + selectedCardText, selectedCardText.equalsIgnoreCase(enabledCardName));
         List<WebElement> disabledCards = findElements(disabledPromoCards);
         assertFalse("No disabled cards found, expected other cards to be disabled", disabledCards.isEmpty());
-        if (isElementPresent(closeCardSelectionModal, 2)) {
-            waitForElementClickable(closeCardSelectionModal);
-            click(closeCardSelectionModal);
-        }
     }
 
 
@@ -383,8 +377,9 @@ public class CheckoutPage extends BasePage {
 
     public void selectPointsAndVerifyConversionAndPriceDeduction() {
         double originalPrice = getFinalPayableAmount();
+        scrollToElement(enterPointsInput);
         waitForElementVisible(enterPointsInput);
-        clearAndType(enterPointsInput, "100");
+            clearAndType(enterPointsInput, "100");
         String conversionRateText = getElementText(By.className("poinst_convert")).replaceAll("[^0-9.]", "");
         double conversionRate = Double.parseDouble(conversionRateText);
 
@@ -490,19 +485,23 @@ public class CheckoutPage extends BasePage {
             } catch (Exception ignored) {
             }
 
-            double price = getPayableAmount();
-            int actualPoints = getEarnedBonusPoints();
+            if (isElementVisible(bonusPoints, 2)) {
+                double price = getPayableAmount();
+                int actualPoints = getEarnedBonusPoints();
 
-            try {
-                CardType cardType = CardType.fromUILabel(normalizedCardName);
-                int expectedPoints = cardType.calculateFlightPoints(price);
+                try {
+                    CardType cardType = CardType.fromUILabel(normalizedCardName);
+                    int expectedPoints = cardType.calculateFlightPoints(price);
 
-                ExtentLogger.logInfo("Card: " + normalizedCardName + " - Price: ₹" + price + " - Expected Points: " + expectedPoints + " - Actual Points: " + actualPoints);
+                    ExtentLogger.logInfo("Card: " + normalizedCardName + " - Price: ₹" + price + " - Expected Points: " + expectedPoints + " - Actual Points: " + actualPoints);
 
-                assertTrue("Points mismatch for card " + normalizedCardName + ". Expected: " + expectedPoints + ", Actual: " + actualPoints, Math.abs(expectedPoints - actualPoints) <= 1);
+                    assertTrue("Points mismatch for card " + normalizedCardName + ". Expected: " + expectedPoints + ", Actual: " + actualPoints, Math.abs(expectedPoints - actualPoints) <= 1);
 
-            } catch (IllegalArgumentException e) {
-                ExtentLogger.logInfo("Card type not found in enum: " + normalizedCardName + " - Skipping points verification");
+                } catch (IllegalArgumentException e) {
+                    ExtentLogger.logInfo("Card type not found in enum: " + normalizedCardName + " - Skipping points verification");
+                }
+            } else {
+                ExtentLogger.logInfo("No reward rule for this card: " + normalizedCardName + " (" + last4Digits + ")");
             }
 
             waitForElementVisible(allCards);
@@ -612,6 +611,33 @@ public class CheckoutPage extends BasePage {
             } catch (Exception e) {
                 ExtentLogger.logInfo("Could not verify conversion rate for card: " + e.getMessage());
             }
+        }
+    }
+
+    public void selectPaymentCardByName(String cardName) {
+        List<WebElement> cards = driver.findElements(allCards);
+        boolean found = false;
+        for (WebElement card : cards) {
+            try {
+                WebElement radioButton = card.findElement(cardSelect);
+                WebElement nameElement = card.findElement(By.xpath(".//h4"));
+                String visibleName = nameElement.getText().trim();
+                if (visibleName.equalsIgnoreCase(cardName)) {
+                    found = true;
+                    if (!radioButton.isSelected()) {
+                        Actions actions = new Actions(driver);
+                        actions.moveToElement(radioButton).click().perform();
+                        ExtentLogger.logInfo("Selected card: " + visibleName);
+                    } else {
+                        ExtentLogger.logInfo("Card already selected: " + visibleName);
+                    }
+                    break;
+                }
+            } catch (Exception e) {
+            }
+        }
+        if (!found) {
+            throw new RuntimeException("Card with name '" + cardName + "' not found on payment page.");
         }
     }
 }

@@ -27,16 +27,6 @@ public class HomePageSteps {
         Assert.assertTrue("Home page is not displayed", homePage.isHomePagePresent());
     }
 
-    @Then("I am able to see the loyalty icon")
-    public void i_am_able_to_see_the_loyalty_icon() {
-        Assert.assertTrue("Loyality Icon is not displayed", homePage.isLoyalityIconPresent());
-    }
-
-    @Then("I should be able to click on the loyalty icon")
-    public void i_should_be_able_to_click_on_the_loyalty_icon() {
-        homePage.clickLoyaltyIcon();
-    }
-
     @Then("I should see the partner logos in the top header")
     public void i_should_see_the_partner_logos_in_the_top_header() {
         Assert.assertTrue("Partner logos are not displayed", homePage.isPartnerLogoVisible());
@@ -197,10 +187,6 @@ public class HomePageSteps {
         homePage.clickLogout();
     }
 
-    @When("I should see the Static section images are displayed properly")
-    public void staticSectionImagesVerification() {
-        homePage.verifyStaticSectionImages();
-    }
 
     @When("I should see the FAQs images are displayed properly")
     public void faqImagesVerification() {

@@ -67,8 +67,8 @@ public class HotelCheckoutPage extends BasePage {
     By couponDiscount = By.xpath("//div[contains(@class,'prodmo_discount')]//h4[contains(@class,'priceDiscount')]");
     By finalPayableAmount = By.xpath("//div[contains(@class,'final_total_price')]//h4");
 
-    private final By finalAmountFooterPaymentPage = By.xpath("//span[@class='grandtotal_after_red'] | //button[@id='rzp-payment-button']");
-    private final By redeemedPointsText = By.xpath("//span[@id='redeemed_pts']");
+    By finalAmountFooterPaymentPage = By.xpath("//span[@class='grandtotal_after_red'] | //button[@id='rzp-payment-button']");
+    By redeemedPointsText = By.xpath("//span[@id='redeemed_pts']");
     By checkoutHeaderHotelName = By.xpath("//div[contains(@class,'hotel_title')]//h5");
     By checkoutHeaderBookingSummary = By.xpath("//div[contains(@class,'htl_check')]");
     By checkoutHeaderHotelAddress = By.xpath("//div[contains(@class,'hotel_title')]//p");

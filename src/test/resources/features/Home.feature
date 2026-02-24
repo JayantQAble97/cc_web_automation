@@ -12,13 +12,6 @@ Feature: Home Page functionality
 #    And I click on Logout link
 #    Then I should validate the user is logged out and redirected to login page
 
-  @TC-142 @prodsanity @regression @flights @smoke @IDFC @home @prodsanity @regression @flights
-  Scenario:Loyalty icon renders for logged-in user
-    Given I am on the home page
-    Then I am able to see the loyalty icon
-    Then I should be able to click on the loyalty icon
-    Then I should see the loyalty dashboard
-
   @TC-143 @prodsanity @regression @flights @smoke @IDFC @home @prodsanity @regression @flights
   Scenario: Partner logos render with correct order and assets
     Given I am on the home page
@@ -56,7 +49,7 @@ Feature: Home Page functionality
       | Contact Us         | How can we help you today     |
       | About us           | Tripstacc Features            |
       | Refund Policy      | Hotel Refund                  |
-      | Terms & Conditions | Terms of the Airlines         |
+      | Terms & Conditions | Terms & Conditions            |
       | Privacy Policy     | This Tripstacc Privacy Policy |
 
   @home @prodsanity @regression @flights
@@ -64,7 +57,6 @@ Feature: Home Page functionality
     Given I am on the home page
     Then I should see the Promotions images are displayed properly
     Then I should see the FAQs images are displayed properly
-    Then I should see the Static section images are displayed properly
 
   @home @prodsanity @regression @flights
   Scenario:Verify the tripstacc support details

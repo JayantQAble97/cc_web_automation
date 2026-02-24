@@ -31,7 +31,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     By proceedButtonPayU = By.xpath("//button[@data-testid='bottom-cta-button']|//span[text()='PROCEED']");
     By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card'] | //button[@data-testid='closeWithoutSave']");
     By otpTextBox = By.xpath("//input[@name='otp'] | //input[@name='password']");
-    By payButtonPayU = By.xpath("//input[@id='submitBtn']");
+    By payButtonPayU = By.xpath("//input[@id='submitBtn'] | ");
     By clickOnOK = By.xpath("//div[@class='booking-confirmed']/a");
     By guestNameText = By.xpath("//*[@class='traveller-type']/p");
     By hotelTitleName = By.xpath("//*[@class='hotel_title']/h5");

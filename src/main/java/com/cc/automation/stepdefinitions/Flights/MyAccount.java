@@ -51,8 +51,8 @@ public class MyAccount {
     @And("User verifies downloading the Voucher, Invoice receipt and Cancels & Verifies the Booking")
     public void invoiceDownloadVerification() {
         if (MyAccountPage.bookingStatusText.equals("true")) {
-            myAccountPage.verifyDownloadingInvoice();
             myAccountPage.verifyDownloadingVoucherPDF();
+            myAccountPage.verifyDownloadingInvoice();
             myAccountPage.verifyCancelBooking();
             myAccountPage.verifyCancelledBookingVisibleInCancelledTab();
         }

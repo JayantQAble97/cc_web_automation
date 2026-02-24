@@ -219,6 +219,13 @@ public class FlightSearchResultPage extends BasePage {
         scrollToElement(goBtn);
         waitForElementClickable(goBtn);
         click(goBtn);
+        try {
+            isElementVisible(firstBookNowButton);
+        } catch (Exception e) {
+            scrollToElement(goBtn);
+            waitForElementClickable(goBtn);
+            click(goBtn);
+        }
     }
 
     public boolean verifyResultsSorted(SortType type) {

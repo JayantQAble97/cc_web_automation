@@ -14,7 +14,6 @@ public class HomePage extends BasePage {
     By user_Icon = By.xpath("//div[@class='userorlogins user_aftr_login']");
     By myAccountLinkInDropdown = By.xpath("//a[contains(text(),'My')]");
     By logoutLink = By.cssSelector("a.user_logout_button1");
-    By loyaltyIcon = By.xpath("//div[@class='logo_left']/a/img");
     By partnerLogo = By.xpath("//img[@class='tab_logo']");
     By flightsTab = By.xpath("//div[@id='search_area']//ul//li[contains(@class,'t-flight')]");
     By hotelsTab = By.xpath("//div[@id='search_area']//ul//li[contains(@class,'t-hotel')]");
@@ -47,14 +46,6 @@ public class HomePage extends BasePage {
 
     public boolean isHomePagePresent() {
         return isElementVisible(user_Icon);
-    }
-
-    public boolean isLoyalityIconPresent() {
-        return isElementVisible(loyaltyIcon);
-    }
-
-    public void clickLoyaltyIcon() {
-        click(loyaltyIcon);
     }
 
     public boolean isPartnerLogoVisible() {
@@ -214,13 +205,6 @@ public class HomePage extends BasePage {
 
     public boolean isFooterLinkVisible() {
         return (isElementPresent(footerLink("Contact Us")));
-    }
-
-    public void verifyStaticSectionImages() {
-        scrollToElement(percentageImage);
-        isElementVisible(percentageImage);
-        isElementVisible(giftIconImage);
-        isElementVisible(globeIconImage);
     }
 
     public void verifyFAQImages() {

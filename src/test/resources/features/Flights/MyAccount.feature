@@ -26,8 +26,10 @@ Feature: MyAccount feature functionality
     And User clicks continue after traveller details
     And User gets the selected Traveller Name
     And User clicks on Skip button on ADD-Ons page
-    And User gets the Final Amount from Footer of Payment Page
     And User gets the bonus points shown on Checkout Page
+    And I remove the promocode applied
+    And User gets the Final Amount from Footer of Payment Page
+    And I select the payment card as "Eterna"
     And User clicks on Accept Terms and Conditions checkbox
     And User clicks on Pay Now Button on Payment Page
     And User clicks on Continue Button on Confirm Passenger Modal
@@ -40,7 +42,7 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | DepDate | CardNumber       | expiryDate | cvv | OTP    |
-      | HYD       | BOM     | 20      | 5277530052290153 | 0432       | 123 | 123456 |
+      | DEL       | AMD     | 20      | 5277530047556593 | 0432       | 123 | 123456 |
 
 
   @sanity @flights @regression
@@ -81,7 +83,7 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | CardNumber       | expiryDate | cvv | OTP    |
-      | AMD       | BLR     | 5277530047556593 | 0432       | 123 | 123456 |
+      | AMD       | DEL     | 5277530047556593 | 0432       | 123 | 123456 |
 
   @flights @regression
   Scenario Outline: Verify by cancel the payment and check the booking would not done and payment status would be declined

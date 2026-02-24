@@ -44,7 +44,7 @@ public class MyAccountPage extends BasePage {
     By arrivalBlock = By.xpath("//span[text()='Arrival']/ancestor::span");
     By paidAmountCancelPage = By.xpath("//div[@class='row refundRow']//p[@class='refnd_amt']");
     By passengerCheckbox = By.xpath("//input[@class='passenger_fk']");
-    By bookingStatus = By.xpath("//td[@class='bookng_sts']");
+    By bookingStatus = By.xpath("//td[@class='bookng_sts']//span[contains(@class,'sts_confirm')]");
     By bookingIDCancelPage = By.xpath("//div[contains(@class,'bookid')]");
     By confirmCancelButtonCancelPage = By.xpath("//button[@id='confirm_cancellation_button']");
     By proceedToCancelButtonCancelPage = By.xpath("//button[@type='button' and text()='Proceed to Cancel']");
@@ -56,12 +56,12 @@ public class MyAccountPage extends BasePage {
     By downloadPDFButton = By.xpath("//a[@id='downloadPDF']");
     By redeemedPointsRupees = By.xpath("//span[contains(text(),'Paid by Points')]/following-sibling::span[@class='grand_total_num']");
     By confirmBookingText = By.xpath("//span[contains(text(),'CONFIRMED')]");
-    By flightCodeConfirmation = By.xpath("//span[@class='flight_code1']");
-    By flightDurationConfirmation = By.xpath("//p[@class='flt_durtn']");
-    By departureBlockConfirmation = By.xpath("//td[@class='deprtr']");
-    By arrivalBlockConfirmation = By.xpath("//td[@class='arrivl']");
+    By flightCodeConfirmation = By.xpath("//table[@class='BoxTrBooking']");
+    By flightDurationConfirmation = By.xpath("//table[@class='BoxTrBooking']");
+    By departureBlockConfirmation = By.xpath("//table[@class='BoxTrBooking']");
+    By arrivalBlockConfirmation = By.xpath("//table[@class='BoxTrBooking']");
     By totalAmountPaidConfirmation = By.xpath("//span[@class='grand_total_num']");
-    By customerNameTextConfirmation = By.xpath("//td[@class='membr_nme']//span[2]");
+    By customerNameTextConfirmation = By.xpath("//tr[@class='passenger_detail']//span[contains(text(),'Mr')]");
     By earnRewardBanner = By.xpath("//span[@class='main_basket_point_msg']");
     By failedBookingTryAgainButton = By.xpath("//button[contains(text(),'Try Again')]");
 
@@ -84,7 +84,7 @@ public class MyAccountPage extends BasePage {
     public void getBookingStatus() {
         waitForElementVisible(bookingIDText, 120);
         bookingID = getElementText(bookingStatus);
-        System.out.println("Booking Status : " + bookingStatus);
+        System.out.println("Booking Status : " + bookingID);
     }
 
     public void verifyBookingDetails() {
@@ -140,13 +140,12 @@ public class MyAccountPage extends BasePage {
         waitForElementVisible(By.xpath("//div[contains(@class,'account_new')]//*[text()='" + bookingID + "']"));
         By bookingArrow = By.xpath("//div[contains(@class,'account_new')]//*[text()='" + bookingID + "']/ancestor::div[@class='pnrnum']/following-sibling::div[@class='arow']");
         click(bookingArrow);
-        verifyBookingDetails();
+        verifyBookingDetailsConfirmationPage();
     }
 
     public void getBookingStatusText() {
         waitForElementVisible(bookingIDConfirmationText, 50);
-        boolean result = isElementVisible(confirmBookingText, 2);
-        bookingStatusText = String.valueOf(result);
+        bookingStatusText = String.valueOf(bookingStatus);
         System.out.println("Booking Status Text : " + bookingStatusText);
     }
 
@@ -227,7 +226,7 @@ public class MyAccountPage extends BasePage {
 
     public void verifyDownloadingInvoice() {
         navigateToUpcomingFlights();
-        By downloadInvoiceBtn = By.xpath("//*[@data-app-reference='" + bookingID + "']//a[@class='invoice-reciept']");
+        By downloadInvoiceBtn = By.xpath("//*[@data-app-reference='" + bookingID + "']//a[contains(@class,'invoice-reciept')]");
         waitForElementVisible(downloadInvoiceBtn);
         String href = driver.findElement(downloadInvoiceBtn).getAttribute("href");
 
@@ -246,7 +245,6 @@ public class MyAccountPage extends BasePage {
 
 
     public void verifyCancelBooking() {
-//        navigateToUpcomingFlights();
         By cancelButton = By.xpath("//*[@data-app-reference='" + bookingID + "']//li[text()='Cancel']");
         waitForElementClickable(cancelButton);
         click(cancelButton);
@@ -254,6 +252,10 @@ public class MyAccountPage extends BasePage {
         Assert.assertTrue("Booking ID is not matching. Actual: " + cancelPageBookingID + ", Expected: " + bookingID, cancelPageBookingID.contains(bookingID));
         waitForElementClickable(passengerCheckbox);
         click(passengerCheckbox);
+        try {
+            Thread.sleep(500);
+        } catch (Exception ignored) {
+        }
         scrollToElement(proceedToCancelButtonCancelPage);
         waitForElementClickable(proceedToCancelButtonCancelPage);
         click(proceedToCancelButtonCancelPage);
