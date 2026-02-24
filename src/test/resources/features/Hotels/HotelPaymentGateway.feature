@@ -101,7 +101,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Agra           | 1       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
+      | Noida       | 1       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
 
   @Sanity
   Scenario Outline: Verify User use Reward points for Booking and Validation

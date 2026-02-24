@@ -331,7 +331,6 @@ public class HotelPaymentGatewayPage extends BasePage {
                     WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
                     driver.switchTo().frame(wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe)));
                     switchedToIframe = true;
-                    Thread.sleep(2000);
                 } else {
                     System.out.println("RazorPay iframe not found, skipping mobile number entry");
                     return;
@@ -341,8 +340,6 @@ public class HotelPaymentGatewayPage extends BasePage {
             if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
                 System.out.println("Entering mobile number...");
                 clearAndType(razorpayContactNumberInput, "96422429644");
-                Thread.sleep(2000);
-
                 if (isElementVisible(razorpayPaymentOptionsHeading, 5)) {
                     System.out.println("Already on Payment Options page, skipping Continue button");
                     return;

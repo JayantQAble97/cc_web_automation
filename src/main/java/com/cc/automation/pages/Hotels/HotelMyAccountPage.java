@@ -69,8 +69,8 @@ public class HotelMyAccountPage extends BasePage {
     public void verifyCancelBooking() {
         String voucherBookingID = bookingHotelID;
         By cancelButton = By.xpath("(//div[contains(@class,'hotelBoking_mobile')]//div[contains(@class,'book_ref')]//strong[normalize-space()='" + voucherBookingID + "']/ancestor::div[contains(@class,'hotelBoking_mobile')]//li[contains(@class,'actionItem')]//a)[3]");
-        waitForElementClickable(cancelButton);
-        click(cancelButton);
+        waitForElementVisible(cancelButton);
+        jsClick(cancelButton);
         String cancelPageBookingID = getElementText(bookingIDCancelPage);
         Assert.assertTrue("Booking ID is not matching. Actual: " + cancelPageBookingID + ", Expected: " + bookingHotelID, cancelPageBookingID.contains(bookingHotelID));
         scrollToElement(proceedToCancelButtonCancelPage);
