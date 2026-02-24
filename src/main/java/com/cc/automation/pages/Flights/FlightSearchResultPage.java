@@ -14,7 +14,6 @@ import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import static java.lang.Thread.sleep;
-import static org.junit.Assert.assertTrue;
 
 public class FlightSearchResultPage extends BasePage {
     By loader = By.xpath("//div[@class='paraload']//b");
@@ -40,7 +39,6 @@ public class FlightSearchResultPage extends BasePage {
     By activeFare = By.xpath("//div[contains(@class,'servicePriceBox') and contains(@class,'active')]");
     By bookButton = By.xpath("(//a[contains(@class,'btn_book')])[1]");
     By firstNonStopFlight = By.xpath("(//div[contains(@class,'stop_zero')])[1]");
-    String selectedFlightCard = "//div[contains(@class,'active')]//div[@class='flightInfoCard']";
     String selectedFareType = "//div[contains(@class,'servicePriceBox active')]";
     By durationTimeText = By.xpath("(//div[contains(@class,'durtntime')])[1]");
     By editButtonSearch = By.xpath("//div[@class='modify_iconbox']");
@@ -268,7 +266,7 @@ public class FlightSearchResultPage extends BasePage {
         return sorted;
     }
 
-    boolean verifyAirlineOrder(boolean ascending) {
+    public boolean verifyAirlineOrder(boolean ascending) {
         List<String> airlines = new ArrayList<>();
 
         List<WebElement> elements = driver.findElements(airlineNameLocator);
@@ -303,7 +301,7 @@ public class FlightSearchResultPage extends BasePage {
         return isSorted;
     }
 
-    boolean verifyPriceOrder(boolean ascending) {
+    public boolean verifyPriceOrder(boolean ascending) {
         List<Integer> prices = new ArrayList<>();
         int count = driver.findElements(priceLocator).size();
 
@@ -319,7 +317,7 @@ public class FlightSearchResultPage extends BasePage {
     }
 
 
-    boolean verifyDurationOrder(boolean ascending) {
+    public boolean verifyDurationOrder(boolean ascending) {
         List<Integer> durations = driver.findElements(durationLocator).stream().map(WebElement::getText).map(String::trim).filter(text -> !text.isEmpty() && text.matches(".*\\d+h?.*")).map(this::parseDuration).collect(Collectors.toList());
 
         List<Integer> sortedList = new ArrayList<>(durations);
@@ -342,7 +340,7 @@ public class FlightSearchResultPage extends BasePage {
         return isSorted;
     }
 
-    int parseDuration(String text) {
+    public int parseDuration(String text) {
         text = text.toLowerCase().trim();
         if (text.isEmpty() || text.contains("hh") || !text.matches(".*\\d+.*")) {
             System.out.println("Skipping invalid duration: " + text);
@@ -360,8 +358,7 @@ public class FlightSearchResultPage extends BasePage {
         return totalMinutes;
     }
 
-    // Parse time strings for sorting, ignoring '+1d', '+2d', etc.
-    int parseTimeToMinutes(String text) {
+   public int parseTimeToMinutes(String text) {
         text = text.trim().toUpperCase();
         // Remove any '+1d', '+2d', etc. from the time string
         text = text.replaceAll("\\+\\d+D", "").trim();
@@ -384,7 +381,7 @@ public class FlightSearchResultPage extends BasePage {
         }
     }
 
-    boolean verifyTimeOrder(By locator, boolean ascending) {
+    public boolean verifyTimeOrder(By locator, boolean ascending) {
         List<Integer> times = new ArrayList<>();
         List<WebElement> elements = driver.findElements(locator);
         for (WebElement el : elements) {
@@ -393,7 +390,6 @@ public class FlightSearchResultPage extends BasePage {
             int minutes = parseTimeToMinutes(timeText);
             times.add(minutes);
         }
-        // Filter out zero values (invalid times)
         List<Integer> filteredTimes = times.stream().filter(t -> t > 0).toList();
         System.out.println("All parsed times (filtered): " + filteredTimes);
         List<Integer> expected = new ArrayList<>(filteredTimes);
@@ -529,13 +525,6 @@ public class FlightSearchResultPage extends BasePage {
         }
         return allMatch;
     }
-
-    public boolean verifyResultAirlinesExistInSidebar() {
-        Set<String> sidebarAirlines = driver.findElements(airlineLabels).stream().map(e -> e.getText().replaceAll("\\(.*?\\)", "").trim().toUpperCase()).collect(Collectors.toSet());
-        List<WebElement> resultAirlines = driver.findElements(airlineNameLocator);
-        return resultAirlines.stream().allMatch(el -> sidebarAirlines.contains(el.getText().replaceAll("\\(.*?\\)", "").trim().toUpperCase()));
-    }
-
 
     public boolean verifyDepartureTimeRange(String expectedSlot) {
         List<WebElement> departureTimes = driver.findElements(departureLocator);

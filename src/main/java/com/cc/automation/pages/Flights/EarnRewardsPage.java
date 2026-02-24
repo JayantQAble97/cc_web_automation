@@ -5,7 +5,6 @@ import com.cc.automation.enums.CardType;
 import org.openqa.selenium.By;
 import org.openqa.selenium.WebDriver;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 
@@ -18,8 +17,8 @@ public class EarnRewardsPage extends BasePage {
     String selectedFlightCard = "//div[contains(@class,'active')]//div[@class='flightInfoCard']";
     By cardPointIcon = By.xpath("//div[@class='pointBalance']//div[@class='card-point-icon']");
     By flightsRewardsPage = By.xpath("//div[@class='card-container']//img[@alt= 'Flights']");
-    private final By bonusPointsSRP = By.xpath(selectedFlightCard + "//div[contains(@class,'bounsPoint eran')]");
-    private final By flightPriceSRP = By.xpath(selectedFlightCard + "//div[@class='flightprice ']//span[3]");
+    By bonusPointsSRP = By.xpath(selectedFlightCard + "//div[contains(@class,'bounsPoint eran')]");
+    By flightPriceSRP = By.xpath(selectedFlightCard + "//div[@class='flightprice ']//span[3]");
     By footerPriceSRP = By.xpath("//div[@class='container ']//*[contains(@class,'total_price_footer')]");
     By bonusPointsFooterSRP = By.xpath("//div[@class='container ']//*[contains(@class,'footer_bonus_point')]");
     By flightPriceFareDetails = By.xpath("//div[contains(@class,'active')]//div[@class='flightRate']");

@@ -7,13 +7,12 @@ import org.openqa.selenium.By;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.interactions.Actions;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
 import java.time.Duration;
 import java.util.List;
-
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
-import org.openqa.selenium.interactions.Actions;
 
 import static org.junit.Assert.*;
 
@@ -29,7 +28,6 @@ public class CheckoutPage extends BasePage {
     By appliedPromoButtons = By.xpath("//input[contains(@class,'promo_applied') and @value='Applied']");
     By availablePromoButtons = By.xpath("//input[contains(@class,'promo_btn') and not(contains(@class,'promo_applied'))]");
     By promoDiscountHiddenInput = By.xpath("//div[contains(@class,'promo_discount_val')]");
-    By saveTextNodes = By.xpath("//*[contains(normalize-space(.),'Save ₹')]");
     By earnPointsText = By.xpath("//div[contains(@class,'earnpointanimation')]//p[@id='earnPtsText']");
     By changeCardButton = By.xpath("//button[contains(@class,'open_card_list_modal') or contains(@class,'Change Card') or contains(normalize-space(.),'Change Card')]");
     By cardListItems = By.xpath("//div[contains(@class,'frst_wlth')]");
@@ -40,16 +38,12 @@ public class CheckoutPage extends BasePage {
     By checkoutBackButton = By.xpath("//span[@class='back_arrow_chk']");
     By paymentPageBackButton = By.cssSelector("[data-testid='nav-back']");
     By yesExitButton = By.xpath("//button[@data-testid='confirm-positive']");
-    By declinedPaymentStatus = By.xpath("//span[text()='We are sorry but the transaction failed.']");
     By allCards = By.xpath("//div[contains(@class,'frst_wlth')]");
     By rewardEnabledFlag = By.xpath(".//span[@class='points']");
     By cardSelect = By.xpath(".//input[@type='radio']");
     By bonusPoints = By.xpath("//p[contains(@class,'earnPointBox')]");
-    By payAmountBtn = By.xpath("//button[contains(@class,'rzp-payment-button')]");
     By enabledPromoCards = By.xpath("//div[contains(@class,'card_enabled')]");
     By disabledPromoCards = By.xpath("//div[contains(@class,'card_disabled')]");
-    By selectedCardNameHeader = By.xpath("//div[contains(@class,'fldcardinnerbox')]//h5");
-    By closeCardSelectionModal = By.xpath("//div[@class='ModalTitle']//h4[text()='Select payment mode']/following-sibling::button");
     By continueBtnCardConfirmationBooking = By.xpath("//div[contains(@class,'checkoutmodalstyle')]//button[@class='btn btn-primarycontinue']");
     By continueBtnTravellersConfirmation = By.xpath("//button[@class='flbookbtn extra_service_cont_btn']");
 
@@ -205,11 +199,6 @@ public class CheckoutPage extends BasePage {
         return "";
     }
 
-    public boolean isPromoCodeApplied(String promoCode) {
-        String appliedCode = getAppliedPromoCodeName();
-        return appliedCode.equalsIgnoreCase(promoCode);
-    }
-
     public String getPromoDiscountValue() {
         try {
             Thread.sleep(2000);
@@ -236,10 +225,6 @@ public class CheckoutPage extends BasePage {
         jsClick(tcCheckbox);
     }
 
-    public boolean isTnCLinkClickable() {
-        return isElementVisible(tcLink);
-    }
-
     public String getEarnPointsText() {
         waitForElementVisible(earnPointsText);
         return getElementText(earnPointsText).trim();
@@ -254,22 +239,6 @@ public class CheckoutPage extends BasePage {
         waitForElementVisible(cardListItems);
         List<WebElement> cards = findElements(cardListItems).stream().filter(WebElement::isDisplayed).toList();
         return cards.size();
-    }
-
-    public boolean cardHasPoints(String cardDataName) {
-        try {
-            By pts = By.xpath("//div[contains(@class,'frst_wlth') and contains(@class,'card_" + cardDataName + "')]//span[@class='points']");
-            String ptsText = getElementText(pts).trim().replaceAll("[,\\s]", "");
-            return !ptsText.isEmpty() && !ptsText.equals("0") && !ptsText.equals("Pts");
-        } catch (Exception e) {
-            try {
-                WebElement el = driver.findElement(By.xpath("//input[@data-last4digit='" + cardDataName + "']"));
-                String balance = el.getAttribute("data-balance");
-                return balance != null && !balance.equals("0") && !balance.isEmpty();
-            } catch (Exception ex) {
-                return false;
-            }
-        }
     }
 
     public String getCardConversionRateUI(String cardDataName) {
@@ -393,29 +362,10 @@ public class CheckoutPage extends BasePage {
 
     }
 
-
-    void testSliderDragAndDrop() {
-        WebElement slider = driver.findElement(By.id("coinSlider"));
-        Actions actions = new Actions(driver);
-
-        int maxValue = Integer.parseInt(slider.getAttribute("max"));
-        int sliderWidth = slider.getSize().getWidth();
-        int targetPosition = (100 * sliderWidth) / maxValue;
-
-        actions.clickAndHold(slider).moveByOffset(targetPosition - sliderWidth / 2, 0).release().perform();
-
-        WebElement pointsInput = driver.findElement(By.id("currentValue"));
-        int sliderValue = Integer.parseInt(pointsInput.getAttribute("value"));
-
-        assertTrue("Slider should set points close to 100", Math.abs(sliderValue - 100) <= 10);
-    }
-
     public void isTnCCheckboxSelected() {
         WebElement checkbox = driver.findElement(By.id("check1"));
         String classes = checkbox.getAttribute("class");
-
         boolean isSelected = !classes.contains("invalid-ip");
-
         assertTrue("Checkbox should be selected", isSelected);
     }
 
@@ -579,39 +529,6 @@ public class CheckoutPage extends BasePage {
     public void clickContinueOnCardConfirmationModal() {
         waitForElementVisible(continueBtnCardConfirmationBooking);
         click(continueBtnCardConfirmationBooking);
-    }
-
-    public void verifyCardConversionRatesInUI() {
-        List<WebElement> cards = driver.findElements(allCards);
-        for (WebElement card : cards) {
-            try {
-                WebElement radioButton = card.findElement(cardSelect);
-                String cardBin = radioButton.getAttribute("data-card_bin");
-                String last4Digits = radioButton.getAttribute("data-last4digit");
-                String conversionFromAttr = radioButton.getAttribute("data-conversion");
-
-                WebElement conversionElement = card.findElement(By.xpath(".//h5[contains(text(),'1 Pt = ₹')]"));
-                String conversionFromUI = conversionElement.getText().trim();
-
-                String normalizedCardName = normalizeCardName(cardBin);
-
-                ExtentLogger.logInfo("Card: " + normalizedCardName + " (" + last4Digits + ")");
-                ExtentLogger.logInfo("UI Conversion Rate: " + conversionFromUI);
-                ExtentLogger.logInfo("Data Attribute Conversion: " + conversionFromAttr);
-
-                if (conversionFromUI.contains("1 Pt = ₹")) {
-                    String uiRate = conversionFromUI.substring(conversionFromUI.indexOf("₹") + 1).trim();
-                    if (conversionFromAttr != null) {
-                        double attrRate = Double.parseDouble(conversionFromAttr);
-                        double expectedUIRate = Double.parseDouble(uiRate);
-
-                        assertTrue("Conversion rate mismatch for " + normalizedCardName + ". UI shows: " + expectedUIRate + ", Attribute shows: " + attrRate, Math.abs(expectedUIRate - attrRate) < 0.01);
-                    }
-                }
-            } catch (Exception e) {
-                ExtentLogger.logInfo("Could not verify conversion rate for card: " + e.getMessage());
-            }
-        }
     }
 
     public void selectPaymentCardByName(String cardName) {

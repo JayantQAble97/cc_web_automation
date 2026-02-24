@@ -16,7 +16,6 @@ public class FlightSearchPage extends BasePage {
     By departureDateField = By.id("flight_datepicker1");
     By returnDateField = By.id("flight_datepicker2");
     By searchFlightButton = By.id("flight-form-submit");
-    By selectAirport = By.xpath("//div[contains(@class,'main_list ')]");
     By travellarCabinClass = By.xpath("//div[@class='totlall mainSearchbox']");
     By doneButton = By.xpath("//div[contains(@class,'room1')]//a");
     By adultPlus = By.xpath("//div[contains(text(),'Adults')]/following-sibling::div//button[@data-type='plus']");
@@ -31,19 +30,6 @@ public class FlightSearchPage extends BasePage {
 
     public FlightSearchPage(WebDriver driver) {
         super(driver);
-    }
-
-    public boolean isFlightSearchPopupPresent() {
-        return isElementVisible(searchPopup);
-    }
-
-    public String getAirportCode(String text) {
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\(([^)]+)\\)").matcher(text);
-        String airportCode = null;
-        if (matcher.find()) {
-            airportCode = matcher.group(1).trim();
-        }
-        return airportCode;
     }
 
     public void enterFromValue(String from) {
