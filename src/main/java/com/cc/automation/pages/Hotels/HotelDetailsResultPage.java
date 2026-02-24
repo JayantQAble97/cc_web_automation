@@ -50,41 +50,28 @@ public class HotelDetailsResultPage extends BasePage {
     
     public void clickGoBackButtonAndReturnToListing() {
         try {
-            // Click Go Back button
             if (isElementVisible(clickGoBackButton, 5)) {
                 jsClick(clickGoBackButton);
                 System.out.println("Clicked 'Go Back' button from Room Rate error page");
             } else {
-                // Try JavaScript goBack() function as fallback
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("if(typeof goBack === 'function') { goBack(); }");
-                System.out.println("Executed goBack() via JavaScript");
             }
-            
-            // Wait a bit and switch back to listing page window
             try {
-                Thread.sleep(1000);
                 ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
                 if (handles.size() > 1) {
-                    driver.switchTo().window(handles.get(0)); // Switch to listing page
-                    System.out.println("Switched back to listing page after Room Rate error");
-                } else if (handles.size() == 1) {
-                    // Already on listing page, just ensure we're on the right window
                     driver.switchTo().window(handles.get(0));
-                    System.out.println("Already on listing page");
+                } else if (handles.size() == 1) {
+                    driver.switchTo().window(handles.get(0));
                 }
             } catch (Exception e) {
                 System.out.println("Could not switch to listing page: " + e.getMessage());
             }
         } catch (Exception e) {
             System.out.println("Failed to click Go Back button: " + e.getMessage());
-            // Try JavaScript as last resort
             try {
                 JavascriptExecutor js = (JavascriptExecutor) driver;
                 js.executeScript("if(typeof goBack === 'function') { goBack(); }");
-                System.out.println("Executed goBack() via JavaScript as fallback");
-                
-                // Try to switch windows after JavaScript execution
                 try {
                     Thread.sleep(1000);
                     ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
@@ -102,6 +89,14 @@ public class HotelDetailsResultPage extends BasePage {
 
     public void clickHotelByIndex(int index) {
         try {
+            // Check if we're already on hotel details page (step might be called twice)
+            if (isElementVisible(By.xpath("//*[@class='room_dec']//h5"), 2) || 
+                isElementVisible(selectRoomButton, 2) ||
+                isElementVisible(soldOutMessage, 2)) {
+                System.out.println("Already on hotel details page, skipping hotel click");
+                return;
+            }
+            
             if (isElementVisible(By.xpath("//div[contains(@class,'loader') or contains(@class,'spinner')]"), 5)) {
                 System.out.println("Loader detected... Waiting for it to disappear.");
                 new WebDriverWait(driver, Duration.ofSeconds(20)).until(ExpectedConditions.invisibilityOfElementLocated(By.xpath("//div[contains(@class,'loader') or contains(@class,'spinner')]")));
@@ -112,6 +107,11 @@ public class HotelDetailsResultPage extends BasePage {
 
             List<WebElement> hotels = waitForStableHotelCards();
             if (hotels.isEmpty()) {
+                // Check again if we're on hotel details page
+                if (isElementVisible(By.xpath("//*[@class='room_dec']//h5"), 2)) {
+                    System.out.println("Already on hotel details page, skipping hotel click");
+                    return;
+                }
                 throw new RuntimeException("No hotels displayed on SRP after loader completion!");
             }
             System.out.println("Hotels loaded successfully: " + hotels.size());
@@ -209,11 +209,17 @@ public class HotelDetailsResultPage extends BasePage {
                 }
             }
             clickHotelByIndex(currentIndex);
+            
+            // Wait for page to load and check for errors
             try {
-                Thread.sleep(2000);
+                Thread.sleep(3000);
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
+            
+            // Wait for page to be ready (check for any error or normal page elements)
+            waitForPageToLoad();
+            
             if (isRoomRateErrorDisplayed()) {
                 System.out.println("WARNING: Hotel at index " + currentIndex + " has Room Rate Error.");
                 System.out.println("  - Found 'Oops! That Room Rate Isn't Available' message");
@@ -226,9 +232,12 @@ public class HotelDetailsResultPage extends BasePage {
                 } catch (Exception e) {
                     System.out.println("  - Error Description: We're sorry, but the rate you selected for this room is no longer available. Please choose another rate.");
                 }
-                ScreenshotUtils.captureErrorScreenshot(driver, "RoomRateError_HotelIndex_" + currentIndex);
                 clickGoBackButtonAndReturnToListing();
+                
+                // Ensure we're back on listing page before continuing
+                ensureOnListingPage();
                 waitForSRPLoader();
+                
                 currentIndex++;
                 hotelsTried++;
                 continue;
@@ -249,9 +258,12 @@ public class HotelDetailsResultPage extends BasePage {
                 if (isRoomNoLongerAvailableErrorDisplayed()) {
                     System.out.println("  - Found 'Room no longer available' message");
                 }
-                ScreenshotUtils.captureErrorScreenshot(driver, "SoldOutError_HotelIndex_" + currentIndex);
                 clickBackArrowOnHotelDetails();
+                
+                // Ensure we're back on listing page before continuing
+                ensureOnListingPage();
                 waitForSRPLoader();
+                
                 currentIndex++;
                 hotelsTried++;
                 continue;
@@ -265,8 +277,10 @@ public class HotelDetailsResultPage extends BasePage {
 
     public boolean isRoomRateErrorDisplayed() {
         try {
-            return isElementVisible(roomRateErrorHeading, 5);
+            boolean isVisible = isElementVisible(roomRateErrorHeading, 5);
+            return isVisible;
         } catch (Exception e) {
+            // Suppress error logging for this check as it's expected to fail when error is not present
             return false;
         }
     }
@@ -283,7 +297,18 @@ public class HotelDetailsResultPage extends BasePage {
     
     public boolean isSoldOutErrorDisplayed() {
         try {
-            return isElementVisible(soldOutMessage, 5);
+            // Check for sold out message with multiple locators
+            if (isElementVisible(soldOutMessage, 5)) {
+                return true;
+            }
+            // Also check for sold out message in different formats
+            if (isElementVisible(By.xpath("//*[contains(text(),'We are sold out on your dates!')]"), 3)) {
+                return true;
+            }
+            if (isElementVisible(By.xpath("//*[contains(text(),'sold out')]"), 3)) {
+                return true;
+            }
+            return false;
         } catch (Exception e) {
             return false;
         }
@@ -309,7 +334,22 @@ public class HotelDetailsResultPage extends BasePage {
     
     public boolean isRoomNoLongerAvailableErrorDisplayed() {
         try {
-            return isElementVisible(roomNoLongerAvailable, 5);
+            // Check for "Room no longer available" with multiple locators
+            if (isElementVisible(roomNoLongerAvailable, 5)) {
+                return true;
+            }
+            // Check for variations of the message
+            if (isElementVisible(By.xpath("//h1[contains(text(),'Room no longer available')]"), 3)) {
+                return true;
+            }
+            if (isElementVisible(By.xpath("//*[contains(text(),'Room no longer available')]"), 3)) {
+                return true;
+            }
+            // Check for the error in the select room section
+            if (isElementVisible(By.xpath("//div[contains(@class,'text-center')]//h1[contains(text(),'Room no longer available')]"), 3)) {
+                return true;
+            }
+            return false;
         } catch (Exception e) {
             return false;
         }
@@ -317,33 +357,113 @@ public class HotelDetailsResultPage extends BasePage {
     
     public void clickBackArrowOnHotelDetails() {
         try {
+            // Try multiple ways to go back
+            boolean backClicked = false;
+            
+            // Method 1: Try clicking the back arrow element
             if (isElementVisible(backArrowOnHotelDetails, 5)) {
-                jsClick(backArrowOnHotelDetails);
-                System.out.println("Clicked back arrow on hotel details page");
-            } else {
-                JavascriptExecutor js = (JavascriptExecutor) driver;
-                js.executeScript("if(typeof goBack === 'function') { goBack(); }");
-                System.out.println("Executed goBack() via JavaScript");
+                try {
+                    jsClick(backArrowOnHotelDetails);
+                    System.out.println("Clicked back arrow on hotel details page");
+                    backClicked = true;
+                    Thread.sleep(1500);
+                } catch (Exception e) {
+                    System.out.println("Failed to click back arrow element: " + e.getMessage());
+                }
             }
+            
+            // Method 2: Try JavaScript goBack() function
+            if (!backClicked) {
+                try {
+                    JavascriptExecutor js = (JavascriptExecutor) driver;
+                    js.executeScript("if(typeof goBack === 'function') { goBack(); }");
+                    System.out.println("Executed goBack() via JavaScript");
+                    backClicked = true;
+                    Thread.sleep(1500);
+                } catch (Exception e) {
+                    System.out.println("JavaScript goBack() failed: " + e.getMessage());
+                }
+            }
+            
+            // Method 3: Try browser back navigation
+            if (!backClicked) {
+                try {
+                    driver.navigate().back();
+                    System.out.println("Used browser navigate().back()");
+                    Thread.sleep(1500);
+                } catch (Exception e) {
+                    System.out.println("Browser navigate().back() failed: " + e.getMessage());
+                }
+            }
+            
+            // Switch back to listing page window
             try {
-                Thread.sleep(1000);
                 ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
                 if (handles.size() > 1) {
-                    driver.switchTo().window(handles.get(0)); // Switch to listing page
+                    driver.switchTo().window(handles.get(0));
                     System.out.println("Switched back to listing page");
+                } else if (handles.size() == 1) {
+                    driver.switchTo().window(handles.get(0));
+                    System.out.println("Already on listing page window");
                 }
             } catch (Exception e) {
                 System.out.println("Could not switch to listing page: " + e.getMessage());
             }
         } catch (Exception e) {
             System.out.println("Failed to click back arrow: " + e.getMessage());
-            try {
-                JavascriptExecutor js = (JavascriptExecutor) driver;
-                js.executeScript("if(typeof goBack === 'function') { goBack(); }");
-                System.out.println("Executed goBack() via JavaScript as fallback");
-            } catch (Exception ex) {
-                System.out.println("JavaScript fallback also failed");
+            e.printStackTrace();
+        }
+    }
+    
+    private void waitForPageToLoad() {
+        try {
+            // Wait for either error page or normal page to load
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+            wait.until(d -> {
+                // Check if any error page is loaded
+                boolean roomRateError = isRoomRateErrorDisplayed();
+                boolean soldOutError = isSoldOutErrorDisplayed();
+                boolean roomNoLongerError = isRoomNoLongerAvailableErrorDisplayed();
+                
+                // Check if normal hotel details page is loaded (by checking for common elements)
+                boolean normalPage = isElementVisible(By.xpath("//*[@class='room_dec']//h5"), 2) ||
+                                    isElementVisible(selectRoomButton, 2) ||
+                                    isElementVisible(soldOutMessage, 2);
+                
+                return roomRateError || soldOutError || roomNoLongerError || normalPage;
+            });
+        } catch (Exception e) {
+            System.out.println("Page load wait completed or timed out: " + e.getMessage());
+        }
+    }
+    
+    private void ensureOnListingPage() {
+        try {
+            // Wait a bit for navigation
+            Thread.sleep(2000);
+            
+            // Check if we're on listing page by looking for hotel cards
+            int maxAttempts = 5;
+            for (int i = 0; i < maxAttempts; i++) {
+                try {
+                    // Check if hotel cards are visible (indicating we're on listing page)
+                    if (isElementVisible(hotelCardList, 3)) {
+                        System.out.println("Confirmed on listing page - hotel cards visible");
+                        return;
+                    }
+                    
+                    // If not on listing page, try to switch windows
+                    ArrayList<String> handles = new ArrayList<>(driver.getWindowHandles());
+                    if (handles.size() > 0) {
+                        driver.switchTo().window(handles.get(0));
+                        Thread.sleep(1000);
+                    }
+                } catch (Exception e) {
+                    System.out.println("Attempt " + (i + 1) + " to ensure listing page failed: " + e.getMessage());
+                }
             }
+        } catch (Exception e) {
+            System.out.println("Could not ensure on listing page: " + e.getMessage());
         }
     }
     

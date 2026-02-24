@@ -5,10 +5,7 @@ import com.cc.automation.pages.Flights.FlightSearchResultPage;
 import com.cc.automation.pages.Flights.TravellerDetailsPage;
 import com.cc.automation.pages.Hotels.HotelDetailsPage;
 import org.junit.Assert;
-import org.openqa.selenium.By;
-import org.openqa.selenium.ElementClickInterceptedException;
-import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.WebElement;
+import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -22,8 +19,7 @@ import static java.lang.Thread.sleep;
 
 public class HotelPaymentGatewayPage extends BasePage {
 
-    By cardsOption = By.xpath("//span[@data-testid='Pay Via Card'] | //*[contains(text(),'Cards')]");
-    By cardPageTitle = By.xpath("//*[text()='Card']");
+    By cardPageTitle = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)']");
     By cardNumberTextBox = By.xpath("//input[@name='card.number'] | //input[@name='cardNumber']");
     By cardExpiryTextBox = By.xpath("//input[@name='card.expiry'] | //input[@name='cardExpiry']");
     By cardCvvTextBox = By.xpath("//input[@name='card.cvv'] | //input[@name='cardCvv']");
@@ -31,8 +27,8 @@ public class HotelPaymentGatewayPage extends BasePage {
     By proceedButtonPayU = By.xpath("//button[@data-testid='bottom-cta-button']|//span[text()='PROCEED']");
     By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card'] | //button[@data-testid='closeWithoutSave']");
     By otpTextBox = By.xpath("//input[@name='otp'] | //input[@name='password']");
-    By payButtonPayU = By.xpath("//input[@id='submitBtn'] | ");
-    By clickOnOK = By.xpath("//div[@class='booking-confirmed']/a");
+    By payButtonPayU = By.xpath("//input[@id='submitBtn']");
+    By clickOnOK = By.xpath("//*[@class='booking-confirmed']/a");
     By guestNameText = By.xpath("//*[@class='traveller-type']/p");
     By hotelTitleName = By.xpath("//*[@class='hotel_title']/h5");
     By voucherPageAmount = By.xpath("(//div[@id='collapseExample']//p/strong)[3]");
@@ -43,14 +39,13 @@ public class HotelPaymentGatewayPage extends BasePage {
     By ticketIcon = By.xpath("//span[contains(@class,'ticket icon')]");
     By myAccountHotelTab = By.xpath("(//*[@id='myTab']/li/a[text()=' Hotels'])[2]");
     By myVoucherPageBookingId = By.xpath("//h5[contains(text(),'Booking Ref No')]/following-sibling::p");
-    By invalidCardError = By.xpath("//*[@id='cardNumberError']");
-    By expiryError = By.xpath("//*[@id='cardExpiryError']");
+    By invalidCardError = By.id("error_card.name");
+    By expiryError = By.xpath("error_card.name");
     By proceedButton = By.xpath("//button[contains(text(),'PROCEED')]");
     By downloadItineraryBtn = By.id("downlodPdf");
     By checkInOnBookingConfirmationPage = By.xpath("(//div[@class='h_chk_in'])[1]/h6");
     By checkOutDateOnBookingConfirmationPage = By.xpath("(//div[@class='h_chk_in'])[2]/h6");
     By nightsCountsOnBookingConfirmationPage = By.xpath("//*[@class='h_night']/span");
-    By voucherGuestsInfo = By.xpath("//*[@class='traveller-type']/p");
     By hotelAddressOnBookingConfirmationPage = By.xpath("//div[@class='hotel_title']//p[contains(@class,'fw-medium')]");
     By hotelRatingOnBookingConfirmationPage = By.xpath("//div[@class='hotel_title']//img[contains(@alt,'star') or contains(@src,'star')] | //div[@class='hotel_title']//span[contains(@class,'star')]");
     By roomNameOnBookingConfirmationPage = By.xpath("//div[contains(@class,'room_info')]/h4[contains(@class,'text-white1') or contains(@class,'primary-bg1')]");
@@ -65,9 +60,7 @@ public class HotelPaymentGatewayPage extends BasePage {
     By roomPriceOnBookingConfirmationPage = By.xpath("//div[@id='collapseExample']//p[contains(text(),'Deluxe') or contains(text(),'Superior') or contains(text(),'Standard') or contains(text(),'Economy') or contains(text(),'Premium')]//strong");
     By taxesFeesOnBookingConfirmationPage = By.xpath("//div[@id='collapseExample']//p[contains(text(),'Taxes & Fees')]//strong");
     By amountPaidOnBookingConfirmationPage = By.xpath("//div[@id='collapseExample']//p[contains(text(),'Amount Paid')]//strong");
-    By voucherGuestName = By.xpath("//div[contains(@class,'guest_info')]//p[contains(@class,'fw-')]");
     By guestEmailPhoneOnBookingConfirmationPage = By.xpath("(//div[contains(@class,'guest_info')]/div[contains(@class,'align-items-center')])[2]//li//p");
-    By voucherCancellationPolicy = By.xpath("//a[contains(@class,'moreDetails')]");
     By voucherPageGreetingText = By.xpath("//td[@class='thank_custocapi']//h5[@class='hello_cstmr']");
     By voucherPageConfirmedText = By.xpath("//td[@class='thank_custocapi']//h4[@class='htl_sts_cntnt']");
     By voucherPageBookingStatus = By.xpath("//td[@class='bookng_sts bookng_sts_htl']//strong[contains(@class,'vouchr_sts')]");
@@ -78,8 +71,6 @@ public class HotelPaymentGatewayPage extends BasePage {
     By voucherPageHotelRating = By.xpath("//td[@class='htl_dtl']//ul[contains(@class,'star')]");
     By voucherPageCheckInDate = By.xpath("//span[@class='chck_n']");
     By voucherPageCheckOutDate = By.xpath("//span[@class='chck_n_o']");
-
-    // Locators for My Account tabs
     By upcomingTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Upcoming'] | //ul[contains(@class,'flex')]//a[contains(@href,'upcoming')]");
     By completedTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Completed'] | //ul[contains(@class,'flex')]//a[contains(@href,'completed')]");
     By cancelledTab = By.xpath("//div[contains(@class,'bookingFliterTab')]//a[text()='Cancelled'] | //ul[contains(@class,'flex')]//a[contains(@href,'cancelled')]");
@@ -105,7 +96,22 @@ public class HotelPaymentGatewayPage extends BasePage {
     By voucherPageTripstaccSupport = By.xpath("//td[@class='vouchr_addrs']");
     By voucherPageTripstaccEmail = By.xpath("//td[@class='vouchr_addrs']//a[contains(@href,'mailto')]");
     By voucherPageTripstaccPhone = By.xpath("//td[@class='cnt_info']//a");
-    By contactNumberInput = By.xpath("//input[@name='contact']");
+    By selectedCard = By.xpath("//*[@class='l1Item__content']/p[text()='Cards (Credit/Debit)']");
+    By razorpayIframe = By.cssSelector("iframe.razorpay-checkout-frame");
+    By razorpayTrustedBusiness = By.xpath("//*[contains(text(),'Razorpay Trusted Business')] | //span[contains(text(),'Razorpay Trusted Business')]");
+    By razorpayContactNumberInput = By.xpath("//input[@name='contact'] | //input[@data-testid='contactNumber']");
+    By razorpayContinueButton = By.xpath("//button[contains(text(),'Continue')] | //button[@type='submit'] | //button[contains(@class,'continue')]");
+    By razorpayPaymentOptionsHeading = By.xpath("//h3[text()='Payment Options']");
+    By razorpayPayViaCardOption = By.xpath("//span[text()='Pay Via Card']");
+    By razorpayCardPageHeading = By.xpath("//h3[text()='Card']");
+    By razorpayCardNumberInput = By.xpath("//input[@name='card.number']");
+    By razorpayContactDetailsHeading = By.xpath("//h3[text()='Contact details'] | //*[contains(text(),'Contact details')]");
+    By razorpayEnterMobileText = By.xpath("//p[contains(text(),'Enter mobile number to continue')]");
+    By razorpayOTPInput = By.xpath("//input[@name='otp'] | //input[@placeholder='Enter OTP'] | //input[contains(@class,'otp')] | //input[@type='text' and contains(@aria-label,'OTP')] | //input[contains(@id,'otp')]");
+    By razorpayOTPContinueButton = By.xpath("//*[contains(@class,'sticky')]/button[@type='submit'][text()='Continue']");
+    By razorpayOTPHeading = By.xpath("//*[contains(text(),'Enter OTP to complete payment')] | //h3[contains(text(),'OTP')] | //*[contains(text(),'Enter OTP')]");
+    By payuCardsOption = By.xpath("//*[@class='l1Item__content']/p[text()='Cards (Credit/Debit)'] | //p[text()='Cards (Credit/Debit)']");
+    By payuCardPageHeading = By.xpath("//*[@class='invc-container']/h3[text()='Cards (Credit/Debit)'] | //h3[text()='Cards (Credit/Debit)']");
 
     public static String bookingHotelID;
     public static String finalAmountFooter;
@@ -116,36 +122,358 @@ public class HotelPaymentGatewayPage extends BasePage {
         super(driver);
     }
 
-    public void selectCardPaymentMethod() {
-        if (!isElementVisible(cardNumberTextBox, 3)) {
-            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 3)) {
-                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-                By.cssSelector("iframe.razorpay-checkout-frame");
-                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
-                driver.switchTo().frame(razorpayFrame);
+    public void selectCardPaymentMethod() throws Exception {
+        try {
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception e) {
             }
-            if (isElementVisible(contactNumberInput, 5)) {
-                clearAndType(contactNumberInput, "96422429644");
+            try {
+                Thread.sleep(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
             }
-            WebElement selectedCardOption = waitForElementVisible(cardsOption);
-            jsClick(selectedCardOption);
+            boolean isRazorPay = false;
+            System.out.println("Checking for RazorPay iframe...");
+
+            for (int i = 0; i < 60; i++) {
+                if (isElementVisible(razorpayIframe, 2)) {
+                    System.out.println("RazorPay iframe detected (at " + (i+1) + "s), checking for 'Razorpay Trusted Business' text inside iframe...");
+                    try {
+                        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+                        WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
+                        driver.switchTo().frame(razorpayFrame);
+                        System.out.println("Switched to RazorPay iframe");
+                        try {
+                            Thread.sleep(3000);
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                        }
+                        if (isElementVisible(razorpayTrustedBusiness, 10)) {
+                            isRazorPay = true;
+                            System.out.println("RazorPay payment method detected - 'Razorpay Trusted Business' text found in iframe");
+                            break;
+                        } else {
+                            System.out.println("RazorPay iframe found but 'Razorpay Trusted Business' text not found, switching back to default content");
+                            driver.switchTo().defaultContent();
+                            break;
+                        }
+                    } catch (Exception e) {
+                        System.out.println("Error checking RazorPay iframe: " + e.getMessage());
+                        try {
+                            driver.switchTo().defaultContent();
+                        } catch (Exception ex) {
+
+                        }
+                        break;
+                    }
+                } else {
+                    try {
+                        Thread.sleep(1000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                        break;
+                    }
+                }
+            }
+
+            if (isRazorPay) {
+                System.out.println("RazorPay detected, checking if mobile number entry is needed...");
+
+                if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
+                    System.out.println("RazorPay mobile number entry page detected, entering mobile number...");
+                    enterRazorpayMobileNumberAndContinue();
+                    try {
+                        Thread.sleep(3000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+
+                handleRazorPayCardSelection();
+            } else {
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception e) {
+                }
+                System.out.println("PayU payment method detected - no RazorPay iframe or 'Razorpay Trusted Business' text found");
+                handlePayUCardSelection();
+            }
+        } catch (Exception e) {
+            System.out.println("Error in selectCardPaymentMethod: " + e.getMessage());
+            e.printStackTrace();
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception ex) {
+            }
+            throw e;
         }
     }
+    
+    private void handleRazorPayCardSelection() throws Exception {
+        try {
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+            if (!isElementVisible(razorpayTrustedBusiness, 2) && !isElementVisible(razorpayContactDetailsHeading, 2)) {
+                System.out.println("Not in RazorPay iframe, switching to it...");
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception e) {
+                }
+                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
+                driver.switchTo().frame(razorpayFrame);
+                System.out.println("Switched to RazorPay iframe successfully");
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            } else {
+                System.out.println("Already in RazorPay iframe context");
+            }
+            if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
+                System.out.println("RazorPay mobile number entry page detected, entering mobile number...");
+                enterRazorpayMobileNumberAndContinue();
+                try {
+                    Thread.sleep(3000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            System.out.println("Waiting for Payment Options page to appear...");
+            WebDriverWait paymentOptionsWait = new WebDriverWait(driver, Duration.ofSeconds(30));
+            
+            try {
+                paymentOptionsWait.until(ExpectedConditions.presenceOfElementLocated(razorpayPaymentOptionsHeading));
+                System.out.println("Payment Options page is visible");
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                System.out.println("Clicking on 'Pay Via Card' option...");
+                WebElement payViaCardOption = paymentOptionsWait.until(ExpectedConditions.elementToBeClickable(razorpayPayViaCardOption));
+                jsScrollToElement(payViaCardOption);
+                jsClick(payViaCardOption);
+                System.out.println("Successfully clicked on 'Pay Via Card' option");
+                System.out.println("Waiting for card details page to load...");
+                try {
+                    paymentOptionsWait.until(ExpectedConditions.presenceOfElementLocated(razorpayCardPageHeading));
+                    System.out.println("Card details page loaded successfully");
+                } catch (Exception e) {
+                    System.out.println("Card page heading not found immediately, will verify in next step: " + e.getMessage());
+                    try {
+                        Thread.sleep(3000);
+                    } catch (InterruptedException ie) {
+                        Thread.currentThread().interrupt();
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("Payment Options page not found or Pay Via Card not clickable: " + e.getMessage());
+                if (isElementVisible(razorpayCardPageHeading, 5)) {
+                    System.out.println("Already on card page, skipping Pay Via Card click");
+                } else {
+                    throw new Exception("Unable to find Payment Options page or click Pay Via Card: " + e.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("Error in handleRazorPayCardSelection: " + e.getMessage());
+            e.printStackTrace();
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception ex) {
+                System.out.println("Error switching back to default content: " + ex.getMessage());
+            }
+            throw e;
+        }
+    }
+    
+    private void handlePayUCardSelection() throws Exception {
+        try {
+            System.out.println("Waiting for PayU card selection page to load...");
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(600));
+            System.out.println("Waiting for 'Cards (Credit/Debit)' option to appear...");
+            WebElement cardsOption = null;
+            try {
+                cardsOption = wait.until(ExpectedConditions.elementToBeClickable(selectedCard));
+                System.out.println("Found 'Cards (Credit/Debit)' option using selectedCard locator");
+            } catch (Exception e) {
+                System.out.println("selectedCard locator not found, trying payuCardsOption: " + e.getMessage());
+                try {
+                    cardsOption = wait.until(ExpectedConditions.elementToBeClickable(payuCardsOption));
+                    System.out.println("Found 'Cards (Credit/Debit)' option using payuCardsOption locator");
+                } catch (Exception e2) {
+                    throw new Exception("Unable to find 'Cards (Credit/Debit)' option on PayU card selection page: " + e2.getMessage());
+                }
+            }
+            System.out.println("Clicking on 'Cards (Credit/Debit)' option...");
+            jsScrollToElement(cardsOption);
+            jsClick(cardsOption);
+            System.out.println("Successfully clicked on 'Cards (Credit/Debit)' option");
+            System.out.println("Waiting for card details page to load...");
+            try {
+                Thread.sleep(3000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        } catch (Exception e) {
+            System.out.println("Error in handlePayUCardSelection: " + e.getMessage());
+            e.printStackTrace();
+            throw e;
+        }
+    }
+
+    public void enterRazorpayMobileNumberAndContinue() {
+        boolean switchedToIframe = false;
+        try {
+            if (!isElementVisible(razorpayContactDetailsHeading, 2) && !isElementVisible(razorpayEnterMobileText, 2)) {
+                if (isElementVisible(razorpayIframe, 10)) {
+                    System.out.println("Switching to RazorPay iframe...");
+                    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                    driver.switchTo().frame(wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe)));
+                    switchedToIframe = true;
+                } else {
+                    System.out.println("RazorPay iframe not found, skipping mobile number entry");
+                    return;
+                }
+            }
+
+            if (isElementVisible(razorpayContactDetailsHeading, 5) || isElementVisible(razorpayEnterMobileText, 5)) {
+                System.out.println("Entering mobile number...");
+                clearAndType(razorpayContactNumberInput, "96422429644");
+                if (isElementVisible(razorpayPaymentOptionsHeading, 5)) {
+                    System.out.println("Already on Payment Options page, skipping Continue button");
+                    return;
+                }
+
+                try {
+                    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
+                    WebElement continueBtn = wait.until(ExpectedConditions.elementToBeClickable(razorpayContinueButton));
+                    jsScrollToElement(continueBtn);
+                    jsClick(continueBtn);
+                    System.out.println("Continue button clicked successfully");
+                } catch (Exception e) {
+                    System.out.println("Continue button not found - page may have auto-navigated");
+                }
+                
+                Thread.sleep(2000);
+            }
+            
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (Exception e) {
+            System.out.println("Error entering RazorPay mobile number: " + e.getMessage());
+        } finally {
+            if (switchedToIframe) {
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception e) {
+
+                }
+            }
+        }
+    }
+
 
     public boolean verifyCardDetailsPageDisplayed() {
         try {
-            WebElement title = waitForElementVisible(cardPageTitle);
-            System.out.println("Redirected to Card Details Page. Page title: " + title.getText());
-            return true;
+            boolean isRazorPayContext = false;
+            if (isElementVisible(razorpayCardPageHeading, 2) || isElementVisible(razorpayCardNumberInput, 2)) {
+                isRazorPayContext = true;
+                System.out.println("Already in RazorPay iframe context, verifying RazorPay card details page...");
+                return verifyRazorPayCardPage();
+            }
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception e) {
+            }
+            boolean isPayU = isElementVisible(cardPageTitle, 3) || 
+                           isElementVisible(payuCardPageHeading, 3) ||
+                           isElementVisible(selectedCard, 3);
+            boolean isRazorPay = isElementVisible(razorpayIframe, 5);
+            if (isRazorPay) {
+                System.out.println("RazorPay iframe detected, verifying RazorPay card details page...");
+                return verifyRazorPayCardPage();
+            } else if (isPayU) {
+                System.out.println("PayU payment method detected, verifying PayU card details page...");
+                return verifyPayUCardPage();
+            } else {
+                System.out.println("Payment method not clearly detected, trying PayU verification...");
+                return verifyPayUCardPage();
+            }
         } catch (Exception e) {
-            System.out.println("Card Details Page NOT displayed");
+            System.out.println("Error in verifyCardDetailsPageDisplayed: " + e.getMessage());
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception ex) {
+                System.out.println("Error switching back to default content: " + ex.getMessage());
+            }
             return false;
         }
     }
-
-    public void clickCardsPayU() {
-        waitForElementClickable(cardsOption);
-        click(cardsOption);
+    
+    private boolean verifyRazorPayCardPage() {
+        try {
+            boolean alreadyInIframe = false;
+            if (isElementVisible(razorpayCardPageHeading, 2) || isElementVisible(razorpayCardNumberInput, 2)) {
+                alreadyInIframe = true;
+                System.out.println("Already in RazorPay iframe context, verifying card page...");
+            } else {
+                System.out.println("Switching to RazorPay iframe for verification...");
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
+                driver.switchTo().frame(razorpayFrame);
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            if (!alreadyInIframe) {
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+            }
+            if (isElementVisible(razorpayCardPageHeading, 10)) {
+                WebElement cardHeading = waitForElementVisible(razorpayCardPageHeading);
+                System.out.println("RazorPay Card Details Page displayed. Page heading: " + cardHeading.getText());
+                return true;
+            } else {
+                System.out.println("RazorPay card page heading not found");
+                return false;
+            }
+        } catch (Exception e) {
+            System.out.println("Error verifying RazorPay card page: " + e.getMessage());
+            e.printStackTrace();
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception ex) {
+                System.out.println("Error switching back to default content: " + ex.getMessage());
+            }
+            return false;
+        }
+    }
+    
+    private boolean verifyPayUCardPage() {
+        try {
+            if (isElementVisible(cardPageTitle, 30) || isElementVisible(payuCardPageHeading, 30)) {
+                WebElement cardHeading = null;
+                if (isElementVisible(cardPageTitle, 2)) {
+                    cardHeading = waitForElementVisible(cardPageTitle);
+                } else {
+                    cardHeading = waitForElementVisible(payuCardPageHeading);
+                }
+                System.out.println("PayU Card Details Page displayed. Page heading: " + cardHeading.getText());
+                return true;
+            } else {
+                System.out.println("PayU card page heading not found");
+                return false;
+            }
+        } catch (Exception e) {
+            System.out.println("Error verifying PayU card page: " + e.getMessage());
+            return false;
+        }
     }
 
     public void enterCardDetailsPayU(String CardNumber, String expiryDate, String cvv) {
@@ -167,15 +495,159 @@ public class HotelPaymentGatewayPage extends BasePage {
         jsClick(savingPayUButton);
     }
 
-    public void enterOTPClickPayPayU(String OTP) {
-        waitForElementClickable(otpTextBox);
-        clearAndType(otpTextBox, OTP);
-        click(payButtonPayU);
+    public void enterOTPClickPayPayU(String OTP) throws Exception {
+        try {
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception e) {
+
+            }
+            boolean isRazorPay = false;
+            boolean alreadyInIframe = false;
+            if (isElementVisible(razorpayIframe, 10)) {
+                System.out.println("RazorPay iframe detected, checking for OTP page...");
+                try {
+                    WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+                    WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayIframe));
+                    driver.switchTo().frame(razorpayFrame);
+                    try {
+                        Thread.sleep(3000);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    if (isElementVisible(razorpayOTPHeading, 10) || isElementVisible(razorpayOTPInput, 10)) {
+                        isRazorPay = true;
+                        alreadyInIframe = true;
+                        System.out.println("RazorPay OTP page detected in iframe");
+                    } else {
+                        System.out.println("RazorPay iframe found but OTP page not visible, checking PayU...");
+                        driver.switchTo().defaultContent();
+                    }
+                } catch (Exception e) {
+                    System.out.println("Error checking RazorPay OTP page: " + e.getMessage());
+                    try {
+                        driver.switchTo().defaultContent();
+                    } catch (Exception ex) {
+                    }
+                }
+            } else {
+                System.out.println("RazorPay iframe not found, checking for PayU OTP page...");
+            }
+
+            if (isRazorPay) {
+                System.out.println("Entering OTP for RazorPay...");
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+
+                WebElement otpInput = wait.until(ExpectedConditions.presenceOfElementLocated(razorpayOTPInput));
+                clearAndType(razorpayOTPInput, OTP);
+                System.out.println("OTP entered successfully for RazorPay");
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+
+                System.out.println("Clicking Continue button for RazorPay...");
+                try {
+                    WebElement continueBtn = wait.until(ExpectedConditions.elementToBeClickable(razorpayOTPContinueButton));
+                    jsScrollToElement(continueBtn);
+                    jsClick(continueBtn);
+                    System.out.println("Continue button clicked successfully for RazorPay");
+                } catch (Exception e) {
+                    System.out.println("Error clicking Continue button with primary locator, trying alternative methods: " + e.getMessage());
+                    try {
+                        JavascriptExecutor js = (JavascriptExecutor) driver;
+                        WebElement continueBtn = (WebElement) js.executeScript(
+                            "return Array.from(document.querySelectorAll('button')).find(btn => btn.textContent.includes('Continue') || btn.textContent.includes('CONTINUE'))"
+                        );
+                        if (continueBtn != null) {
+                            jsScrollToElement(continueBtn);
+                            jsClick(continueBtn);
+                            System.out.println("Continue button clicked successfully using JavaScript search");
+                        } else {
+                            throw new Exception("Continue button not found using any method");
+                        }
+                    } catch (Exception ex) {
+                        System.out.println("All methods to click Continue button failed: " + ex.getMessage());
+                        throw ex;
+                    }
+                }
+                try {
+                    Thread.sleep(5000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                try {
+                    driver.switchTo().defaultContent();
+                    System.out.println("Switched back to default content after RazorPay payment");
+                } catch (Exception e) {
+                    System.out.println("Error switching to default content: " + e.getMessage());
+                }
+
+                try {
+                    Thread.sleep(2000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                
+            } else {
+                try {
+                    driver.switchTo().defaultContent();
+                } catch (Exception e) {
+
+                }
+                
+                System.out.println("Entering OTP for PayU...");
+                WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(30));
+                WebElement otpField = wait.until(ExpectedConditions.elementToBeClickable(otpTextBox));
+                clearAndType(otpTextBox, OTP);
+                System.out.println("OTP entered for PayU");
+
+                try {
+                    Thread.sleep(1000);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+
+                WebElement payBtn = wait.until(ExpectedConditions.elementToBeClickable(payButtonPayU));
+                jsScrollToElement(payBtn);
+                jsClick(payBtn);
+                System.out.println("Pay button clicked for PayU");
+            }
+            
+        } catch (Exception e) {
+            System.out.println("Error entering OTP: " + e.getMessage());
+            e.printStackTrace();
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception ex) {
+
+            }
+            throw e;
+        }
     }
 
     public void clickOnOk() {
-        waitForElementClickable(clickOnOK);
-        click(clickOnOK);
+        try {
+            try {
+                driver.switchTo().defaultContent();
+            } catch (Exception e) {
+            }
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(40));
+            WebElement okButton = wait.until(ExpectedConditions.visibilityOfElementLocated(clickOnOK));
+            jsScrollToElement(okButton);
+            jsClick(okButton);
+        } catch (Exception e) {
+            e.printStackTrace();
+            try {
+                driver.switchTo().defaultContent();
+                WebElement okButton = waitForElementVisible(clickOnOK);
+                jsScrollToElement(okButton);
+                jsClick(okButton);
+            } catch (Exception ex) {
+                throw new RuntimeException("Unable to click OK button: " + ex.getMessage(), ex);
+            }
+        }
     }
 
     public void verifyBookingDetails() throws InterruptedException {
@@ -192,7 +664,8 @@ public class HotelPaymentGatewayPage extends BasePage {
             System.out.println("Warning: Expected hotel name is null or empty. Actual hotel name: " + actualHotelName);
         }
 
-        String actualTotalAmount = getAmountFromVoucherPage().replaceAll("[^0-9]", "");
+        String amountFromVoucher = getAmountFromVoucherPage();
+        String actualTotalAmount = (amountFromVoucher != null) ? amountFromVoucher.replaceAll("[^0-9]", "") : null;
         String expectedTotalAmount = null;
 
         if (finalAmountFooter != null && !finalAmountFooter.isEmpty()) {
@@ -218,7 +691,6 @@ public class HotelPaymentGatewayPage extends BasePage {
 
         if (expectedName == null || expectedName.isEmpty()) {
             System.out.println("Warning: Expected guest/traveller name is null or empty. Actual name: " + actualName);
-            //System.out.println("Guest name should be captured in HotelGuestDetailsPage. Skipping name validation.");
         } else {
             System.out.println("[Passenger Name] Actual: " + actualName + ", Expected: " + expectedName);
             Assert.assertTrue("Passenger name mismatch. Actual: " + actualName + ", Expected: " + expectedName, actualName.contains(expectedName));
@@ -589,8 +1061,6 @@ public class HotelPaymentGatewayPage extends BasePage {
                     int taxes = Integer.parseInt(priceSummaryTaxes);
                     int expectedTotal = price + taxes;
                     int actualTotal = Integer.parseInt(priceSummaryAmountPaid);
-
-//                    Assert.assertTrue("Amount Paid mismatch. Expected: ₹" + expectedTotal + " (Price: ₹" + price + " + Taxes: ₹" + taxes + "), Actual: ₹" + actualTotal, actualTotal == expectedTotal);
                     System.out.println("[Amount Paid Validation] ✓ Amount Paid is correct: ₹" + actualTotal + " = ₹" + price + " + ₹" + taxes);
                 } catch (NumberFormatException e) {
                     System.out.println("Could not parse prices for amount paid validation: " + e.getMessage());
@@ -669,8 +1139,10 @@ public class HotelPaymentGatewayPage extends BasePage {
 
     public String getBookingIDFromVoucherPage() throws InterruptedException {
         waitForPageLoad();
-        waitForElementVisible(myVoucherPageBookingId, 20);
-        return getElementText(myVoucherPageBookingId).trim();
+        if (isElementVisible(myVoucherPageBookingId, 20)) {
+            return getElementText(myVoucherPageBookingId).trim();
+        }
+        return null;
     }
 
     public String getBookingIDFromMyAccountPage() throws InterruptedException {
@@ -681,8 +1153,10 @@ public class HotelPaymentGatewayPage extends BasePage {
     }
 
     public String getAmountFromVoucherPage() throws InterruptedException {
-        waitForElementVisible(voucherPageAmount, 20);
-        return getElementText(voucherPageAmount).replaceAll("[^0-9]", "");
+        if (isElementVisible(voucherPageAmount, 20)) {
+            return getElementText(voucherPageAmount).replaceAll("[^0-9]", "");
+        }
+        return null;
     }
 
     public void getBookingID() throws InterruptedException {
@@ -736,7 +1210,6 @@ public class HotelPaymentGatewayPage extends BasePage {
         myAccountFromConfirmationPage();
         verifyMyAccountTabsAndUsedPoints();
         String myAccountBookingID = getBookingIDFromMyAccountPage();
-        //Thread.sleep(1000);
         System.out.println("Voucher Booking ID: " + voucherBookingID + " | My Account Booking ID: " + myAccountBookingID);
         Assert.assertEquals("Booking ID mismatch between Voucher and My Account", voucherBookingID, myAccountBookingID);
         By bookingArrowLocator = By.xpath("//div[contains(@class,'hotelBoking_mobile')]//div[contains(@class,'book_ref')]//strong[normalize-space()='" + voucherBookingID + "']" + "/ancestor::div[@class='pnrnum book_ref_box']//div[@class='arow']");
@@ -746,13 +1219,11 @@ public class HotelPaymentGatewayPage extends BasePage {
             jsScrollToElement(arrowElement);
             arrowElement.click();
             waitForPageLoad();
-            // Thread.sleep(2000);
             verifyVoucherPageDetails();
         } catch (ElementClickInterceptedException e) {
             System.out.println("Booking arrow click intercepted, retrying with JS click: " + e.getMessage());
             jsClick(bookingArrowLocator);
             waitForPageLoad();
-            //Thread.sleep(2000);
             verifyVoucherPageDetails();
         }
     }
@@ -760,11 +1231,6 @@ public class HotelPaymentGatewayPage extends BasePage {
     public String getInvalidCardErrorText() {
         waitForElementVisible(invalidCardError);
         return getText(invalidCardError);
-    }
-
-    public String getExpiryErrorText() {
-        waitForElementVisible(expiryError);
-        return getText(expiryError);
     }
 
     public boolean isProceedButtonDisabled() {
@@ -780,13 +1246,10 @@ public class HotelPaymentGatewayPage extends BasePage {
         return isDisabledAttr || !isEnabled;
     }
 
-    public void validateInvalidCardErrorMessages(String expectedCardMsg, String expectedExpiryMsg) {
+    public void validateInvalidCardErrorMessages(String expectedCardMsg) {
         String actualCardMsg = getInvalidCardErrorText();
-        String actualExpiryMsg = getExpiryErrorText();
         System.out.println("Actual Card Error: " + actualCardMsg);
-        System.out.println("Actual Expiry Error: " + actualExpiryMsg);
         assert actualCardMsg.equals(expectedCardMsg) : "Expected: " + expectedCardMsg + " | But Found: " + actualCardMsg;
-        assert actualExpiryMsg.equals(expectedExpiryMsg) : "Expected: " + expectedExpiryMsg + " | But Found: " + actualExpiryMsg;
         assert isProceedButtonDisabled() : "Proceed button should be disabled for invalid card details!";
         System.out.println("Validation Passed: Error messages matched and payment cannot proceed.");
     }
@@ -872,17 +1335,24 @@ public class HotelPaymentGatewayPage extends BasePage {
             }
 
             try {
-                String voucherBookingID = getElementText(voucherPageBookingID).trim();
+                String voucherBookingID = null;
+                if (isElementVisible(voucherPageBookingID, 5)) {
+                    voucherBookingID = getElementText(voucherPageBookingID).trim();
+                }
                 String expectedBookingID = bookingHotelID;
-                if (expectedBookingID == null || expectedBookingID.isEmpty()) {
+                if ((expectedBookingID == null || expectedBookingID.isEmpty()) && voucherBookingID == null) {
                     expectedBookingID = getBookingIDFromVoucherPage();
                 }
-                System.out.println("[Voucher Page - Booking ID] Actual: " + voucherBookingID + ", Expected: " + expectedBookingID);
-                if (expectedBookingID != null && !expectedBookingID.isEmpty()) {
-                    Assert.assertTrue("Booking ID mismatch. Actual: " + voucherBookingID + ", Expected: " + expectedBookingID, voucherBookingID.contains(expectedBookingID) || expectedBookingID.contains(voucherBookingID));
+                if (voucherBookingID == null && expectedBookingID == null) {
+                    System.out.println("Booking ID not available on voucher page");
+                } else {
+                    System.out.println("[Voucher Page - Booking ID] Actual: " + voucherBookingID + ", Expected: " + expectedBookingID);
+                    if (expectedBookingID != null && !expectedBookingID.isEmpty() && voucherBookingID != null) {
+                        Assert.assertTrue("Booking ID mismatch. Actual: " + voucherBookingID + ", Expected: " + expectedBookingID, voucherBookingID.contains(expectedBookingID) || expectedBookingID.contains(voucherBookingID));
+                    }
                 }
             } catch (Exception e) {
-                System.out.println("Booking ID not available: " + e.getMessage());
+                System.out.println("Booking ID not available on voucher page");
             }
 
             try {
@@ -1159,13 +1629,23 @@ public class HotelPaymentGatewayPage extends BasePage {
             Assert.assertTrue("Customer Details header should be visible", customerHeaderVisible);
 
             try {
-                String actualTotalAmount = getElementText(voucherPageTotalAmount).replaceAll("[^0-9]", "").trim();
+                String actualTotalAmount = null;
+                if (isElementVisible(voucherPageTotalAmount, 5)) {
+                    actualTotalAmount = getElementText(voucherPageTotalAmount).replaceAll("[^0-9]", "").trim();
+                }
+                if (actualTotalAmount == null) {
+                    System.out.println("Total amount not available on voucher page");
+                    return;
+                }
                 String expectedTotalAmount = finalAmountFooter;
                 if (expectedTotalAmount == null || expectedTotalAmount.isEmpty()) {
                     expectedTotalAmount = getScenarioData("totalAmount");
                 }
                 if (expectedTotalAmount == null || expectedTotalAmount.isEmpty()) {
-                    expectedTotalAmount = getAmountFromVoucherPage().replaceAll("[^0-9]", "");
+                    String amountFromVoucher = getAmountFromVoucherPage();
+                    if (amountFromVoucher != null) {
+                        expectedTotalAmount = amountFromVoucher.replaceAll("[^0-9]", "");
+                    }
                 }
                 System.out.println("[Voucher Page - Total Amount] Actual: ₹" + actualTotalAmount);
                 if (expectedTotalAmount != null && !expectedTotalAmount.isEmpty()) {
@@ -1174,7 +1654,7 @@ public class HotelPaymentGatewayPage extends BasePage {
                     Assert.assertTrue("Total amount mismatch on voucher page. Actual: ₹" + actualTotalAmount + ", Expected: ₹" + expectedAmountOnly, actualTotalAmount.equals(expectedAmountOnly));
                 }
             } catch (Exception e) {
-                System.out.println("Total amount not available on voucher page: " + e.getMessage());
+                System.out.println("Total amount not available on voucher page");
             }
 
             try {

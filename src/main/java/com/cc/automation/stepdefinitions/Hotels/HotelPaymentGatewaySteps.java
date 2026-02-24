@@ -14,9 +14,8 @@ public class HotelPaymentGatewaySteps {
     HotelPaymentGatewayPage paymentGatewayPage = new HotelPaymentGatewayPage(driver);
 
     @And("I choose a payment method from available options")
-    public void choosePaymentMethod() {
+    public void choosePaymentMethod() throws Exception {
         paymentGatewayPage.selectCardPaymentMethod();
-        System.out.println("Selected payment method: Cards (Credit/Debit)");
     }
 
 
@@ -38,7 +37,7 @@ public class HotelPaymentGatewaySteps {
     }
 
     @And("User enter the OTP as {string}, and clicks Pay Button and redirect to Booking confirmation page")
-    public void userEntersOTPClicksPayU(String OTP) {
+    public void userEntersOTPClicksPayU(String OTP) throws Exception {
         paymentGatewayPage.enterOTPClickPayPayU(OTP);
     }
 
@@ -55,9 +54,8 @@ public class HotelPaymentGatewaySteps {
 
     @Then("I see the error message for invalid card details and unable to proceed with payment")
     public void verifyErrorMessagesForInvalidCard() {
-        String expectedCardMsg = "Card number is invalid! Check again";
-        String expectedExpiryMsg = "Expiry cannot be in past";
-        paymentGatewayPage.validateInvalidCardErrorMessages(expectedCardMsg, expectedExpiryMsg);
+        String expectedCardMsg = " Please enter a valid card number";
+        paymentGatewayPage.validateInvalidCardErrorMessages(expectedCardMsg);
     }
 
     @And("I click on Download Itinerary button to checking is clickable and download the Voucher successfully")

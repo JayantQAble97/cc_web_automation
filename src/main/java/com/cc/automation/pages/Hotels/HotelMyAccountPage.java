@@ -22,10 +22,9 @@ public class HotelMyAccountPage extends BasePage {
     By bookingIDCancelPage = By.xpath("//*[@class='cancellation_page']//div[@class='ref_number']/div[@class='rows_cancel']/strong");
     By proceedToCancelButtonCancelPage = By.xpath("//*[@data-target='#confirm_cancel'][text()='Proceed to cancel']");
     By confirmCancelButtonCancelPage = By.xpath("//*[text()='Confirm Cancellation']");
-    By paidAmountCancelPage = By.xpath("(//div[@class='row']//p[@class='refnd_amt refundtext'])[3]");
+    By paidAmountCancelPage = By.xpath("//*[@class='grand_total_num']");
     By bookingStatusPostCancel = By.xpath("//*[@class='bookng_sts bookng_sts_htl']");
     By cancelledFilter = By.xpath("//div[contains(@class,'account_new')]//a[@class='fliterItem' and text()='Cancelled']");
-    // GST invoice modal locators (more robust: use contains(@class,'gstInvoiceModal'))
     By gstText = By.xpath("//*[contains(@class,'gstInvoiceModal')]//div[@class='modal-body']/p");
     By closeButton = By.xpath("//*[contains(@class,'gstInvoiceModal')]//div[@class='modal-footer']/button");
 
@@ -70,13 +69,15 @@ public class HotelMyAccountPage extends BasePage {
     public void verifyCancelBooking() {
         String voucherBookingID = bookingHotelID;
         By cancelButton = By.xpath("(//div[contains(@class,'hotelBoking_mobile')]//div[contains(@class,'book_ref')]//strong[normalize-space()='" + voucherBookingID + "']/ancestor::div[contains(@class,'hotelBoking_mobile')]//li[contains(@class,'actionItem')]//a)[3]");
-        waitForElementClickable(cancelButton);
-        click(cancelButton);
+        waitForElementVisible(cancelButton);
+        jsClick(cancelButton);
         String cancelPageBookingID = getElementText(bookingIDCancelPage);
         Assert.assertTrue("Booking ID is not matching. Actual: " + cancelPageBookingID + ", Expected: " + bookingHotelID, cancelPageBookingID.contains(bookingHotelID));
         scrollToElement(proceedToCancelButtonCancelPage);
         jsClick(proceedToCancelButtonCancelPage);
-        waitForElementClickable(confirmCancelButtonCancelPage);
+        WebElement confirmButton = waitForElementVisible(confirmCancelButtonCancelPage);
+        jsScrollToElement(confirmButton);
+        jsClick(confirmButton);
         String amountPaidText = getElementText(paidAmountCancelPage);
 
         String expectedAmount = HotelPaymentGatewayPage.finalAmountFooter;
@@ -88,7 +89,6 @@ public class HotelMyAccountPage extends BasePage {
                     amountPaidText.contains(expectedAmount)
             );
         }
-        jsClick(confirmCancelButtonCancelPage);
         waitForElementVisible(bookingStatusPostCancel);
         String cancelledStatusText = getElementText(bookingStatusPostCancel);
         Assert.assertTrue("Booking status is not Cancelled. Actual: " + cancelledStatusText, cancelledStatusText.contains("CANCELLED"));

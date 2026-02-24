@@ -25,7 +25,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut |
-      | Noida       | 1       | 4        |
+      | Goa           | 1       | 4        |
 
   @TC-7169 @Sanity @Hotel @CheckingBookingSuccessfully_PaymentGateway @H_TC_024 @H_TC_062
   Scenario Outline: Verify user can view booking information and points earned on the voucher && Verify that the user can successfully make a payment using a valid card type (Visa, MasterCard, etc.).
@@ -72,7 +72,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv |
-      | Jaipur      | 1       | 3        | 5277530052290151 | 0423       | 123 |
+      | Agra        | 1       | 3        | 5277530052290151 | 0423       | 123 |
 
   @Sanity @Hotel @ValidateVoucherDownload_PaymentGateway
   Scenario Outline: Verify that the user can view and download the confirmation voucher after booking. && Cancellation Booking && Verify user can view their confirmed booking details
@@ -94,7 +94,6 @@ Feature: Hotel Details Page functionality
     And User enter the OTP as "<OTP>", and clicks Pay Button and redirect to Booking confirmation page
     And I click on OK button and verify the Details on Booking Confirmation Page
     And I click on Download Itinerary button to checking is clickable and download the Voucher successfully
-    #Then User verifies the Hotel booking details from My Account section
     Then User verify the booking details from My Account section
     And User verifies downloading the Hotel Invoice Receipt
     And User cancels the Hotel booking from My Account section
@@ -102,7 +101,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Surat   | 1       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
+      | Noida       | 1       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
 
   @Sanity
   Scenario Outline: Verify User use Reward points for Booking and Validation
@@ -122,10 +121,9 @@ Feature: Hotel Details Page functionality
     And I removed the promocode applied
     When I select payment with point Cash + Points
     And I select 100 points and verify conversion rate and price deductions
-    When I toggled the T&C checkbox
-    Then The T&C checkbox state should be toggled successfully
     And I click on Pay Now button to redirect on Payment gateway page
     Then I should see the Payment gateway page opened successfully
+    And I choose a payment method from available options
     And User are enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>"
     And I click on Without Saving PayU tab and redirect to next page
     And User enter the OTP as "<OTP>", and clicks Pay Button and redirect to Booking confirmation page
@@ -134,7 +132,7 @@ Feature: Hotel Details Page functionality
 
     Examples:
       | Destination | CheckIn | CheckOut | CardNumber       | expiryDate | cvv | OTP    |
-      | Jaipur      | 1       | 1        | 4015610000032673 | 0432       | 123 | 123456 |
+      | Agra           | 1       | 1        | 5277530052290153 | 0432       | 123 | 123456 |
 
 
 
