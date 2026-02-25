@@ -35,7 +35,7 @@ public class CheckoutPage extends BasePage {
     By tcLink = By.xpath("//div[contains(@class,'terms-condition')]//a[@id='openTermsexampleModal']");
     By cashPointsToggle = By.xpath("//div//label[@class='switchtoggle']");
     By enterPointsInput = By.id("point_data_value");
-    By checkoutBackButton = By.xpath("//span[@class='back_arrow_chk']");
+    By checkoutBackButton = By.xpath("//span[@class='back_arrow_chk'] | //button[@title='Go back']");
     By paymentPageBackButton = By.cssSelector("[data-testid='nav-back']");
     By yesExitButton = By.xpath("//button[@data-testid='confirm-positive']");
     By allCards = By.xpath("//div[contains(@class,'frst_wlth')]");
@@ -182,7 +182,7 @@ public class CheckoutPage extends BasePage {
 
     public void verifyAppliedPromoCode() {
         if (isElementVisible(appliedPromoSection, 2)) {
-            assertTrue("Promo code not applied correctly", isElementVisible(validPromoMessage, 2));
+            assertTrue("Promo code not applied correctly", isElementVisible(validPromoMessage));
         } else {
             assertFalse("Promo code not applied correctly", findElements(appliedPromoButtons).isEmpty());
         }
@@ -348,7 +348,7 @@ public class CheckoutPage extends BasePage {
         double originalPrice = getFinalPayableAmount();
         scrollToElement(enterPointsInput);
         waitForElementVisible(enterPointsInput);
-            clearAndType(enterPointsInput, "100");
+        clearAndType(enterPointsInput, "100");
         String conversionRateText = getElementText(By.className("poinst_convert")).replaceAll("[^0-9.]", "");
         double conversionRate = Double.parseDouble(conversionRateText);
 
@@ -370,6 +370,12 @@ public class CheckoutPage extends BasePage {
     }
 
     public void clickBackButtonCheckout() {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
+        By iframe = By.cssSelector("iframe.razorpay-checkout-frame");
+        if (isElementVisible(iframe, 5)) {
+            WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
+            driver.switchTo().frame(razorpayFrame);
+        }
         waitForElementVisible(checkoutBackButton);
         click(checkoutBackButton);
         waitForPageLoad();
@@ -392,7 +398,7 @@ public class CheckoutPage extends BasePage {
     }
 
     public double getPayableAmount() {
-        String text = driver.findElement(By.xpath("//div[@class='foot_stic']//*[@class='grandtotal_after_red']")).getText().replaceAll("[^0-9]", "");
+        String text = driver.findElement(By.xpath("//div[@class='amnterbig arimobold']//span[@class='total_booking_amount_fotr']")).getText().replaceAll("[^0-9]", "");
         return Double.parseDouble(text);
     }
 

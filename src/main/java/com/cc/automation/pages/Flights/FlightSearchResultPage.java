@@ -73,7 +73,8 @@ public class FlightSearchResultPage extends BasePage {
             } else {
                 driver.navigate().refresh();
                 waitForPageLoad();
-                waitForLoaderToDisappear(loader);
+                if (isElementVisible(loader, 3))
+                    waitForElementToDisappear(loader);
             }
         }
         return isElementVisible(firstBookNowButton);
@@ -358,7 +359,7 @@ public class FlightSearchResultPage extends BasePage {
         return totalMinutes;
     }
 
-   public int parseTimeToMinutes(String text) {
+    public int parseTimeToMinutes(String text) {
         text = text.trim().toUpperCase();
         // Remove any '+1d', '+2d', etc. from the time string
         text = text.replaceAll("\\+\\d+D", "").trim();

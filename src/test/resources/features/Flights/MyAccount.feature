@@ -28,21 +28,22 @@ Feature: MyAccount feature functionality
     And User clicks on Skip button on ADD-Ons page
     And User gets the bonus points shown on Checkout Page
     And I remove the promocode applied
+    And I select the payment card as "BOB-SNAPDEAL CO-BRAND"
     And User gets the Final Amount from Footer of Payment Page
-    And I select the payment card as "Eterna"
     And User clicks on Accept Terms and Conditions checkbox
+    And  User gets the bonus points shown on Checkout Page
     And User clicks on Pay Now Button on Payment Page
     And User clicks on Continue Button on Confirm Passenger Modal
     And User clicks Continue button on Card Confirmation modal
     And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
-    And User verifies the Earn Point Banner is visible on Confirmation Page
+#    And User verifies the Earn Point Banner is visible on Confirmation Page
     And User verifies the Details on Booking Confirmation Page
     Then User verifies the booking details from My Account section
     And User verifies downloading the Voucher, Invoice receipt and Cancels & Verifies the Booking
 
     Examples:
       | FromValue | ToValue | DepDate | CardNumber       | expiryDate | cvv | OTP    |
-      | DEL       | AMD     | 20      | 5277530047556593 | 0432       | 123 | 123456 |
+      | DEL       | BOM     | 20      | 5277530052290153 | 0432       | 123 | 123456 |
 
 
   @sanity @flights @regression

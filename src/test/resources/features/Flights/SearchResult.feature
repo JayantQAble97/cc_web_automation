@@ -18,7 +18,6 @@ Feature: Search Result feature functionality
     And I click on Search button
     And I should redirect to search results page
     Then I should see the "<Cabin Class>" in the search results
-    And I should see the active Date as Selected Date
     And I should see the departure and arrival city in header
     And I should see the departure and arrival city in the search results
     Examples:

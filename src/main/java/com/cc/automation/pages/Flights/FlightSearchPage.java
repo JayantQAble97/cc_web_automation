@@ -33,15 +33,17 @@ public class FlightSearchPage extends BasePage {
     }
 
     public void enterFromValue(String from) {
+        By resultForText = By.xpath("//li[contains(@class,'auto-complete')]//strong[text()='" + from + "']");
         click(fromPopUpInput);
-        clearAndType(fromPopUpInput, from);
-        By resultForText = By.xpath("//li[contains(@class,'custom-auto-complete') and contains(@aria-label,'" + from + "')]");
-        if (!isElementVisible(resultForText, 3)) {
-            clear(fromPopUpInput);
+        do {
             for (char c : from.toCharArray()) {
                 type(fromPopUpInput, String.valueOf(c));
+                try {
+                    Thread.sleep(100);
+                } catch (Exception ignored) {
+                }
             }
-        }
+        } while (!isElementVisible(resultForText));
         waitForElementVisible(resultForText);
         click(resultForText);
         depCityCode = from;
@@ -49,16 +51,18 @@ public class FlightSearchPage extends BasePage {
 
     public void provideToInput(String to) {
         waitForElementVisible(toPopUpInput);
-        click(toPopUpInput);
-        clearAndType(toPopUpInput, to);
-        By resultForText = By.xpath("//li[contains(@class,'custom-auto-complete') and contains(@aria-label,'" + to + "')]");
-        if (!isElementVisible(resultForText, 3)) {
-            clear(toPopUpInput);
+        By resultForText = By.xpath("//li[contains(@class,'auto-complete')]//strong[text()='" + to + "']");
+        clear(toPopUpInput);
+        do {
+            click(toPopUpInput);
             for (char c : to.toCharArray()) {
                 type(toPopUpInput, String.valueOf(c));
+                try {
+                    Thread.sleep(100);
+                } catch (Exception ignored) {
+                }
             }
-        }
-        waitForElementVisible(resultForText);
+        } while (!isElementVisible(resultForText));
         click(resultForText);
         arrCityCode = to;
     }

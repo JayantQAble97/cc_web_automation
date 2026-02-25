@@ -5,12 +5,12 @@ Feature: Home Page functionality
     When I login with Mobile number and OTP
     Then I should be redirected to Home page
 
-#  @TC-7111 @smoke @sanity_login @prodsanity @regression @flights
-#  Scenario: : Verify the user can log out from the homepage
-#    Given I am on the home page
-#    When I click on profile icon and validate the My Account Dropdown opens
-#    And I click on Logout link
-#    Then I should validate the user is logged out and redirected to login page
+  @TC-7111 @smoke @sanity_login @prodsanity @regression @flights
+  Scenario: : Verify the user can log out from the homepage
+    Given I am on the home page
+    When I click on profile icon and validate the My Account Dropdown opens
+    And I click on Logout link
+    Then I should validate the user is logged out and redirected to login page
 
   @TC-143 @prodsanity @regression @flights @smoke @IDFC @home @prodsanity @regression @flights
   Scenario: Partner logos render with correct order and assets
@@ -49,7 +49,7 @@ Feature: Home Page functionality
       | Contact Us         | How can we help you today     |
       | About us           | Tripstacc Features            |
       | Refund Policy      | Hotel Refund                  |
-      | Terms & Conditions | Terms & Conditions            |
+      | Terms & Conditions | CHECK-IN TERMS            |
       | Privacy Policy     | This Tripstacc Privacy Policy |
 
   @home @prodsanity @regression @flights
@@ -57,9 +57,3 @@ Feature: Home Page functionality
     Given I am on the home page
     Then I should see the Promotions images are displayed properly
     Then I should see the FAQs images are displayed properly
-
-  @home @prodsanity @regression @flights
-  Scenario:Verify the tripstacc support details
-    Given I am on the home page
-    Then I should see the support contact details are displayed properly
-

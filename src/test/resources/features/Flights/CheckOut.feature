@@ -35,7 +35,7 @@ Feature: Checkout feature functionality
     Then the T&C checkbox state should be toggled successfully
     Examples:
       | FromValue | ToValue | DepDate |
-      | AMD       | BOM     | 30      |
+      | AMD       | DEL     | 30      |
 
   @regression @flights @prodsanity
   Scenario Outline: Verify if the promo code is auto-applied

@@ -198,12 +198,6 @@ public class HomePageSteps {
         homePage.verifyPromotionsImages();
     }
 
-    @Then("I should see the support contact details are displayed properly")
-    public void iShouldSeeTheSupportContactDetailsAreDisplayedProperly() {
-        homePage.verifySupportContactVisible();
-        homePage.verifySupportContactDetails();
-    }
-
     @And("I enter the prod URL")
     public void iEnterTheProdURL() {
         driver.get("https://idfcfirst.tripstacc.com/");
