@@ -501,6 +501,7 @@ public class TravellerDetailsPage extends BasePage {
                 selectBaggageAddOns("yes");
             }
         }
+        waitForPageLoad();
     }
 
     public void getFinalPayableAmount() {
@@ -515,6 +516,7 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public void clickPayNowButton() {
+        scrollToElement(payButtonPayU);
         waitForElementClickable(payNowButtonPaymentPage);
         click(payNowButtonPaymentPage);
     }

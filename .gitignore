@@ -56,3 +56,4 @@ nunit-*.xml
 # reports/ and target/ are now ignored by git
 reports/
 target/
+reports/ExtentReport.html

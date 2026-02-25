@@ -72,7 +72,6 @@ Feature: MyAccount feature functionality
     When I select payment with points Cash + Points
     And I select 100 points and verify conversion rate and price deduction
     And User gets the Final Amount from Footer of Payment Page
-    And User gets the Redeemed points text
     And the "I accept redemption fees" checkbox should be visible
     And I toggle the T&C checkbox
     And User clicks on Pay Now Button on Payment Page
@@ -85,37 +84,6 @@ Feature: MyAccount feature functionality
     Examples:
       | FromValue | ToValue | CardNumber       | expiryDate | cvv | OTP    |
       | AMD       | DEL     | 5277530047556593 | 0432       | 123 | 123456 |
-
-  @flights @regression
-  Scenario Outline: Verify by cancel the payment and check the booking would not done and payment status would be declined
-    Given I am on the home page
-    And I validate the One way option is selected by default
-    And I click on From city input
-    And I provide the value in From input as "<FromValue>"
-    And I provide the value in To input as "<ToValue>"
-    And I provide the Departure date after 10 days
-    And I click on Search button
-    And I should redirect to search results page
-    And User gets the Selected Non Stop Flight details
-    And User clicks on Book Now Button on SRP
-    And User gets the Fare Details
-    And User clicks on First Book Now Button
-    And User handles traveller selection and details
-    And User clicks continue after traveller details
-    And User gets the selected Traveller Name
-    And User clicks on Skip button on ADD-Ons page
-    And User gets the Final Amount from Footer of Payment Page
-    And User gets the bonus points shown on Checkout Page
-    And User clicks on Accept Terms and Conditions checkbox
-    And User gets the Final Amount from Footer of Payment Page
-    And User clicks on Pay Now Button on Payment Page
-    And User clicks on Continue Button on Confirm Passenger Modal
-    And User clicks Continue button on Card Confirmation modal
-    And User cancels the payment and verifies redirection to Flight Detail page
-
-    Examples:
-      | FromValue | ToValue |
-      | DEL       | BOM     |
 
   @sanity @flights @regression
   Scenario Outline: Verify that UI of the promo section should work

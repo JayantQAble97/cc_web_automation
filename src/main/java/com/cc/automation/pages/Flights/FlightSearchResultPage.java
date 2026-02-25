@@ -18,7 +18,6 @@ import static java.lang.Thread.sleep;
 public class FlightSearchResultPage extends BasePage {
     By loader = By.xpath("//div[@class='paraload']//b");
     By travelInfo = By.xpath("//span[@id='travelClass']");
-    By activeDateSelection = By.xpath("//div[@class='item active']//div[@class='alsmtrx']//strong");
     By departureCityFlights = By.xpath("//div[@class='insidesame _dep']//div[contains(@class,'smalairport_code')]");
     By arrivalCityFlights = By.xpath("//div[@class='insidesame _arr']//div[contains(@class,'smalairport_code')]");
     By depCityHeader = By.xpath("//h3[@class='placenameflt']");
@@ -127,13 +126,6 @@ public class FlightSearchResultPage extends BasePage {
         return travelInfoText.contains(FlightSearchPage.totalPax + " Travellers") && travelInfoText.contains(FlightSearchPage.selectedClass);
     }
 
-    public boolean isSelectedDateActive(int daysToAdd) {
-        waitForElementVisible(activeDateSelection);
-        String selectedDate = getElementText(activeDateSelection);
-        String expectedDate = getDateAfterNDays(daysToAdd, "dd-MM-yyyy");
-        return selectedDate.equals(expectedDate);
-    }
-
     public void waitForLoaderToDisappear() {
         waitForLoaderToDisappear(loader);
     }
@@ -162,24 +154,27 @@ public class FlightSearchResultPage extends BasePage {
             String text = getFreshText(departureCityFlights, i);
             if (!text.isEmpty()) {
                 depList.add(text);
+                System.out.println(text);
                 if (!text.contains(depCityCode) && !text.contains(arrCityCode)) {
                     return false;
                 }
+                ExtentLogger.logInfo("Departure flights: " + depList);
             }
         }
         for (int i = 0; i < arrCount; i++) {
             String text = getFreshText(arrivalCityFlights, i);
             if (!text.isEmpty()) {
                 arrList.add(text);
+                System.out.println(text);
                 if (!text.contains(depCityCode) && !text.contains(arrCityCode)) {
                     return false;
                 }
+                ExtentLogger.logInfo("Arrival flights: " + arrList);
             }
         }
-        ExtentLogger.logInfo("Departure flights: " + depList);
-        ExtentLogger.logInfo("Arrival flights: " + arrList);
-        System.out.println(depList);
-        System.out.println(arrList);
+
+
+
 
         return true;
     }

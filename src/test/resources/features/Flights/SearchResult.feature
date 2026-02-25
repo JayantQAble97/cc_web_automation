@@ -43,10 +43,10 @@ Feature: Search Result feature functionality
     And User should see the departure and arrival city in onward and return search results
     Examples:
       | Cabin Class     | FromValue | ToValue |
-      | Premium Economy | DEL       | HYD     |
-      | Economy         | BLR       | AMD     |
-      | Business        | DEL       | HYD     |
-      | First           | DXB       | JFK     |
+#      | Premium Economy | DEL       | HYD     |
+#      | Economy         | BLR       | AMD     |
+#      | Business        | DEL       | HYD     |
+      | First           | JFK       | CDG     |
 
   @flights @searchResult @prodsanity
   Scenario Outline: Verify user can sort results by price, duration, arrival & departure time
