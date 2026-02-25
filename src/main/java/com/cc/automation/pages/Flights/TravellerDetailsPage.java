@@ -538,7 +538,7 @@ public class TravellerDetailsPage extends BasePage {
     public void clickCardsPayU() {
         waitForPageLoad();
         if (!isElementVisible(cardNumberTextBox, 5)) {
-            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 5)) {
+            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 8)) {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
                 By.cssSelector("iframe.razorpay-checkout-frame");
                 WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));

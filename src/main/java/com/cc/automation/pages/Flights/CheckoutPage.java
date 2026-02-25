@@ -378,6 +378,8 @@ public class CheckoutPage extends BasePage {
         }
         waitForElementVisible(checkoutBackButton);
         click(checkoutBackButton);
+        waitForElementClickable(yesExitButton);
+        click(yesExitButton);
         waitForPageLoad();
     }
 

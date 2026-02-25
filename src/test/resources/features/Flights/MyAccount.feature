@@ -43,7 +43,7 @@ Feature: MyAccount feature functionality
 
     Examples:
       | FromValue | ToValue | DepDate | CardNumber       | expiryDate | cvv | OTP    |
-      | DEL       | BOM     | 20      | 5277530052290153 | 0432       | 123 | 123456 |
+      | BOM       | DEL     | 25      | 5277530052290153 | 0432       | 123 | 123456 |
 
 
   @sanity @flights @regression
@@ -65,6 +65,7 @@ Feature: MyAccount feature functionality
     And User gets the selected Traveller Name
     And User clicks on Skip button on ADD-Ons page
     And User clicks on Continue button on Traveller confirmation modal
+    And User clicks Continue button on Card Confirmation modal
     And User selects Promo code "Automation_Eterna" and verifies the discount is applied
     And The coupon should be applied and visible as Applied
     And promo discount value should be greater than 0 and final price should reflect the discount
