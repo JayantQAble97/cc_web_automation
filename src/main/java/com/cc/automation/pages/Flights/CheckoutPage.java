@@ -132,7 +132,7 @@ public class CheckoutPage extends BasePage {
     private void waitForPromoApplication() {
         try {
             WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-            wait.until(ExpectedConditions.invisibilityOfElementLocated(promoLoadingSpinner));
+            wait.until(ExpectedConditions.visibilityOfElementLocated(removeAppliedPromoButton));
         } catch (Exception e) {
             try {
                 Thread.sleep(2000);

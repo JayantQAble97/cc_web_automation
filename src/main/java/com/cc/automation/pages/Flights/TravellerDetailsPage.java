@@ -516,7 +516,7 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public void clickPayNowButton() {
-        scrollToElement(payButtonPayU);
+        scrollToElement(payNowButtonPaymentPage);
         waitForElementClickable(payNowButtonPaymentPage);
         click(payNowButtonPaymentPage);
     }
@@ -538,12 +538,11 @@ public class TravellerDetailsPage extends BasePage {
     public void clickCardsPayU() {
         waitForPageLoad();
         if (!isElementVisible(cardNumberTextBox, 5)) {
-            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 3)) {
+            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 5)) {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
                 By.cssSelector("iframe.razorpay-checkout-frame");
                 WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
                 driver.switchTo().frame(razorpayFrame);
-                JsonObject credentials = null;
                 if (isElementVisible(contactNumberRzp, 2)) {
                     for (char c : "9466696444".toCharArray()) {
                         type(contactNumberRzp, String.valueOf(c));

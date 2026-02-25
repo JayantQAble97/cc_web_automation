@@ -35,6 +35,8 @@ public class FlightSearchPage extends BasePage {
     public void enterFromValue(String from) {
         By resultForText = By.xpath("//li[contains(@class,'auto-complete')]//strong[text()='" + from + "']");
         click(fromPopUpInput);
+        int retries = 0;
+        int maxRetries = 4;
         do {
             for (char c : from.toCharArray()) {
                 type(fromPopUpInput, String.valueOf(c));
@@ -43,7 +45,11 @@ public class FlightSearchPage extends BasePage {
                 } catch (Exception ignored) {
                 }
             }
-        } while (!isElementVisible(resultForText));
+            retries++;
+            if (retries >= maxRetries) {
+                throw new RuntimeException("Autocomplete result for '" + from + "' not visible after " + maxRetries + " attempts");
+            }
+        } while (!isElementVisible(resultForText, 2));
         waitForElementVisible(resultForText);
         click(resultForText);
         depCityCode = from;
@@ -53,8 +59,8 @@ public class FlightSearchPage extends BasePage {
         waitForElementVisible(toPopUpInput);
         By resultForText = By.xpath("//li[contains(@class,'auto-complete')]//strong[text()='" + to + "']");
         clear(toPopUpInput);
-        do {
-            click(toPopUpInput);
+        boolean resultVisible = false;
+        for (int retries = 0; retries < 4; retries++) {
             for (char c : to.toCharArray()) {
                 type(toPopUpInput, String.valueOf(c));
                 try {
@@ -62,7 +68,16 @@ public class FlightSearchPage extends BasePage {
                 } catch (Exception ignored) {
                 }
             }
-        } while (!isElementVisible(resultForText));
+            resultVisible = isElementVisible(resultForText, 2);
+            if (resultVisible) {
+                break;
+            } else {
+                clear(toPopUpInput);
+            }
+        }
+        if (!resultVisible) {
+            throw new RuntimeException("Autocomplete result for '" + to + "' not visible after 4 attempts");
+        }
         click(resultForText);
         arrCityCode = to;
     }
