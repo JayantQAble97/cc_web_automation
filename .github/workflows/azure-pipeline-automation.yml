@@ -27,7 +27,7 @@ parameters:
       - edge
 
 pool:
-  name: QA_Automation
+  name: SS_WebServer_1
 
 steps:
   - checkout: self
