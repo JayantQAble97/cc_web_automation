@@ -1,19 +1,19 @@
 package com.cc.automation.pages.Flights;
 
 import com.cc.automation.base.BasePage;
-
-import java.time.Duration;
-import java.util.List;
-
 import com.cc.automation.utils.ExtentLogger;
+import com.google.gson.JsonObject;
+import net.datafaker.Faker;
 import org.junit.Assert;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
-import net.datafaker.Faker;
 import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.WebDriverWait;
+
+import java.time.Duration;
+import java.util.List;
 
 
 public class TravellerDetailsPage extends BasePage {
@@ -21,13 +21,12 @@ public class TravellerDetailsPage extends BasePage {
     By firstNameField = By.xpath("//input[@name='first_name']");
     By lastNameField = By.xpath("//input[@name='last_name']");
     By dateOfBirthField = By.xpath("//input[@name='date_of_birth']");
-    By passportSection = By.xpath("//div[contains(@class,'passportsec')]");
+    By tryAgainBtn = By.xpath("//button[text()='Try again']");
     By saveTravellerCheckbox = By.xpath("//label[@for='Savetravel']/parent::div[@class='inputcheckbox']");
     By phoneNumberField = By.xpath("//input[@name='passenger_contact']");
     By emailField = By.xpath("//input[@name='billing_email']");
     By totalFareText = By.xpath("//div[@class='totl_amount']//h2");
     By seatRows = By.xpath("//div[contains(@class,'choose_seat') and contains(@class,'seat_popup')]");
-    By selectedSeat = By.xpath("//div[contains(@class,'choose_seat')]//img[@src='/extras/system/library/images/selected.png']/parent::div");
     By continueSSRPaeBtn = By.xpath("//div[@class='butn btnpaybobcard']//button[2]");
     By continueBtnTravellersConfirmation = By.xpath("//button[@class='flbookbtn extra_service_cont_btn']");
     By baggageCards = By.xpath("//div[contains(@class,'baggage_bx')]");
@@ -43,13 +42,13 @@ public class TravellerDetailsPage extends BasePage {
     By proceedButtonPayU = By.xpath("//button[@data-testid='bottom-cta-button']|//span[text()='PROCEED']");
     By continueWithoutSavingPayU = By.xpath("//button[@name='pay_without_saving_card'] | //button[@data-testid='closeWithoutSave']");
     By otpTextBox = By.xpath("//input[@name='otp'] | //input[@name='password']");
-    By payButtonPayU = By.xpath("//input[@id='submitBtn']");
+    By payButtonPayU = By.xpath("//input[@id='submitBtn'] | //button[@type='submit' and text()='Continue']");
     By continueBtnFlightDetailPage = By.xpath("//button[contains(@id,'move_to_pax')]");
     By finalAmountFooterPaymentPage = By.xpath("//div[@id='collapsefare']//span[@class='total_booking_amount_fotr']");
     By payNowButtonPaymentPage = By.xpath("//a[@id='pay_btn_new']");
     By continueBtnConfirmPassengerModal = By.xpath("//button[@id='redeem_pt_new']");
-    By priceChangeModal = By.xpath("//h4[@class='modal-title' and text()='Price change']");
-    By confirmButton = By.xpath("//div[@class='btnsection']//button[text()='Confirm']");
+    By priceChangeModal = By.xpath("//span[@id='footer_price_change']");
+    By confirmButton = By.xpath("//button[text()='Ok' and not(contains(@id,'session'))]");
     By redeemedPointsText = By.xpath("//span[@id='redeemed_pts']");
     By seatInfoAddon = By.xpath("//div[contains(@class,'addonsrowbox') and contains(@class,'seat_info')]//div[@class='addonsright']/p");
     By mealInfoAddon = By.xpath("//div[contains(@class,'addonsrowbox') and contains(@class,'meal_info')]//div[@class='addonsright']/p");
@@ -78,7 +77,8 @@ public class TravellerDetailsPage extends BasePage {
     By nextButtonMealSSR = By.xpath("//a[contains(@class,'nxt_btn meal')]");
     By checkoutPageHeader = By.xpath("//div[@class='checkout_heading_back']");
     By travellerName = By.xpath("//td[@class='seat_pax_name']");
-
+    By restrictPromoModal = By.xpath("//p[@id='promo_restrict_modal_text']");
+    By crossRestrictPromo = By.xpath("//button[@id='remove_promo_offer']");
     public static String finalAmountFooter, selectedTravellerName, redeemedPts;
 
     public TravellerDetailsPage(WebDriver driver) {
@@ -102,18 +102,6 @@ public class TravellerDetailsPage extends BasePage {
         System.out.println("Save Traveller checkbox selected.");
     }
 
-    public void enterPhoneNumber(String phoneNumber) {
-        waitForElementVisible(phoneNumberField);
-        clearAndType(phoneNumberField, faker.phoneNumber().subscriberNumber(10));
-        System.out.println("Entered phone number: " + phoneNumber);
-    }
-
-    public void enterEmail(String email) {
-        waitForElementVisible(emailField);
-        clearAndType(emailField, faker.internet().emailAddress());
-        System.out.println("Entered email: " + email);
-    }
-
     public boolean verifyContactDetails() {
         String phone = getElementAttribute("value", phoneNumberField);
         String email = getElementAttribute("value", emailField);
@@ -124,7 +112,6 @@ public class TravellerDetailsPage extends BasePage {
         expandGSTSectionIfCollapsed();
         enterGSTDetails();
     }
-
 
     public void enterGSTDetails() {
         enterGSTNumberIfEmpty();
@@ -326,22 +313,6 @@ public class TravellerDetailsPage extends BasePage {
         }
     }
 
-    public boolean isAnySeatSelected() {
-        List<WebElement> selectedSeats = driver.findElements(By.xpath("//div[contains(@class,'choose_seat')]//img[@src='/extras/system/library/images/selected.png']"));
-        return !selectedSeats.isEmpty();
-    }
-
-    public String getSelectedSeatNumber() {
-        List<WebElement> selectedSeats = driver.findElements(By.xpath("//div[contains(@class,'choose_seat')]//img[@src='/extras/system/library/images/selected.png']"));
-
-        if (!selectedSeats.isEmpty()) {
-            WebElement selectedSeatImg = selectedSeats.get(0);
-            WebElement seatContainer = selectedSeatImg.findElement(By.xpath("./ancestor::div[contains(@class,'choose_seat')]"));
-            return seatContainer.getAttribute("data-seat_number");
-        }
-        return null;
-    }
-
     public int selectPaidSeatAndReturnFare() {
         waitForElementVisible(seatRows);
         List<WebElement> seats = findElements(seatRows);
@@ -507,18 +478,6 @@ public class TravellerDetailsPage extends BasePage {
         selectDropdownByVisibleText(expiryYearDropdown, "2035");
     }
 
-
-    public void clickSaveTraveller() {
-        if (!driver.findElement(saveTraveller).isSelected()) {
-            click(saveTraveller);
-        }
-    }
-
-    public void clickConfirm() {
-        waitForElementClickable(confirmBtn);
-        click(confirmBtn);
-    }
-
     public void clickContinueAfterTravellerDetails() {
         waitForElementClickable(continueBtnTravellerDetailsPage);
         click(continueBtnTravellerDetailsPage);
@@ -542,24 +501,11 @@ public class TravellerDetailsPage extends BasePage {
                 selectBaggageAddOns("yes");
             }
         }
+        waitForPageLoad();
     }
-
-    public boolean isSeatInfoVisible() {
-        return isElementVisible(seatInfoAddon);
-    }
-
-    public boolean isMealInfoVisible() {
-        return isElementVisible(mealInfoAddon);
-    }
-
-    public boolean isBaggageInfoVisible() {
-        return isElementVisible(baggageInfoAddon);
-    }
-
 
     public void getFinalPayableAmount() {
         JavascriptExecutor js = (JavascriptExecutor) driver;
-
         String rawAmount = (String) js.executeScript("var el = arguments[0]; return el.childNodes[0].textContent.trim();", driver.findElement(finalAmountFooterPaymentPage));
         finalAmountFooter = rawAmount.replaceAll("[^0-9]", "");
         System.out.println(finalAmountFooter);
@@ -570,22 +516,40 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public void clickPayNowButton() {
+        scrollToElement(payNowButtonPaymentPage);
         waitForElementClickable(payNowButtonPaymentPage);
         click(payNowButtonPaymentPage);
     }
 
     public void clickContinueConfirmPassenger() {
+        if (isElementVisible(restrictPromoModal, 2)) {
+            waitForElementClickable(crossRestrictPromo);
+            click(crossRestrictPromo);
+            System.out.println("Restrictive Promo popup appeared - closed the popup");
+            ExtentLogger.logInfo("Restrictive Promo popup appeared - closed the popup");
+            clickPayNowButton();
+        }
         waitForElementClickable(continueBtnConfirmPassengerModal);
         click(continueBtnConfirmPassengerModal);
     }
 
+    By contactNumberRzp = By.xpath("//input[@data-testid='contactNumber']");
+
     public void clickCardsPayU() {
-        if (!isElementVisible(cardNumberTextBox, 10)) {
-            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 3)) {
+        waitForPageLoad();
+        if (!isElementVisible(cardNumberTextBox, 5)) {
+            if (isElementVisible(By.cssSelector("iframe.razorpay-checkout-frame"), 8)) {
                 WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
                 By.cssSelector("iframe.razorpay-checkout-frame");
                 WebElement razorpayFrame = wait.until(ExpectedConditions.presenceOfElementLocated(By.cssSelector("iframe.razorpay-checkout-frame")));
                 driver.switchTo().frame(razorpayFrame);
+                if (isElementVisible(contactNumberRzp, 2)) {
+                    for (char c : "9466696444".toCharArray()) {
+                        type(contactNumberRzp, String.valueOf(c));
+                    }
+                    waitForElementClickable(cardsOptionPayU);
+                    click(cardsOptionPayU);
+                }
             } else {
                 waitForElementClickable(cardsOptionPayU);
                 click(cardsOptionPayU);
@@ -609,9 +573,14 @@ public class TravellerDetailsPage extends BasePage {
     }
 
     public void clickContWithoutSavingPayU() {
-        waitForElementVisible(continueWithoutSavingPayU);
-        waitForElementClickable(continueWithoutSavingPayU);
-        click(continueWithoutSavingPayU);
+        if (isElementVisible(continueWithoutSavingPayU, 2)) {
+            try {
+                Thread.sleep(500);
+            } catch (Exception ignored) {
+            }
+            waitForElementClickable(continueWithoutSavingPayU);
+            click(continueWithoutSavingPayU);
+        }
     }
 
     public void enterOTPClickPayPayU(String OTP) {
@@ -623,11 +592,14 @@ public class TravellerDetailsPage extends BasePage {
     public void paymentFlow(String CardNumber, String expiryDate, String cvv, String OTP) {
         clickCardsPayU();
         do {
+            if (isElementVisible(tryAgainBtn, 2)) {
+                click(tryAgainBtn);
+            }
             enterCardDetailsPayU(CardNumber, expiryDate, cvv);
             clickProceedButtonPayU();
             clickContWithoutSavingPayU();
             enterOTPClickPayPayU(OTP);
-        } while (isElementVisible(By.xpath("//div[contains(text(),'Payment could not be processed')]"), 15));
+        } while (isElementVisible(By.xpath("//div[contains(text(),'Payment could not be')]"), 15));
     }
 
     public void confirmPriceChange() {
@@ -644,13 +616,6 @@ public class TravellerDetailsPage extends BasePage {
         click(continueBtnFlightDetailPage);
     }
 
-    public boolean isPassengerNameMatching() {
-        By travellerName = By.xpath("//div[@class='userinfo']//h4");
-        String traveller = getElementText(travellerName).trim();
-        return traveller.toLowerCase().contains(selectedTravellerName.toLowerCase().trim());
-    }
-
-
     public void handleGSTRequirement(String gstRequired) {
         if (gstRequired.equalsIgnoreCase("yes")) {
             enterGSTDetails();
@@ -659,7 +624,7 @@ public class TravellerDetailsPage extends BasePage {
         }
     }
 
-    void clearGSTDetails() {
+    public void clearGSTDetails() {
         scrollToElement(gstNumberInput);
         waitForElementVisible(gstNumberInput);
         clear(gstNumberInput);

@@ -16,7 +16,6 @@ public class FlightSearchPage extends BasePage {
     By departureDateField = By.id("flight_datepicker1");
     By returnDateField = By.id("flight_datepicker2");
     By searchFlightButton = By.id("flight-form-submit");
-    By selectAirport = By.xpath("//div[contains(@class,'main_list ')]");
     By travellarCabinClass = By.xpath("//div[@class='totlall mainSearchbox']");
     By doneButton = By.xpath("//div[contains(@class,'room1')]//a");
     By adultPlus = By.xpath("//div[contains(text(),'Adults')]/following-sibling::div//button[@data-type='plus']");
@@ -33,29 +32,24 @@ public class FlightSearchPage extends BasePage {
         super(driver);
     }
 
-    public boolean isFlightSearchPopupPresent() {
-        return isElementVisible(searchPopup);
-    }
-
-    public String getAirportCode(String text) {
-        java.util.regex.Matcher matcher = java.util.regex.Pattern.compile("\\(([^)]+)\\)").matcher(text);
-        String airportCode = null;
-        if (matcher.find()) {
-            airportCode = matcher.group(1).trim();
-        }
-        return airportCode;
-    }
-
     public void enterFromValue(String from) {
+        By resultForText = By.xpath("//li[contains(@class,'auto-complete')]//strong[text()='" + from + "']");
         click(fromPopUpInput);
-        clearAndType(fromPopUpInput, from);
-        By resultForText = By.xpath("//li[contains(@class,'custom-auto-complete') and contains(@aria-label,'" + from + "')]");
-        if (!isElementVisible(resultForText, 3)) {
-            clear(fromPopUpInput);
+        int retries = 0;
+        int maxRetries = 4;
+        do {
             for (char c : from.toCharArray()) {
                 type(fromPopUpInput, String.valueOf(c));
+                try {
+                    Thread.sleep(100);
+                } catch (Exception ignored) {
+                }
             }
-        }
+            retries++;
+            if (retries >= maxRetries) {
+                throw new RuntimeException("Autocomplete result for '" + from + "' not visible after " + maxRetries + " attempts");
+            }
+        } while (!isElementVisible(resultForText, 2));
         waitForElementVisible(resultForText);
         click(resultForText);
         depCityCode = from;
@@ -63,16 +57,27 @@ public class FlightSearchPage extends BasePage {
 
     public void provideToInput(String to) {
         waitForElementVisible(toPopUpInput);
-        click(toPopUpInput);
-        clearAndType(toPopUpInput, to);
-        By resultForText = By.xpath("//li[contains(@class,'custom-auto-complete') and contains(@aria-label,'" + to + "')]");
-        if (!isElementVisible(resultForText, 3)) {
-            clear(toPopUpInput);
+        By resultForText = By.xpath("//li[contains(@class,'auto-complete')]//strong[text()='" + to + "']");
+        clear(toPopUpInput);
+        boolean resultVisible = false;
+        for (int retries = 0; retries < 4; retries++) {
             for (char c : to.toCharArray()) {
                 type(toPopUpInput, String.valueOf(c));
+                try {
+                    Thread.sleep(100);
+                } catch (Exception ignored) {
+                }
+            }
+            resultVisible = isElementVisible(resultForText, 2);
+            if (resultVisible) {
+                break;
+            } else {
+                clear(toPopUpInput);
             }
         }
-        waitForElementVisible(resultForText);
+        if (!resultVisible) {
+            throw new RuntimeException("Autocomplete result for '" + to + "' not visible after 4 attempts");
+        }
         click(resultForText);
         arrCityCode = to;
     }

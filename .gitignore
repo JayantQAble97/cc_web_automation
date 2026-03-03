@@ -52,3 +52,13 @@ CodeCoverage/
 *.VisualState.xml
 TestResult.xml
 nunit-*.xml
+
+# reports/ and target/ are now ignored by git
+reports/
+target/
+reports/ExtentReport.html
+*.class
+/target/maven-status/maven-compiler-plugin/compile/default-compile
+/target/maven-status/maven-compiler-plugin/compile
+/target/maven-status/maven-compiler-plugin
+/target/maven-status

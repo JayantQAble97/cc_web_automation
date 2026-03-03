@@ -35,7 +35,7 @@ Feature: Checkout feature functionality
     Then the T&C checkbox state should be toggled successfully
     Examples:
       | FromValue | ToValue | DepDate |
-      | AMD       | BOM     | 30      |
+      | AMD       | DEL     | 30      |
 
   @regression @flights @prodsanity
   Scenario Outline: Verify if the promo code is auto-applied
@@ -111,5 +111,5 @@ Feature: Checkout feature functionality
     And User verifies the card based reward points are displayed correctly
     Examples:
       | FromValue | ToValue |
-      | DEL       | BLR     |
+      | BOM       | DEL     |
 

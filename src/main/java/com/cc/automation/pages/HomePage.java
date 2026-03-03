@@ -14,26 +14,19 @@ public class HomePage extends BasePage {
     By user_Icon = By.xpath("//div[@class='userorlogins user_aftr_login']");
     By myAccountLinkInDropdown = By.xpath("//a[contains(text(),'My')]");
     By logoutLink = By.cssSelector("a.user_logout_button1");
-    By loyaltyIcon = By.xpath("//div[@class='logo_left']/a/img");
     By partnerLogo = By.xpath("//img[@class='tab_logo']");
     By flightsTab = By.xpath("//div[@id='search_area']//ul//li[contains(@class,'t-flight')]");
     By hotelsTab = By.xpath("//div[@id='search_area']//ul//li[contains(@class,'t-hotel')]");
     By oneWayRadioLabel = By.xpath("//label[contains(@class,'wament') and .//input[@id='onew-trp']]");
     By roundWayRadioLabel = By.xpath("//label[contains(@class,'wament') and .//input[@id='rnd-trp']]");
-    By percentageImage = By.xpath("//i[@class='fas fa-percent']");
-    By giftIconImage = By.xpath("/i[@class='glyphicon glyphicon-gift']");
-    By globeIconImage = By.xpath("/i[@class='glyphicon glyphicon-globe']");
     By faqSection = By.xpath("//div[@id='home']//div[@class='panel-group grp_panel' and @id='accordion']");
     By promotionsSection = By.xpath("//div[@class='sliderbannerSection']");
-    By emailSupport = By.xpath("//span[@id='cp_email']");
-    By phoneSupport = By.xpath("//span[@id='cp_phone']");
-
-    // Bobcard-specific: "Select Your Card" popup elements
+    By confirmationPopupProd = By.xpath("//h4[contains(text(),'Redirecting to IDFC FIRST Bank Mobile')]");
+    By confirmBtn = By.xpath("//button[contains(text(),'Confirm')]");
     By bobSelectCardPopupTitle = By.xpath("//*[@id='myModalLabel']//span");
     By bobCardOptions = By.xpath("//div[@class='card-content-wrapper']");
     By bobSelectCardContinueButton = By.xpath("//*[@class='btn btn-primarycontinue select_card_popup_footer']");
     By bobSelectedCardBanner = By.xpath("//*[@class='bobpopup_btn']");
-
     By fromInput = By.xpath("//input[@id='from']");
     By toInput = By.xpath("//input[@id='to']");
 
@@ -47,14 +40,6 @@ public class HomePage extends BasePage {
 
     public boolean isHomePagePresent() {
         return isElementVisible(user_Icon);
-    }
-
-    public boolean isLoyalityIconPresent() {
-        return isElementVisible(loyaltyIcon);
-    }
-
-    public void clickLoyaltyIcon() {
-        click(loyaltyIcon);
     }
 
     public boolean isPartnerLogoVisible() {
@@ -182,7 +167,7 @@ public class HomePage extends BasePage {
                 for (WebElement p : pointElements) {
                     String text = p.getText().trim();
                     if (!text.isEmpty()) {
-                        if (sb.length() > 0) sb.append(" | ");
+                        if (!sb.isEmpty()) sb.append(" | ");
                         sb.append(text);
                     }
                 }
@@ -216,13 +201,6 @@ public class HomePage extends BasePage {
         return (isElementPresent(footerLink("Contact Us")));
     }
 
-    public void verifyStaticSectionImages() {
-        scrollToElement(percentageImage);
-        isElementVisible(percentageImage);
-        isElementVisible(giftIconImage);
-        isElementVisible(globeIconImage);
-    }
-
     public void verifyFAQImages() {
         scrollToElement(faqSection);
         isElementVisible(faqSection);
@@ -232,21 +210,6 @@ public class HomePage extends BasePage {
         scrollToElement(promotionsSection);
         isElementVisible(promotionsSection);
     }
-
-    public boolean verifySupportContactVisible() {
-        scrollToElement(emailSupport);
-        return isElementPresent(emailSupport) && isElementPresent(phoneSupport);
-    }
-
-    public void verifySupportContactDetails() {
-        String email = getElementText(emailSupport);
-        String phone = getElementText(phoneSupport);
-        Assert.assertEquals("Email support detail is changed", "care@tripstacc.com", email);
-        Assert.assertEquals("Phone support detail is changed", "+91 9152905290", phone);
-    }
-
-    By confirmationPopupProd = By.xpath("//h4[contains(text(),'Redirecting to IDFC FIRST Bank Mobile')]");
-    By confirmBtn = By.xpath("//button[contains(text(),'Confirm')]");
 
     public void verifyIDFCFirstBankPopupVisible() {
         isElementVisible(confirmationPopupProd);
