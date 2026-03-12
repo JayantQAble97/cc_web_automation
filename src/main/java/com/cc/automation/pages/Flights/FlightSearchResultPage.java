@@ -608,9 +608,7 @@ public class FlightSearchResultPage extends BasePage {
     }
 
     public void selectTimeSlot(SortType.FilterType type, String slot) {
-
         By wrapper = type == SortType.FilterType.DEPARTURE ? By.id("departureTimeWrapper") : By.id("arrivalTimeWrapper");
-
         String value;
         switch (slot.toLowerCase()) {
             case "early morning":
