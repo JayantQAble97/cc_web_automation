@@ -147,9 +147,9 @@ Feature: Search Result feature functionality
     Examples:
       | FromValue | ToValue | slot          |
       | BOM       | DEL     | Early Morning |
-      | DEL       | BOM     | Morning       |
-      | BOM       | DEL     | Afternoon     |
-      | DEL       | BOM     | Evening       |
+      | DEL       | HYD     | Morning       |
+      | AMD       | DEL     | Afternoon     |
+      | DEL       | BLR     | Evening       |
 
   @flights @searchResult @prodsanity
   Scenario Outline: Verify multi-fare option pop up displays with correct information & prices
