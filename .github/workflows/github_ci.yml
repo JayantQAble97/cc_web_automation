@@ -1,4 +1,4 @@
-name: CI-CD Pipeline (Self Hosted Windows)
+name: GitHub CI Pipeline
 
 on:
   push:
@@ -11,15 +11,17 @@ on:
 
 jobs:
   build:
-    runs-on: [self-hosted, Windows, X64, SS_WebServer_1]
+    runs-on:
+      - self-hosted
+      - Windows
+      - X64
+      - SS_WebServer_1
 
     steps:
-      - name: Checkout source code
+      - name: Checkout code
         uses: actions/checkout@v4
 
-      - name: Show runner details
+      - name: Verify runner
         run: |
-          echo "Running on self-hosted Windows runner"
+          echo Running on self-hosted Windows runner
           hostname
-          whoami
-``
