@@ -40,7 +40,7 @@ steps:
     inputs:
       versionSpec: '11'
       jdkArchitectureOption: 'x64'
-      jdkSourceOption: 'PreInstalled'
+      jdkSourceOption: 'AzureDevOps'
 
   # -----------------------------
   # Maven Test Execution
