@@ -18,10 +18,5 @@ jobs:
       - SS_WebServer_1
 
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-
-      - name: Verify runner
-        run: |
-          echo Running on self-hosted Windows runner
-          hostname
+      - uses: actions/checkout@v4
+      - run: echo "Running on self-hosted runner"
