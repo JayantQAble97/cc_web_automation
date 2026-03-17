@@ -38,9 +38,9 @@ steps:
   - task: JavaToolInstaller@0
     displayName: Set up Java
     inputs:
-      versionSpec: '11.0.29'
+      versionSpec: '11'
       jdkArchitectureOption: 'x64'
-      jdkSourceOption: 'AzureDevOps'
+      jdkSourceOption: 'PreInstalled'
 
   # -----------------------------
   # Maven Test Execution
