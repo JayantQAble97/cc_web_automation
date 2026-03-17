@@ -1,22 +1,8 @@
-name: GitHub CI Pipeline
+trigger:
+- main
 
-on:
-  push:
-    branches:
-      - main
-  pull_request:
-    branches:
-      - main
-  workflow_dispatch:
+pool:
+  name: Default
 
-jobs:
-  build:
-    runs-on:
-      - self-hosted
-      - Windows
-      - X64
-      - SS_WebServer_1
-
-    steps:
-      - uses: actions/checkout@v4
-      - run: echo "Running on self-hosted runner"
+steps:
+- script: echo "Azure DevOps pipeline"
