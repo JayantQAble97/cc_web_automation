@@ -35,11 +35,12 @@ steps:
   # -----------------------------
   # Java Setup
   # -----------------------------
-- script: |
-    echo Setting JAVA_HOME
-    setx JAVA_HOME "C:\Program Files\Java\jdk-11.0.29"
-    echo %JAVA_HOME%
-  displayName: Set JAVA_HOME manually
+  - task: JavaToolInstaller@0
+    displayName: Set up Java
+    inputs:
+      versionSpec: '11'
+      jdkArchitectureOption: 'x64'
+      jdkSourceOption: 'PreInstalled'
 
   # -----------------------------
   # Maven Test Execution
