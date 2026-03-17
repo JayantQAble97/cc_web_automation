@@ -38,7 +38,7 @@ steps:
   - task: JavaToolInstaller@0
     displayName: Set up Java
     inputs:
-      versionSpec: '11'
+      versionSpec: '11.0.29'
       jdkArchitectureOption: 'x64'
       jdkSourceOption: 'AzureDevOps'
 
