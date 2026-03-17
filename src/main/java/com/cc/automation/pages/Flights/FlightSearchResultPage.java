@@ -20,7 +20,7 @@ public class FlightSearchResultPage extends BasePage {
     By travelInfo = By.xpath("//span[@id='travelClass']");
     By departureCityFlights = By.xpath("//div[@class='insidesame _dep']//div[contains(@class,'smalairport_code')]");
     By arrivalCityFlights = By.xpath("//div[@class='insidesame _arr']//div[contains(@class,'smalairport_code')]");
-    By depCityHeader = By.xpath("//h3[@class='placenameflt']");
+    By depCityHeader = By.xpath("//h4[@class='contryname']//span");
     By goBtn = By.xpath("//button[@class='go_btn']");
     By priceLocator = By.xpath("//div[@class='priceflights ']//span");
     By durationLocator = By.xpath("//div[contains(@class,'durtntime') or contains(@class,'duration')]");
@@ -608,9 +608,7 @@ public class FlightSearchResultPage extends BasePage {
     }
 
     public void selectTimeSlot(SortType.FilterType type, String slot) {
-
         By wrapper = type == SortType.FilterType.DEPARTURE ? By.id("departureTimeWrapper") : By.id("arrivalTimeWrapper");
-
         String value;
         switch (slot.toLowerCase()) {
             case "early morning":

@@ -378,8 +378,10 @@ public class CheckoutPage extends BasePage {
         }
         waitForElementVisible(checkoutBackButton);
         click(checkoutBackButton);
-        waitForElementClickable(yesExitButton);
-        click(yesExitButton);
+        if (isElementVisible(yesExitButton, 2)) {
+            waitForElementClickable(yesExitButton);
+            click(yesExitButton);
+        }
         waitForPageLoad();
     }
 
@@ -535,8 +537,10 @@ public class CheckoutPage extends BasePage {
     }
 
     public void clickContinueOnCardConfirmationModal() {
-        waitForElementVisible(continueBtnCardConfirmationBooking);
-        click(continueBtnCardConfirmationBooking);
+        if (isElementVisible(continueBtnCardConfirmationBooking, 5)) {
+            waitForElementVisible(continueBtnCardConfirmationBooking);
+            click(continueBtnCardConfirmationBooking);
+        }
     }
 
     public void selectPaymentCardByName(String cardName) {

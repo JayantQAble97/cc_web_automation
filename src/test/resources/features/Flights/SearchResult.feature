@@ -146,10 +146,10 @@ Feature: Search Result feature functionality
     Then Only flights arriving in the "<slot>" time range should be visible
     Examples:
       | FromValue | ToValue | slot          |
-      | JFK       | DEL     | Early Morning |
-      | DEL       | JFK     | Morning       |
-      | JFK       | DEL     | Afternoon     |
-      | DEL       | JFK     | Evening       |
+      | BOM       | DEL     | Early Morning |
+      | DEL       | HYD     | Morning       |
+      | AMD       | DEL     | Afternoon     |
+      | DEL       | BLR     | Evening       |
 
   @flights @searchResult @prodsanity
   Scenario Outline: Verify multi-fare option pop up displays with correct information & prices

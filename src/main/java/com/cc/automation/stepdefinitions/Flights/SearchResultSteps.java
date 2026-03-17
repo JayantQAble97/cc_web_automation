@@ -101,7 +101,6 @@ public class SearchResultSteps {
     public void userAppliesArrivalFilter(String timeSlot) throws InterruptedException {
         Thread.sleep(200);
         flightSearchResult.openFilter();
-        flightSearchResult.selectTimeSlot(SortType.FilterType.DEPARTURE, timeSlot);
         flightSearchResult.selectTimeSlot(SortType.FilterType.ARRIVAL, timeSlot);
         flightSearchResult.clickGoButton();
     }

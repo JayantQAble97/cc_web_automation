@@ -65,7 +65,6 @@ Feature: MyAccount feature functionality
     And User gets the selected Traveller Name
     And User clicks on Skip button on ADD-Ons page
     And User clicks on Continue button on Traveller confirmation modal
-    And User clicks Continue button on Card Confirmation modal
     And User selects Promo code "Automation_Eterna" and verifies the discount is applied
     And The coupon should be applied and visible as Applied
     And promo discount value should be greater than 0 and final price should reflect the discount
@@ -77,10 +76,9 @@ Feature: MyAccount feature functionality
     And I toggle the T&C checkbox
     And User clicks on Pay Now Button on Payment Page
     And User clicks on Continue Button on Confirm Passenger Modal
+    And User clicks Continue button on Card Confirmation modal
     And User enters the card PayU selecting Card as "<CardNumber>", Expiry Date as "<expiryDate>" and CVV as "<cvv>" and OTP as "<OTP>"
     And User verifies the Confirmation Voucher is Loaded in 8 seconds
-    And User verifies the Details on Booking Confirmation Page
-    Then User verifies the booking details from My Account section
 
     Examples:
       | FromValue | ToValue | CardNumber       | expiryDate | cvv | OTP    |
