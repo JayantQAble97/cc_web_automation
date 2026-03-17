@@ -1,4 +1,4 @@
-name: CI Pipeline
+name: CI-CD Pipeline (Self Hosted Windows)
 
 on:
   push:
@@ -7,13 +7,19 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
 
 jobs:
   build:
-    runs-on: self-hosted
+    runs-on: [self-hosted, Windows, X64, SS_WebServer_1]
+
     steps:
-      - name: Checkout code
+      - name: Checkout source code
         uses: actions/checkout@v4
 
-      - name: Run build
-        run: echo "CI pipeline running on self-hosted runner"
+      - name: Show runner details
+        run: |
+          echo "Running on self-hosted Windows runner"
+          hostname
+          whoami
+``
