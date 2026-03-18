@@ -26,6 +26,10 @@ parameters:
       - firefox
       - edge
 
+jobs:
+- job: build
+  timeoutInMinutes: 180  # Increase to 3 hours
+
 pool:
   name: SS_WebServer_1
 
