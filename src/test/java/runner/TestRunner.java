@@ -21,7 +21,7 @@ import java.util.Date;
                 "com.cc.automation.hooks.ExtentCucumberStepListener"
         },
         monochrome = true,
-        tags = "@search or @searchResult")
+        tags = "@flights or @Hotel")
 public class TestRunner {
     static {
         // Set cucumber tags only - remove ExtentReports system properties that interfere
