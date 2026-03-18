@@ -28,43 +28,25 @@ parameters:
 
 jobs:
 - job: build
-  timeoutInMinutes: 180  # Increase to 3 hours
+  timeoutInMinutes: 180   # ✅ 3 hours
+  pool:
+    name: SS_WebServer_1   # ✅ self-hosted agent
+  steps:
+    - checkout: self
 
-pool:
-  name: SS_WebServer_1
+    - task: Maven@4
+      displayName: Run Automation Tests
+      inputs:
+        mavenPomFile: 'pom.xml'
+        goals: 'clean test'
+        options: >
+          -Dsuite=${{ parameters.suite }}
+          -Dexecution.env=${{ parameters.executionEnv }}
+          -Dbrowser=${{ parameters.browser }}
 
-steps:
-  - checkout: self
-
-  # -----------------------------
-  # Java Setup
-  # -----------------------------
-#  - task: JavaToolInstaller@0
-#    displayName: Set up Java
-#    inputs:
-#      versionSpec: '11'
-#      jdkArchitectureOption: 'x64'
-#      jdkSourceOption: 'PreInstalled'
-
-  # -----------------------------
-  # Maven Test Execution
-  # -----------------------------
-  - task: Maven@4
-    displayName: Run Automation Tests
-    inputs:
-      mavenPomFile: 'pom.xml'
-      goals: 'clean test'
-      options: >
-        -Dsuite=${{ parameters.suite }}
-        -Dexecution.env=${{ parameters.executionEnv }}
-        -Dbrowser=${{ parameters.browser }}
-
-  # -----------------------------
-  # Publish Extent Report
-  # -----------------------------
-  - task: PublishBuildArtifacts@1
-    displayName: Publish Extent Report
-    condition: always()
-    inputs:
-      PathtoPublish: 'reports'
-      ArtifactName: 'ExtentReport'
+    - task: PublishBuildArtifacts@1
+      displayName: Publish Extent Report
+      condition: always()
+      inputs:
+        PathtoPublish: 'reports'
+        ArtifactName: 'ExtentReport'
