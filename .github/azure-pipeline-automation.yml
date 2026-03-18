@@ -27,9 +27,7 @@ parameters:
       - edge
 
 pool:
-  name: SelfHostedPool
-  demands:
-    - Agent.Name -equals SS_WebServer_2
+  name: SS_WebServer_1
 
 steps:
   - checkout: self
@@ -37,12 +35,12 @@ steps:
   # -----------------------------
   # Java Setup
   # -----------------------------
-  - task: JavaToolInstaller@0
-    displayName: Set up Java
-    inputs:
-      versionSpec: '11'
-      jdkArchitectureOption: 'x64'
-      jdkSourceOption: 'PreInstalled'
+#  - task: JavaToolInstaller@0
+#    displayName: Set up Java
+#    inputs:
+#      versionSpec: '11'
+#      jdkArchitectureOption: 'x64'
+#      jdkSourceOption: 'PreInstalled'
 
   # -----------------------------
   # Maven Test Execution
