@@ -27,9 +27,9 @@ on:
         - edge
         - firefox
       test_tags:
-        description: 'Test Tags to Execute'
+        description: 'Test Tags to Execute (Leave empty for environment defaults: prod=@prodsanity, uat/qa=@flights or @Hotel)'
         required: false
-        default: '@flights or @Hotel'
+        default: ''
         type: string
 
 env:
@@ -69,15 +69,33 @@ jobs:
         if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
           echo "TEST_ENV=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
           echo "TEST_BROWSER=${{ github.event.inputs.browser }}" >> $GITHUB_ENV
-          echo "TEST_TAGS=${{ github.event.inputs.test_tags }}" >> $GITHUB_ENV
+          
+          # Set test tags based on user input or environment-specific defaults
+          if [ -n "${{ github.event.inputs.test_tags }}" ]; then
+            echo "TEST_TAGS=${{ github.event.inputs.test_tags }}" >> $GITHUB_ENV
+          else
+            # Set default tags based on environment
+            if [ "${{ github.event.inputs.environment }}" == "prod" ]; then
+              echo "TEST_TAGS=@prodsanity" >> $GITHUB_ENV
+            else
+              echo "TEST_TAGS=@flights or @Hotel" >> $GITHUB_ENV
+            fi
+          fi
         else
           echo "TEST_ENV=${{ env.DEFAULT_ENV }}" >> $GITHUB_ENV
           echo "TEST_BROWSER=chrome" >> $GITHUB_ENV
+          # For scheduled runs (qa environment), use default tags
           echo "TEST_TAGS=@flights or @Hotel" >> $GITHUB_ENV
         fi
         
         # Set timestamp for reports
         echo "TIMESTAMP=$(date +'%d-%b-%Y_%H-%M-%S')" >> $GITHUB_ENV
+        
+        # Log the selected configuration
+        echo " Environment Configuration Selected:"
+        echo "  Environment: $TEST_ENV"
+        echo "  Browser: $TEST_BROWSER" 
+        echo "  Test Tags: $TEST_TAGS"
         
     - name: Display Current Config Properties
       run: |
