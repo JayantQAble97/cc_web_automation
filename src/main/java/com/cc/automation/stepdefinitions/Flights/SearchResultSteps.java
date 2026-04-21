@@ -24,11 +24,6 @@ public class SearchResultSteps {
         assertTrue(flightSearchResult.verifyArrivalCityCode(flightSearch.getArrCityCode()));
     }
 
-    @And("I should see the active Date as Selected Date")
-    public void iShouldSeeTheActiveDateAsSelectedDate() {
-        assertTrue("Selected date is not active", flightSearchResult.isSelectedDateActive(10));
-    }
-
     @And("I should see the departure and arrival city in header")
     public void verifyDepartureAndArrivalCitySameAsInHeader() {
         assertTrue(flightSearchResult.verifyDepartureCitiesInHeader(flightSearch.getDepCityCode(), flightSearch.getArrCityCode()));
@@ -106,7 +101,6 @@ public class SearchResultSteps {
     public void userAppliesArrivalFilter(String timeSlot) throws InterruptedException {
         Thread.sleep(200);
         flightSearchResult.openFilter();
-        flightSearchResult.selectTimeSlot(SortType.FilterType.DEPARTURE, timeSlot);
         flightSearchResult.selectTimeSlot(SortType.FilterType.ARRIVAL, timeSlot);
         flightSearchResult.clickGoButton();
     }

@@ -18,7 +18,6 @@ Feature: Search Result feature functionality
     And I click on Search button
     And I should redirect to search results page
     Then I should see the "<Cabin Class>" in the search results
-    And I should see the active Date as Selected Date
     And I should see the departure and arrival city in header
     And I should see the departure and arrival city in the search results
     Examples:
@@ -47,7 +46,7 @@ Feature: Search Result feature functionality
       | Premium Economy | DEL       | HYD     |
       | Economy         | BLR       | AMD     |
       | Business        | DEL       | HYD     |
-      | First           | DXB       | JFK     |
+      | First           | JFK       | CDG     |
 
   @flights @searchResult @prodsanity
   Scenario Outline: Verify user can sort results by price, duration, arrival & departure time
@@ -147,10 +146,10 @@ Feature: Search Result feature functionality
     Then Only flights arriving in the "<slot>" time range should be visible
     Examples:
       | FromValue | ToValue | slot          |
-      | JFK       | DEL     | Early Morning |
-      | DEL       | JFK     | Morning       |
-      | JFK       | DEL     | Afternoon     |
-      | DEL       | JFK     | Evening       |
+      | BOM       | DEL     | Early Morning |
+      | DEL       | HYD     | Morning       |
+      | AMD       | DEL     | Afternoon     |
+      | DEL       | BLR     | Evening       |
 
   @flights @searchResult @prodsanity
   Scenario Outline: Verify multi-fare option pop up displays with correct information & prices

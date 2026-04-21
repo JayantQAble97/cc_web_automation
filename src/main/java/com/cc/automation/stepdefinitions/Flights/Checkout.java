@@ -235,4 +235,9 @@ public class Checkout {
     public void userClicksContinueButtonOnCardConfirmationModal() {
         checkoutPage.clickContinueOnCardConfirmationModal();
     }
+
+    @And("I select the payment card as {string}")
+    public void selectPaymentCard(String cardName) {
+        checkoutPage.selectPaymentCardByName(cardName);
+    }
 }

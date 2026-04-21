@@ -38,6 +38,7 @@ public class BasePage {
         while (retries > 0) {
             try {
                 driver.findElement(locator).click();
+                System.out.println("Clicked element: " + locator);
                 return;
             } catch (StaleElementReferenceException e) {
                 retries--;

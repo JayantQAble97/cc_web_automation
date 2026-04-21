@@ -55,7 +55,6 @@ public class HotelGuestDetailsPage extends BasePage {
             "//iframe[contains(@id,'webklipper') or contains(@id,'notification-frame') or contains(@title,'notification-frame')]");
 
 
-
     HotelDetailsResultPage hotelDetailsResultPage = new HotelDetailsResultPage(driver);
     HotelDetailsPage hotelDetailsPage = new HotelDetailsPage(driver);
 
