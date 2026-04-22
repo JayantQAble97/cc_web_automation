@@ -2,15 +2,6 @@ name: TripStacc Automation Tests - Scheduled
 
 trigger: none
 
-# Optional schedule (6 AM IST, Mon & Thu)
-# schedules:
-# - cron: "30 0 * * 1,4"
-#   displayName: "6 AM IST Automation Run"
-#   branches:
-#     include:
-#       - main
-#   always: true
-
 parameters:
 - name: environment
   displayName: Select Environment
@@ -40,7 +31,7 @@ variables:
   MAVEN_OPTS: "-Xmx1024m"
 
 pool:
-  name: SS_WebServer_1   # ✅ Azure DevOps self‑hosted agent pool
+  name: SS_WebServer_1   # ✅ Self-hosted Windows agent pool
 
 stages:
 - stage: AutomationTests
@@ -53,13 +44,14 @@ stages:
     steps:
     - checkout: self
 
+    # ✅ Verify Java instead of installing it
     - powershell: |
-        echo "JAVA_HOME = $env:JAVA_HOME"
+        Write-Host "JAVA_HOME=$env:JAVA_HOME"
         where java
         java -version
         javac -version
         mvn -version
-  displayName: Verify Java 17 Setup
+      displayName: Verify Java 17 Setup
 
     - task: Cache@2
       displayName: Cache Maven Dependencies
@@ -69,80 +61,77 @@ stages:
           maven | "$(Agent.OS)"
         path: ~/.m2
 
-    - bash: |
-        echo "Setting environment variables..."
+    - powershell: |
+        $TEST_ENV = "${{ parameters.environment }}"
+        $TEST_BROWSER = "${{ parameters.browser }}"
 
-        TEST_ENV="${{ parameters.environment }}"
-        TEST_BROWSER="${{ parameters.browser }}"
+        if ("${{ parameters.test_tags }}") {
+            $TEST_TAGS = "${{ parameters.test_tags }}"
+        } elseif ($TEST_ENV -eq "prod") {
+            $TEST_TAGS = "@prodsanity"
+        } else {
+            $TEST_TAGS = "@flights or @Hotel"
+        }
 
-        if [ -n "${{ parameters.test_tags }}" ]; then
-          TEST_TAGS="${{ parameters.test_tags }}"
-        else
-          if [ "$TEST_ENV" = "prod" ]; then
-            TEST_TAGS="@prodsanity"
-          else
-            TEST_TAGS="@flights or @Hotel"
-          fi
-        fi
+        $TIMESTAMP = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
 
-        TIMESTAMP=$(date +'%d-%b-%Y_%H-%M-%S')
+        Write-Host "##vso[task.setvariable variable=TEST_ENV]$TEST_ENV"
+        Write-Host "##vso[task.setvariable variable=TEST_BROWSER]$TEST_BROWSER"
+        Write-Host "##vso[task.setvariable variable=TEST_TAGS]$TEST_TAGS"
+        Write-Host "##vso[task.setvariable variable=TIMESTAMP]$TIMESTAMP"
 
-        echo "##vso[task.setvariable variable=TEST_ENV]$TEST_ENV"
-        echo "##vso[task.setvariable variable=TEST_BROWSER]$TEST_BROWSER"
-        echo "##vso[task.setvariable variable=TEST_TAGS]$TEST_TAGS"
-        echo "##vso[task.setvariable variable=TIMESTAMP]$TIMESTAMP"
-
-        echo "Environment: $TEST_ENV"
-        echo "Browser: $TEST_BROWSER"
-        echo "Tags: $TEST_TAGS"
+        Write-Host "Environment: $TEST_ENV"
+        Write-Host "Browser: $TEST_BROWSER"
+        Write-Host "Tags: $TEST_TAGS"
       displayName: Set Runtime Variables
 
-    - bash: |
-        cat config/config.properties
+    - powershell: |
+        Get-Content config/config.properties
       displayName: Show config.properties
 
-    - bash: |
-        cp config/config.properties config/config.properties.backup
+    - powershell: |
+        Copy-Item config/config.properties config/config.properties.backup -Force
 
-        sed -i "s/^env=.*/env=$(TEST_ENV)/" config/config.properties || echo "env=$(TEST_ENV)" >> config/config.properties
-        sed -i "s/^browserName=.*/browserName=$(TEST_BROWSER)/" config/config.properties || echo "browserName=$(TEST_BROWSER)" >> config/config.properties
-        sed -i "s/^executionEnvironment=.*/executionEnvironment=local/" config/config.properties || echo "executionEnvironment=local" >> config/config.properties
-        sed -i "s/^headless=.*/headless=true/" config/config.properties || echo "headless=true" >> config/config.properties
+        (Get-Content config/config.properties) `
+          -replace '^env=.*', "env=$(TEST_ENV)" `
+          -replace '^browserName=.*', "browserName=$(TEST_BROWSER)" `
+          -replace '^executionEnvironment=.*', "executionEnvironment=local" `
+          -replace '^headless=.*', "headless=true" `
+          | Set-Content config/config.properties
 
-        cat config/config.properties
+        Get-Content config/config.properties
       displayName: Update config.properties
 
-    - bash: |
-        ENV_FILE="src/test/resources/testdata/env/bobcard-$(TEST_ENV).properties"
-        if [ ! -f "$ENV_FILE" ]; then
-          echo "Missing env file: $ENV_FILE"
-          exit 1
-        fi
-        cat "$ENV_FILE"
+    - powershell: |
+        $envFile = "src/test/resources/testdata/env/bobcard-$(TEST_ENV).properties"
+        if (!(Test-Path $envFile)) {
+            Write-Error "Missing environment file: $envFile"
+            exit 1
+        }
+        Get-Content $envFile
       displayName: Validate Environment Config
 
-    - bash: |
-        mkdir -p reports/screenshots
-        mkdir -p target/cucumber-reports
+    - powershell: |
+        New-Item -ItemType Directory -Force -Path reports/screenshots | Out-Null
+        New-Item -ItemType Directory -Force -Path target/cucumber-reports | Out-Null
       displayName: Create Report Directories
 
-    - bash: |
-        mvn clean test \
-          -Denv=$(TEST_ENV) \
-          -Dbrowser=$(TEST_BROWSER) \
-          -Dcucumber.filter.tags="$(TEST_TAGS)" \
-          -Dextent.report.timestamp=$(TIMESTAMP) \
-          -Dmaven.test.failure.ignore=true \
-          -Dmaven.compiler.source=17 \
-          -Dmaven.compiler.target=17
+    - powershell: |
+        mvn clean test `
+          -Denv=$(TEST_ENV) `
+          -Dbrowser=$(TEST_BROWSER) `
+          -Dcucumber.filter.tags="$(TEST_TAGS)" `
+          -Dextent.report.timestamp=$(TIMESTAMP) `
+          -Dmaven.test.failure.ignore=true `
+          -Dmaven.compiler.release=17
       displayName: Run Maven Tests
 
     - task: PublishTestResults@2
       displayName: Publish JUnit Results
       condition: always()
       inputs:
-        testResultsFormat: 'JUnit'
-        testResultsFiles: 'target/cucumber-reports/*.xml'
+        testResultsFormat: JUnit
+        testResultsFiles: target/cucumber-reports/*.xml
         failTaskOnFailedTests: false
 
     - task: PublishPipelineArtifact@1
@@ -167,6 +156,7 @@ stages:
   - job: notify
     displayName: Notification
     steps:
-    - bash: |
-        echo "✅ TripStacc Automation Pipeline completed."
+    - powershell: |
+        Write-Host "✅ TripStacc Automation Pipeline completed."
       displayName: Notify Status
+``
