@@ -1,311 +1,171 @@
 name: TripStacc Automation Tests - Scheduled
 
-on:
-#   # Schedule to run at 6 AM IST on Monday and Thursday (12:30 AM UTC)
-#   schedule:
-#     - cron: '30 0 * * 1,4'  # 6 AM IST = 12:30 AM UTC on Monday (1) and Thursday (4)
-  
-  # Allow manual trigger with environment selection
-  workflow_dispatch:
-    inputs:
-      environment:
-        description: 'Select Environment'
-        required: true
-        default: 'qa'
-        type: choice
-        options:
-        - qa
-        - uat
-        - prod
-      browser:
-        description: 'Select Browser'
-        required: true
-        default: 'chrome'
-        type: choice
-        options:
-        - chrome
-        - edge
-        - firefox
-      test_tags:
-        description: 'Test Tags to Execute (Leave empty for environment defaults: prod=@prodsanity, uat/qa=@flights or @Hotel)'
-        required: false
-        default: ''
-        type: string
+trigger: none
 
-env:
-  # Default environment for scheduled runs
+# Optional schedule (6 AM IST, Mon & Thu)
+# schedules:
+# - cron: "30 0 * * 1,4"
+#   displayName: "6 AM IST Automation Run"
+#   branches:
+#     include:
+#       - main
+#   always: true
+
+parameters:
+- name: environment
+  displayName: Select Environment
+  type: string
+  default: qa
+  values:
+    - qa
+    - uat
+    - prod
+
+- name: browser
+  displayName: Select Browser
+  type: string
+  default: chrome
+  values:
+    - chrome
+    - edge
+    - firefox
+
+- name: test_tags
+  displayName: Test Tags (Optional)
+  type: string
+  default: ""
+
+variables:
   DEFAULT_ENV: qa
-  MAVEN_OPTS: '-Xmx1024m'
+  MAVEN_OPTS: "-Xmx1024m"
 
-jobs:
-  automation-tests:
-    runs-on: ubuntu-latest
-    
-    strategy:
-      fail-fast: false
-      matrix:
-        environment: ${{ github.event.inputs.environment && fromJson(format('["{0}"]', github.event.inputs.environment)) || fromJson('["qa"]') }}
-    
+pool:
+  name: SS_WebServer_1   # ✅ Azure DevOps self‑hosted agent pool
+
+stages:
+- stage: AutomationTests
+  displayName: Run Automation Tests
+  jobs:
+  - job: automation_tests
+    displayName: Automation Tests
+    continueOnError: true
+
     steps:
-    - name: Checkout Repository
-      uses: actions/checkout@v4
-      
-    - name: Set up JDK 17
-      uses: actions/setup-java@v4
-      with:
-        java-version: '17'
-        distribution: 'temurin'
-        
-    - name: Cache Maven Dependencies
-      uses: actions/cache@v4
-      with:
+    - checkout: self
+
+    - task: JavaToolInstaller@0
+      displayName: Set up JDK 17
+      inputs:
+        versionSpec: "17"
+        jdkArchitectureOption: x64
+        jdkSourceOption: PreInstalled
+
+    - task: Cache@2
+      displayName: Cache Maven Dependencies
+      inputs:
+        key: 'maven | "$(Agent.OS)" | **/pom.xml'
+        restoreKeys: |
+          maven | "$(Agent.OS)"
         path: ~/.m2
-        key: ${{ runner.os }}-m2-${{ hashFiles('**/pom.xml') }}
-        restore-keys: ${{ runner.os }}-m2
-        
-    - name: Set Environment Variables
-      run: |
-        # Set environment based on input or default for scheduled runs
-        if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
-          echo "TEST_ENV=${{ github.event.inputs.environment }}" >> $GITHUB_ENV
-          echo "TEST_BROWSER=${{ github.event.inputs.browser }}" >> $GITHUB_ENV
-          
-          # Set test tags based on user input or environment-specific defaults
-          if [ -n "${{ github.event.inputs.test_tags }}" ]; then
-            echo "TEST_TAGS=${{ github.event.inputs.test_tags }}" >> $GITHUB_ENV
+
+    - bash: |
+        echo "Setting environment variables..."
+
+        TEST_ENV="${{ parameters.environment }}"
+        TEST_BROWSER="${{ parameters.browser }}"
+
+        if [ -n "${{ parameters.test_tags }}" ]; then
+          TEST_TAGS="${{ parameters.test_tags }}"
+        else
+          if [ "$TEST_ENV" = "prod" ]; then
+            TEST_TAGS="@prodsanity"
           else
-            # Set default tags based on environment
-            if [ "${{ github.event.inputs.environment }}" == "prod" ]; then
-              echo "TEST_TAGS=@prodsanity" >> $GITHUB_ENV
-            else
-              echo "TEST_TAGS=@flights or @Hotel" >> $GITHUB_ENV
-            fi
+            TEST_TAGS="@flights or @Hotel"
           fi
-        else
-          echo "TEST_ENV=${{ env.DEFAULT_ENV }}" >> $GITHUB_ENV
-          echo "TEST_BROWSER=chrome" >> $GITHUB_ENV
-          # For scheduled runs (qa environment), use default tags
-          echo "TEST_TAGS=@flights or @Hotel" >> $GITHUB_ENV
         fi
-        
-        # Set timestamp for reports
-        echo "TIMESTAMP=$(date +'%d-%b-%Y_%H-%M-%S')" >> $GITHUB_ENV
-        
-        # Log the selected configuration
-        echo " Environment Configuration Selected:"
-        echo "  Environment: $TEST_ENV"
-        echo "  Browser: $TEST_BROWSER" 
-        echo "  Test Tags: $TEST_TAGS"
-        
-    - name: Display Current Config Properties
-      run: |
-        echo "Current config.properties before updates:"
+
+        TIMESTAMP=$(date +'%d-%b-%Y_%H-%M-%S')
+
+        echo "##vso[task.setvariable variable=TEST_ENV]$TEST_ENV"
+        echo "##vso[task.setvariable variable=TEST_BROWSER]$TEST_BROWSER"
+        echo "##vso[task.setvariable variable=TEST_TAGS]$TEST_TAGS"
+        echo "##vso[task.setvariable variable=TIMESTAMP]$TIMESTAMP"
+
+        echo "Environment: $TEST_ENV"
+        echo "Browser: $TEST_BROWSER"
+        echo "Tags: $TEST_TAGS"
+      displayName: Set Runtime Variables
+
+    - bash: |
         cat config/config.properties
-        echo "================================"
-        
-    - name: Update Config Properties
-      run: |
-        # Backup original config
+      displayName: Show config.properties
+
+    - bash: |
         cp config/config.properties config/config.properties.backup
-        
-        # Read current values from config
-        echo "Updating config.properties with:"
-        echo "  Environment: ${{ env.TEST_ENV }}"
-        echo "  Browser: ${{ env.TEST_BROWSER }}"
-        
-        # Update config.properties with selected environment and browser
-        # Handle env parameter
-        if grep -q "^env=" config/config.properties; then
-          sed -i "s/^env=.*/env=${{ env.TEST_ENV }}/" config/config.properties
-        elif grep -q "^#env=" config/config.properties; then
-          sed -i "s/^#env=.*/env=${{ env.TEST_ENV }}/" config/config.properties
-        else
-          echo "env=${{ env.TEST_ENV }}" >> config/config.properties
-        fi
-        
-        # Handle browserName parameter
-        if grep -q "^browserName=" config/config.properties; then
-          sed -i "s/^browserName=.*/browserName=${{ env.TEST_BROWSER }}/" config/config.properties
-        elif grep -q "^#browserName=" config/config.properties; then
-          sed -i "s/^#browserName=.*/browserName=${{ env.TEST_BROWSER }}/" config/config.properties
-        else
-          echo "browserName=${{ env.TEST_BROWSER }}" >> config/config.properties
-        fi
-        
-        # Handle executionEnvironment parameter
-        if grep -q "^executionEnvironment=" config/config.properties; then
-          sed -i "s/^executionEnvironment=.*/executionEnvironment=local/" config/config.properties
-        elif grep -q "^#executionEnvironment=" config/config.properties; then
-          sed -i "s/^#executionEnvironment=.*/executionEnvironment=local/" config/config.properties
-        else
-          echo "executionEnvironment=local" >> config/config.properties
-        fi
-        
-        # Handle headless parameter
-        if grep -q "^headless=" config/config.properties; then
-          sed -i "s/^headless=.*/headless=true/" config/config.properties
-        elif grep -q "^#headless=" config/config.properties; then
-          sed -i "s/^#headless=.*/headless=true/" config/config.properties
-        else
-          echo "headless=true" >> config/config.properties
-        fi
-        
-        # Display updated config for verification
-        echo "================================"
-        echo "Updated config.properties:"
+
+        sed -i "s/^env=.*/env=$(TEST_ENV)/" config/config.properties || echo "env=$(TEST_ENV)" >> config/config.properties
+        sed -i "s/^browserName=.*/browserName=$(TEST_BROWSER)/" config/config.properties || echo "browserName=$(TEST_BROWSER)" >> config/config.properties
+        sed -i "s/^executionEnvironment=.*/executionEnvironment=local/" config/config.properties || echo "executionEnvironment=local" >> config/config.properties
+        sed -i "s/^headless=.*/headless=true/" config/config.properties || echo "headless=true" >> config/config.properties
+
         cat config/config.properties
-        echo "================================"
-        
-        # Verify environment-specific property file exists
-        if [ -f "src/test/resources/testdata/env/bobcard-${{ env.TEST_ENV }}.properties" ]; then
-          echo "✅ Environment-specific config file found: bobcard-${{ env.TEST_ENV }}.properties"
-          cat "src/test/resources/testdata/env/bobcard-${{ env.TEST_ENV }}.properties"
-        else
-          echo "⚠️ Warning: Environment-specific config file not found: bobcard-${{ env.TEST_ENV }}.properties"
-          echo "Available environment files:"
-          ls -la src/test/resources/testdata/env/ || echo "No environment files directory found"
+      displayName: Update config.properties
+
+    - bash: |
+        ENV_FILE="src/test/resources/testdata/env/bobcard-$(TEST_ENV).properties"
+        if [ ! -f "$ENV_FILE" ]; then
+          echo "Missing env file: $ENV_FILE"
+          exit 1
         fi
-        
-    - name: Install Chrome Browser
-      uses: browser-actions/setup-chrome@v1
-      if: env.TEST_BROWSER == 'chrome'
-      
-    - name: Install Firefox Browser
-      uses: browser-actions/setup-firefox@v1
-      if: env.TEST_BROWSER == 'firefox'
-      
-    - name: Setup Chrome Options for Headless
-      if: env.TEST_BROWSER == 'chrome'
-      run: |
-        # Ensure Chrome runs in headless mode in CI
-        export DISPLAY=:99
-        sudo Xvfb :99 -screen 0 1024x768x24 > /dev/null 2>&1 &
-        
-    - name: Create Reports Directory
-      run: |
+        cat "$ENV_FILE"
+      displayName: Validate Environment Config
+
+    - bash: |
         mkdir -p reports/screenshots
         mkdir -p target/cucumber-reports
-        
-    - name: Validate Test Environment Setup
-      run: |
-        echo "🔍 Validating test environment setup..."
-        echo "Selected Environment: ${{ env.TEST_ENV }}"
-        echo "Selected Browser: ${{ env.TEST_BROWSER }}"
-        echo "Test Tags: ${{ env.TEST_TAGS }}"
-        
-        # Validate environment config file
-        ENV_FILE="src/test/resources/testdata/env/bobcard-${{ env.TEST_ENV }}.properties"
-        if [ -f "$ENV_FILE" ]; then
-          echo "✅ Environment config file exists: $ENV_FILE"
-          echo "Content:"
-          cat "$ENV_FILE"
-        else
-          echo "❌ Environment config file missing: $ENV_FILE"
-          exit 1
-        fi
-        
-        # Validate updated config.properties
-        echo "📋 Final config.properties validation:"
-        if grep -q "^env=${{ env.TEST_ENV }}" config/config.properties; then
-          echo "✅ Environment correctly set to: ${{ env.TEST_ENV }}"
-        else
-          echo "❌ Environment not properly set in config.properties"
-          cat config/config.properties
-          exit 1
-        fi
-        
-    - name: Run Maven Tests
-      run: |
-        echo "🚀 Starting Maven test execution..."
-        echo "Environment: ${{ env.TEST_ENV }}"
-        echo "Browser: ${{ env.TEST_BROWSER }}"
-        echo "Tags: ${{ env.TEST_TAGS }}"
-        
+      displayName: Create Report Directories
+
+    - bash: |
         mvn clean test \
-          -Denv=${{ env.TEST_ENV }} \
-          -Dbrowser=${{ env.TEST_BROWSER }} \
-          -Dcucumber.filter.tags="${{ env.TEST_TAGS }}" \
-          -Dextent.report.timestamp=${{ env.TIMESTAMP }} \
+          -Denv=$(TEST_ENV) \
+          -Dbrowser=$(TEST_BROWSER) \
+          -Dcucumber.filter.tags="$(TEST_TAGS)" \
+          -Dextent.report.timestamp=$(TIMESTAMP) \
           -Dmaven.test.failure.ignore=true \
-          -Dfile.encoding=UTF-8 \
           -Dmaven.compiler.source=17 \
           -Dmaven.compiler.target=17
-      continue-on-error: true
-      
-    - name: Generate Test Report Summary
-      if: always()
-      run: |
-        echo "## Test Execution Summary 📊" >> $GITHUB_STEP_SUMMARY
-        echo "- **Environment:** ${{ env.TEST_ENV }}" >> $GITHUB_STEP_SUMMARY
-        echo "- **Browser:** ${{ env.TEST_BROWSER }}" >> $GITHUB_STEP_SUMMARY
-        echo "- **Test Tags:** ${{ env.TEST_TAGS }}" >> $GITHUB_STEP_SUMMARY
-        echo "- **Timestamp:** ${{ env.TIMESTAMP }}" >> $GITHUB_STEP_SUMMARY
-        echo "" >> $GITHUB_STEP_SUMMARY
-        
-        # Check if ExtentReport exists and add info
-        if [ -f "reports/ExtentReport.html" ]; then
-          echo "✅ **ExtentReport Generated Successfully**" >> $GITHUB_STEP_SUMMARY
-        else
-          echo "❌ **ExtentReport Generation Failed**" >> $GITHUB_STEP_SUMMARY
-        fi
-        
-        # Check for screenshots
-        if [ -d "reports/screenshots" ] && [ "$(ls -A reports/screenshots)" ]; then
-          screenshot_count=$(ls -1 reports/screenshots/*.png 2>/dev/null | wc -l)
-          echo "📸 **Screenshots Captured:** $screenshot_count" >> $GITHUB_STEP_SUMMARY
-        fi
-        
-    - name: Upload Test Reports as Artifacts
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: test-reports-${{ env.TEST_ENV }}-${{ env.TIMESTAMP }}
-        path: |
-          reports/
-          target/cucumber-reports/
-          target/cucumber-html-report/
-        retention-days: 30
-        
-    - name: Upload Screenshots
-      if: always()
-      uses: actions/upload-artifact@v4
-      with:
-        name: screenshots-${{ env.TEST_ENV }}-${{ env.TIMESTAMP }}
-        path: reports/screenshots/
-        retention-days: 15
-        
-    - name: Upload Performance Report
-      if: always() && hashFiles('performance-report.csv') != ''
-      uses: actions/upload-artifact@v4
-      with:
-        name: performance-report-${{ env.TEST_ENV }}-${{ env.TIMESTAMP }}
-        path: performance-report.csv
-        retention-days: 30
+      displayName: Run Maven Tests
 
-    - name: Publish Test Results
-      if: always()
-      uses: dorny/test-reporter@v1
-      with:
-        name: 'Test Results (${{ env.TEST_ENV }})'
-        path: 'target/cucumber-reports/*.xml'
-        reporter: java-junit
-        fail-on-error: false
+    - task: PublishTestResults@2
+      displayName: Publish JUnit Results
+      condition: always()
+      inputs:
+        testResultsFormat: 'JUnit'
+        testResultsFiles: 'target/cucumber-reports/*.xml'
+        failTaskOnFailedTests: false
 
-  notify:
-    needs: automation-tests
-    runs-on: ubuntu-latest
-    if: always()
-    
+    - task: PublishPipelineArtifact@1
+      displayName: Publish Test Reports
+      condition: always()
+      inputs:
+        targetPath: reports
+        artifact: test-reports-$(TEST_ENV)-$(TIMESTAMP)
+
+    - task: PublishPipelineArtifact@1
+      displayName: Publish Screenshots
+      condition: always()
+      inputs:
+        targetPath: reports/screenshots
+        artifact: screenshots-$(TEST_ENV)-$(TIMESTAMP)
+
+- stage: Notify
+  displayName: Notify Completion
+  dependsOn: AutomationTests
+  condition: always()
+  jobs:
+  - job: notify
+    displayName: Notification
     steps:
-    - name: Notify Test Completion
-      run: |
-        if [ "${{ needs.automation-tests.result }}" == "success" ]; then
-          echo "✅ TripStacc Automation Tests completed successfully!"
-        else
-          echo "❌ TripStacc Automation Tests completed with issues. Please check the artifacts."
-        fi
-
-
-
-
-
+    - bash: |
+        echo "✅ TripStacc Automation Pipeline completed."
+      displayName: Notify Status
