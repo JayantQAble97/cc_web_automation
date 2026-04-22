@@ -33,7 +33,7 @@ parameters:
 - name: test_tags
   displayName: Test Tags (Optional – leave blank for defaults)
   type: string
-  default: ""
+  default: default
 
 variables:
   DEFAULT_ENV: qa
