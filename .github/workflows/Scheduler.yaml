@@ -128,15 +128,23 @@ stages:
       displayName: Create Report Directories
 
     - powershell: |
-        mvn clean test `
-          -Denv=$(TEST_ENV) `
-          -Dbrowser=$(TEST_BROWSER) `
-          -Dcucumber.filter.tags="$(TEST_TAGS)" `
-          "-Dcucumber.filter.tags=$(TEST_TAGS)"
-          -Dextent.report.timestamp=$(TIMESTAMP) `
-          -Dmaven.test.failure.ignore=true `
-          -Dmaven.compiler.release=17
-      displayName: Run Maven Tests
+        Write-Host "Running Maven Tests"
+        Write-Host "Environment : $(TEST_ENV)"
+        Write-Host "Browser     : $(TEST_BROWSER)"
+        Write-Host "Tags        : $(TEST_TAGS)"
+        Write-Host "Timestamp   : $(TIMESTAMP)"
+
+    mvn `
+        "clean" `
+        "test" `
+        "-Denv=$(TEST_ENV)" `
+        "-Dbrowser=$(TEST_BROWSER)" `
+        "-Dcucumber.filter.tags=$(TEST_TAGS)" `
+        "-Dextent.report.timestamp=$(TIMESTAMP)" `
+        "-Dmaven.test.failure.ignore=true" `
+        "-Dmaven.compiler.release=17"
+  displayName: Run Maven Tests
+``
 
     - task: PublishTestResults@2
       displayName: Publish JUnit Results
