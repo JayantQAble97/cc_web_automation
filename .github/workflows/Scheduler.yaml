@@ -2,6 +2,15 @@ name: TripStacc Automation Tests - Scheduled
 
 trigger: none
 
+# Optional schedule (6 AM IST - Monday & Thursday)
+# schedules:
+# - cron: "30 0 * * 1,4"
+#   displayName: "6 AM IST Automation Run"
+#   branches:
+#     include:
+#       - main
+#   always: true
+
 parameters:
 - name: environment
   displayName: Select Environment
@@ -30,7 +39,7 @@ variables:
   MAVEN_OPTS: "-Xmx1024m"
 
 pool:
-  name: SS_WebServer_1   # ✅ Self-hosted Windows agent pool
+  name: SS_WebServer_1   # Self-hosted Windows agent pool
 
 stages:
 - stage: AutomationTests
@@ -46,14 +55,15 @@ stages:
     # ✅ Verify Java & Maven
     - powershell: |
         Write-Host "JAVA_HOME = $env:JAVA_HOME"
+        Write-Host "MAVEN_HOME = $env:MAVEN_HOME"
         where java
         where mvn
         java -version
         javac -version
         mvn -version
-      displayName: Verify Java 17 Setup
+      displayName: Verify Java & Maven
 
-    # ✅ Maven cache (Windows-safe)
+    # ✅ Cache Maven dependencies (Windows safe)
     - task: Cache@2
       displayName: Cache Maven Dependencies
       inputs:
