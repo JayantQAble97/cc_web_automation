@@ -53,14 +53,13 @@ stages:
     steps:
     - checkout: self
 
-    - task: JavaToolInstaller@0
-      # displayName: Set up JDK 17
-      displayName: Set up JDK 17
-      inputs:
-        versionSpec: "17"
-        jdkArchitectureOption: x64
-        # jdkSourceOption: PreInstalled
-        jdkSourceOption: PreInstalled
+    - powershell: |
+        echo "JAVA_HOME = $env:JAVA_HOME"
+        where java
+        java -version
+        javac -version
+        mvn -version
+  displayName: Verify Java 17 Setup
 
     - task: Cache@2
       displayName: Cache Maven Dependencies
