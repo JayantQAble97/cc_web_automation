@@ -59,8 +59,8 @@ stages:
       inputs:
         versionSpec: "17"
         jdkArchitectureOption: x64
-        # jdkSourceOption: PreInstalled
-        jdkSourceOption == AzureStorage
+        jdkSourceOption: PreInstalled
+        jdkSourceOption: AzureStorage
 
     - task: Cache@2
       displayName: Cache Maven Dependencies
