@@ -70,7 +70,7 @@ stages:
             $TEST_TAGS = "@prodsanity"
         }
         else {
-            $TEST_TAGS = "@flights OR @Hotel"
+            $TEST_TAGS = "@flights or @Hotel"
         }
 
         $TIMESTAMP = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
