@@ -53,7 +53,7 @@ stages:
     steps:
     - checkout: self
 
-    # ✅ Java 17 verification (NO installer)
+    # ✅ Verify Java (NO installer)
     - powershell: |
         Write-Host "JAVA_HOME = $env:JAVA_HOME"
         where java
@@ -81,7 +81,8 @@ stages:
           $TEST_TAGS = "@prodsanity"
         }
         else {
-          $TEST_TAGS = "@flights or @Hotel"
+          # ✅ IMPORTANT: use uppercase OR
+          $TEST_TAGS = "@flights OR @Hotel"
         }
 
         $TIMESTAMP = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
@@ -91,9 +92,9 @@ stages:
         Write-Host "##vso[task.setvariable variable=TEST_TAGS]$TEST_TAGS"
         Write-Host "##vso[task.setvariable variable=TIMESTAMP]$TIMESTAMP"
 
-        Write-Host "Environment: $TEST_ENV"
-        Write-Host "Browser: $TEST_BROWSER"
-        Write-Host "Tags: $TEST_TAGS"
+        Write-Host "Environment : $TEST_ENV"
+        Write-Host "Browser     : $TEST_BROWSER"
+        Write-Host "Tags        : $TEST_TAGS"
       displayName: Set Runtime Variables
 
     - powershell: |
@@ -127,6 +128,7 @@ stages:
         New-Item -ItemType Directory -Force -Path target/cucumber-reports | Out-Null
       displayName: Create Report Directories
 
+    # ✅ ✅ FIXED Maven execution (PowerShell-safe)
     - powershell: |
         Write-Host "Running Maven Tests"
         Write-Host "Environment : $(TEST_ENV)"
@@ -134,17 +136,16 @@ stages:
         Write-Host "Tags        : $(TEST_TAGS)"
         Write-Host "Timestamp   : $(TIMESTAMP)"
 
-    mvn `
-        "clean" `
-        "test" `
-        "-Denv=$(TEST_ENV)" `
-        "-Dbrowser=$(TEST_BROWSER)" `
-        "-Dcucumber.filter.tags=$(TEST_TAGS)" `
-        "-Dextent.report.timestamp=$(TIMESTAMP)" `
-        "-Dmaven.test.failure.ignore=true" `
-        "-Dmaven.compiler.release=17"
-  displayName: Run Maven Tests
-``
+        mvn `
+          "clean" `
+          "test" `
+          "-Denv=$(TEST_ENV)" `
+          "-Dbrowser=$(TEST_BROWSER)" `
+          "-Dcucumber.filter.tags=$(TEST_TAGS)" `
+          "-Dextent.report.timestamp=$(TIMESTAMP)" `
+          "-Dmaven.test.failure.ignore=true" `
+          "-Dmaven.compiler.release=17"
+      displayName: Run Maven Tests
 
     - task: PublishTestResults@2
       displayName: Publish JUnit Results
