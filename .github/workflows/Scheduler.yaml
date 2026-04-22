@@ -132,6 +132,7 @@ stages:
           -Denv=$(TEST_ENV) `
           -Dbrowser=$(TEST_BROWSER) `
           -Dcucumber.filter.tags="$(TEST_TAGS)" `
+          "-Dcucumber.filter.tags=$(TEST_TAGS)"
           -Dextent.report.timestamp=$(TIMESTAMP) `
           -Dmaven.test.failure.ignore=true `
           -Dmaven.compiler.release=17
