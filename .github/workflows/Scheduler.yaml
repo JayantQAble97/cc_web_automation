@@ -53,12 +53,12 @@ stages:
     steps:
     - checkout: self
 
-    - task: JavaToolInstaller@0
-      displayName: Set up JDK 17
-      inputs:
-        versionSpec: "17"
-        jdkArchitectureOption: x64
-        jdkSourceOption: 'AzureStorage'
+    # - task: JavaToolInstaller@0
+      # displayName: Set up JDK 17
+      # inputs:
+        # versionSpec: "17"
+        # jdkArchitectureOption: x64
+        # jdkSourceOption: 'AzureStorage'
 
     - task: Cache@2
       displayName: Cache Maven Dependencies
