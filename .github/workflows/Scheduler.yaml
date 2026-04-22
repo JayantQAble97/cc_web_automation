@@ -1,9 +1,9 @@
 name: TripStacc Automation Tests - Scheduled
 
-on:
-  # Schedule to run at 6 AM IST on Monday and Thursday (12:30 AM UTC)
-  schedule:
-    - cron: '30 0 * * 1,4'  # 6 AM IST = 12:30 AM UTC on Monday (1) and Thursday (4)
+# on:
+#   # Schedule to run at 6 AM IST on Monday and Thursday (12:30 AM UTC)
+#   schedule:
+#     - cron: '30 0 * * 1,4'  # 6 AM IST = 12:30 AM UTC on Monday (1) and Thursday (4)
   
   # Allow manual trigger with environment selection
   workflow_dispatch:
