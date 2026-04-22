@@ -2,15 +2,6 @@ name: TripStacc Automation Tests - Scheduled
 
 trigger: none
 
-# Optional schedule (6 AM IST - Monday & Thursday)
-# schedules:
-# - cron: "30 0 * * 1,4"
-#   displayName: "6 AM IST Automation Run"
-#   branches:
-#     include:
-#       - main
-#   always: true
-
 parameters:
 - name: environment
   displayName: Select Environment
@@ -31,12 +22,11 @@ parameters:
     - firefox
 
 - name: test_tags
-  displayName: Test Tags (Optional – leave blank for defaults)
+  displayName: Test Tags (Optional – leave as default)
   type: string
   default: default
 
 variables:
-  DEFAULT_ENV: qa
   MAVEN_OPTS: "-Xmx1024m"
 
 pool:
@@ -53,15 +43,17 @@ stages:
     steps:
     - checkout: self
 
-    # ✅ Verify Java (NO installer)
+    # ✅ Verify Java & Maven
     - powershell: |
         Write-Host "JAVA_HOME = $env:JAVA_HOME"
         where java
+        where mvn
         java -version
         javac -version
         mvn -version
       displayName: Verify Java 17 Setup
 
+    # ✅ Maven cache (Windows-safe)
     - task: Cache@2
       displayName: Cache Maven Dependencies
       inputs:
@@ -70,19 +62,19 @@ stages:
           maven | "$(Agent.OS)"
         path: '$(USERPROFILE)\.m2'
 
+    # ✅ Set runtime variables (FIXED)
     - powershell: |
         $TEST_ENV = "${{ parameters.environment }}"
         $TEST_BROWSER = "${{ parameters.browser }}"
 
-        if ("${{ parameters.test_tags }}") {
-          $TEST_TAGS = "${{ parameters.test_tags }}"
+        if ("${{ parameters.test_tags }}" -and "${{ parameters.test_tags }}" -ne "default") {
+            $TEST_TAGS = "${{ parameters.test_tags }}"
         }
         elseif ($TEST_ENV -eq "prod") {
-          $TEST_TAGS = "@prodsanity"
+            $TEST_TAGS = "@prodsanity"
         }
         else {
-          # ✅ IMPORTANT: use uppercase OR
-          $TEST_TAGS = "@flights OR @Hotel"
+            $TEST_TAGS = "@flights OR @Hotel"
         }
 
         $TIMESTAMP = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
@@ -95,6 +87,7 @@ stages:
         Write-Host "Environment : $TEST_ENV"
         Write-Host "Browser     : $TEST_BROWSER"
         Write-Host "Tags        : $TEST_TAGS"
+        Write-Host "Timestamp   : $TIMESTAMP"
       displayName: Set Runtime Variables
 
     - powershell: |
@@ -128,7 +121,7 @@ stages:
         New-Item -ItemType Directory -Force -Path target/cucumber-reports | Out-Null
       displayName: Create Report Directories
 
-    # ✅ ✅ FIXED Maven execution (PowerShell-safe)
+    # ✅ Maven execution (PowerShell-safe)
     - powershell: |
         Write-Host "Running Maven Tests"
         Write-Host "Environment : $(TEST_ENV)"
@@ -180,3 +173,4 @@ stages:
     - powershell: |
         Write-Host "✅ TripStacc Automation Pipeline completed."
       displayName: Notify Status
+``
