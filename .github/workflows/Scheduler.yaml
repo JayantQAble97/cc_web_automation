@@ -94,7 +94,7 @@ stages:
         echo "Environment: $TEST_ENV"
         echo "Browser: $TEST_BROWSER"
         echo "Tags: $TEST_TAGS"
-      displayName: Set Runtime Variables
+      # displayName: Set Runtime Variables
 
     - bash: |
         cat config/config.properties
