@@ -59,7 +59,7 @@ stages:
       inputs:
         versionSpec: "17"
         jdkArchitectureOption: x64
-        jdkSourceOption: PreInstalled
+        # jdkSourceOption: PreInstalled
         jdkSourceOption: AzureStorage
 
     - task: Cache@2
