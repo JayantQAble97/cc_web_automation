@@ -144,11 +144,11 @@ stages:
         targetPath: reports
         artifact: test-reports-$(TEST_ENV)-$(TIMESTAMP)
 
-    # - task: PublishPipelineArtifact@1
-      # displayName: Publish Screenshots
-      # condition: always()
-      # inputs:
-        # targetPath: reports/screenshots
+    - task: PublishPipelineArtifact@1
+      displayName: Publish Screenshots
+      condition: always()
+      inputs:
+        targetPath: reports/screenshots
         # artifact: screenshots-$(TEST_ENV)-$(TIMESTAMP)
 
 - stage: Notify
