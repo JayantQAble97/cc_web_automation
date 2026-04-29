@@ -38,7 +38,7 @@ stages:
   jobs:
   - job: RunTests
     displayName: Automation Execution
-    timeoutInMinutes: 180        # ✅ ADDED HERE
+    timeoutInMinutes: 180        # ✅ ADDED HERE1
     continueOnError: true
 
     steps:
