@@ -1,8 +1,0 @@
-trigger:
-- main
-
-pool:
-  name: SS_WebServer_1
-
-steps:
-- script: echo "Azure DevOps pipeline"
