@@ -38,6 +38,7 @@ stages:
   jobs:
   - job: RunTests
     displayName: Automation Execution
+    timeoutInMinutes: 180        # ✅ ADDED HERE
     continueOnError: true
 
     steps:
@@ -143,13 +144,6 @@ stages:
       inputs:
         targetPath: reports
         artifact: test-reports-$(TEST_ENV)-$(TIMESTAMP)
-
-    # - task: PublishPipelineArtifact@1
-      # displayName: Publish Screenshots
-      # condition: always()
-      # inputs:
-        # targetPath: reports/screenshots
-        # artifact: screenshots-$(TEST_ENV)-$(TIMESTAMP)
 
 - stage: Notify
   displayName: Notify
