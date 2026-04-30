@@ -157,7 +157,7 @@ stages:
 
     - powershell: |
         # --- Send Teams Notification ---
-        $webhook = "$(teams-webhook-url)"
+        $webhook = "$(teams-Tripstacc)"
         if ([string]::IsNullOrEmpty($webhook)) {
             Write-Host "Teams webhook not configured - skipping"
             return
@@ -217,36 +217,55 @@ stages:
       displayName: Send Teams Notification
 
     - powershell: |
-        # Determine suite type for email
-        $inputTags = "${{ parameters.test_tags }}"
-        $env = "$(TEST_ENV)"
-        if ($inputTags -ne "default") {
-            $tags = $inputTags
-        } elseif ($env -eq "prod") {
-            $tags = "@prodsanity"
-        } else {
-            $tags = "@flights or @Hotel"
+        # --- Send Email via Gmail SMTP ---
+        $recipients = "$(email-recipients)"
+        if ([string]::IsNullOrEmpty($recipients)) {
+            Write-Host "Email recipients not configured - skipping"
+            return
         }
+
+        # Determine suite type
+        $inputTags = "${{ parameters.test_tags }}"
+        $envName = "$(TEST_ENV)"
+        if ($inputTags -ne "default") { $tags = $inputTags }
+        elseif ($envName -eq "prod") { $tags = "@prodsanity" }
+        else { $tags = "@flights or @Hotel" }
         
         $suiteType = "Regression"
         if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
         elseif ($tags -match "smoke") { $suiteType = "Smoke" }
-        
-        Write-Host "##vso[task.setvariable variable=SUITE_TYPE]$suiteType"
-        Write-Host "##vso[task.setvariable variable=TEST_TAGS]$tags"
-        Write-Host "Suite Type: $suiteType | Tags: $tags"
-      displayName: Determine Suite Type
 
-    - task: EmailReport@1
+        $smtpServer = "$(smtp-server)"
+        $smtpPort = [int]"$(smtp-port)"
+        $from = "$(smtp-from)"
+        $password = "$(smtp-password)"
+        $subject = "TripStacc $suiteType Report - $(TEST_ENV) | $(TEST_BROWSER)"
+        $zipPath = "$(ZIP_PATH)"
+
+        $body = "TripStacc Automation Report`n`nEnvironment: $(TEST_ENV)`nBrowser: $(TEST_BROWSER)`nSuite: $suiteType`nTags: $tags`n`nReport ZIP is attached."
+
+        $securePass = ConvertTo-SecureString $password -AsPlainText -Force
+        $credential = New-Object System.Management.Automation.PSCredential($from, $securePass)
+
+        $params = @{
+            From       = $from
+            To         = $recipients.Split(',')
+            Subject    = $subject
+            Body       = $body
+            SmtpServer = $smtpServer
+            Port       = $smtpPort
+            UseSsl     = $true
+            Credential = $credential
+        }
+
+        if ((Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0) {
+            $params.Attachments = $zipPath
+        }
+
+        try {
+            Send-MailMessage @params
+            Write-Host "Email sent to: $recipients"
+        } catch {
+            Write-Warning "Email failed: $($_.Exception.Message)"
+        }
       displayName: Send Email
-      condition: always()
-      inputs:
-        sendMailConditionConfig: 'Always'
-        subject: 'TripStacc $(SUITE_TYPE) Report - $(TEST_ENV) | $(TEST_BROWSER)'
-        toAddress: '$(email-recipients)'
-        defaultDomain: ''
-        includeInToSectionStr: ''
-        groupTestResultsBy: 'run'
-        includeOthersInTotal: false
-        usePreviousEnvironment: false
-        enableTLS: true
