@@ -165,8 +165,17 @@ stages:
 
         $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
 
-        # Determine suite type from tags
-        $tags = "$(TEST_TAGS)"
+        # Determine tags and suite type
+        $inputTags = "${{ parameters.test_tags }}"
+        $env = "$(TEST_ENV)"
+        if ($inputTags -ne "default") {
+            $tags = $inputTags
+        } elseif ($env -eq "prod") {
+            $tags = "@prodsanity"
+        } else {
+            $tags = "@flights or @Hotel"
+        }
+        
         $suiteType = "Regression"
         if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
         elseif ($tags -match "smoke") { $suiteType = "Smoke" }
@@ -209,12 +218,23 @@ stages:
 
     - powershell: |
         # Determine suite type for email
-        $tags = "$(TEST_TAGS)"
+        $inputTags = "${{ parameters.test_tags }}"
+        $env = "$(TEST_ENV)"
+        if ($inputTags -ne "default") {
+            $tags = $inputTags
+        } elseif ($env -eq "prod") {
+            $tags = "@prodsanity"
+        } else {
+            $tags = "@flights or @Hotel"
+        }
+        
         $suiteType = "Regression"
         if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
         elseif ($tags -match "smoke") { $suiteType = "Smoke" }
+        
         Write-Host "##vso[task.setvariable variable=SUITE_TYPE]$suiteType"
-        Write-Host "Suite Type: $suiteType"
+        Write-Host "##vso[task.setvariable variable=TEST_TAGS]$tags"
+        Write-Host "Suite Type: $suiteType | Tags: $tags"
       displayName: Determine Suite Type
 
     - task: EmailReport@1
