@@ -163,38 +163,36 @@ stages:
             return
         }
 
-        $artifactUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
+        $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
+
+        # Determine suite type from tags
+        $tags = "$(TEST_TAGS)"
+        $suiteType = "Regression"
+        if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
+        elseif ($tags -match "smoke") { $suiteType = "Smoke" }
 
         $message = @{
             "@type"    = "MessageCard"
-            summary    = "TripStacc - $(TEST_ENV)"
+            summary    = "TripStacc Automation - $(TEST_ENV)"
             themeColor = "0078D7"
+            title      = "TripStacc Automation Report"
             sections   = @(@{
-                activityTitle    = "TripStacc Automation Completed"
-                activitySubtitle = "Environment: $(TEST_ENV) | Browser: $(TEST_BROWSER)"
+                activityTitle    = "Test Execution Completed"
+                activitySubtitle = "$(TEST_ENV) | $(TEST_BROWSER) | $suiteType"
                 facts = @(
                     @{ name = "Environment"; value = "$(TEST_ENV)" }
                     @{ name = "Browser";     value = "$(TEST_BROWSER)" }
-                    @{ name = "Reports";     value = "$(ZIP_SIZE) MB" }
+                    @{ name = "Suite";        value = $suiteType }
+                    @{ name = "Tags";        value = $tags }
                 )
-                text = "📎 **Report attached as pipeline artifact.** Click 'Download Report' below to get the ZIP file."
+                text = "Report ZIP is attached to this email thread. If not, use the download link below."
+                markdown = $true
             })
             potentialAction = @(
                 @{
                     "@type"  = "OpenUri"
-                    name     = "View Pipeline"
-                    targets  = @(@{
-                        os  = "default"
-                        uri = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)"
-                    })
-                }
-                @{
-                    "@type"  = "OpenUri"
                     name     = "Download Report"
-                    targets  = @(@{
-                        os  = "default"
-                        uri = $artifactUrl
-                    })
+                    targets  = @(@{ os = "default"; uri = $pipelineUrl })
                 }
             )
         }
@@ -210,57 +208,54 @@ stages:
       displayName: Send Teams Notification
 
     - powershell: |
-        # --- Send Email with Report ---
-        $recipients = "$(email-recipients)"
-        if ([string]::IsNullOrEmpty($recipients)) {
-            Write-Host "Email recipients not configured - skipping"
-            return
-        }
+        # Determine suite type for email
+        $tags = "$(TEST_TAGS)"
+        $suiteType = "Regression"
+        if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
+        elseif ($tags -match "smoke") { $suiteType = "Smoke" }
+        Write-Host "##vso[task.setvariable variable=SUITE_TYPE]$suiteType"
+        Write-Host "Suite Type: $suiteType"
+      displayName: Determine Suite Type
 
-        $html = '<!DOCTYPE html>' +
-            '<html><head><meta charset="UTF-8"></head>' +
-            '<body style="font-family:Arial;margin:20px">' +
-            '<div style="max-width:600px;margin:auto;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">' +
-            '<div style="background:#0078D7;color:white;padding:20px;text-align:center">' +
-            '<h2>TripStacc Automation Report</h2></div>' +
-            '<div style="padding:20px">' +
-            '<p><b>Environment:</b> $(TEST_ENV)</p>' +
-            '<p><b>Browser:</b> $(TEST_BROWSER)</p>' +
-            '<p><b>Report Size:</b> $(ZIP_SIZE) MB</p>' +
-            '<hr><p>Test reports are attached as a ZIP file. Extract to view HTML reports and screenshots.</p>' +
-            '</div></div></body></html>'
-
-        $smtpServer = "$(smtp-server)"
-        $smtpPort = "$(smtp-port)"
-        $from = "$(smtp-from)"
-        $password = "$(smtp-password)"
-        $subject = "TripStacc Automation Report - $(TEST_ENV)"
-        $zipPath = "$(ZIP_PATH)"
-
-        # Create credential
-        $securePass = ConvertTo-SecureString $password -AsPlainText -Force
-        $credential = New-Object System.Management.Automation.PSCredential($from, $securePass)
-
-        $params = @{
-            From       = $from
-            To         = $recipients.Split(',')
-            Subject    = $subject
-            Body       = $html
-            BodyAsHtml = $true
-            SmtpServer = $smtpServer
-            Port       = [int]$smtpPort
-            UseSsl     = $true
-            Credential = $credential
-        }
-
-        if ((Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0) {
-            $params.Attachments = $zipPath
-        }
-
-        try {
-            Send-MailMessage @params
-            Write-Host "Email sent to: $recipients"
-        } catch {
-            Write-Warning "Email failed: $($_.Exception.Message)"
-        }
+    - task: SendEmail@1
       displayName: Send Email
+      inputs:
+        To: '$(email-recipients)'
+        Subject: 'TripStacc $(SUITE_TYPE) Report - $(TEST_ENV) | $(TEST_BROWSER)'
+        Body: |
+          <div style="font-family:Segoe UI,Arial,sans-serif;max-width:620px;margin:auto;border-radius:12px;overflow:hidden;box-shadow:0 4px 16px rgba(0,0,0,.1)">
+            <div style="background:linear-gradient(135deg,#0078D7,#004578);padding:32px 40px;text-align:center">
+              <h1 style="color:#fff;margin:0;font-size:24px;font-weight:600;letter-spacing:-.5px">TripStacc Automation</h1>
+              <p style="color:rgba(255,255,255,.75);margin:8px 0 0;font-size:14px">$(SUITE_TYPE) Suite Execution Report</p>
+            </div>
+            <div style="padding:32px 40px;background:#fff">
+              <table style="width:100%;border-collapse:separate;border-spacing:0;border:1px solid #e4e8ec;border-radius:8px;overflow:hidden">
+                <tr style="background:#f7f9fb">
+                  <td style="padding:14px 20px;font-weight:600;color:#374151;width:140px">Environment</td>
+                  <td style="padding:14px 20px;color:#1a1a1a">$(TEST_ENV)</td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 20px;font-weight:600;color:#374151;border-top:1px solid #e4e8ec">Browser</td>
+                  <td style="padding:14px 20px;color:#1a1a1a;border-top:1px solid #e4e8ec">$(TEST_BROWSER)</td>
+                </tr>
+                <tr style="background:#f7f9fb">
+                  <td style="padding:14px 20px;font-weight:600;color:#374151;border-top:1px solid #e4e8ec">Suite Type</td>
+                  <td style="padding:14px 20px;color:#1a1a1a;border-top:1px solid #e4e8ec">$(SUITE_TYPE)</td>
+                </tr>
+                <tr>
+                  <td style="padding:14px 20px;font-weight:600;color:#374151;border-top:1px solid #e4e8ec">Run Tags</td>
+                  <td style="padding:14px 20px;color:#1a1a1a;border-top:1px solid #e4e8ec"><code style="background:#eef2ff;padding:3px 8px;border-radius:4px;font-size:12px;color:#4338ca">$(TEST_TAGS)</code></td>
+                </tr>
+              </table>
+              <div style="margin:24px 0 0;padding:16px 20px;background:#f0f7ff;border-left:4px solid #0078D7;border-radius:0 8px 8px 0">
+                <p style="margin:0;color:#1e4d78;font-size:13px;line-height:1.5">
+                  <strong>Report attached.</strong> Extract the ZIP file to view detailed HTML reports, screenshots, and test execution data.
+                </p>
+              </div>
+            </div>
+            <div style="padding:16px 40px;background:#f8f9fa;text-align:center;border-top:1px solid #e4e8ec">
+              <p style="margin:0;color:#6b7280;font-size:11px">TripStacc Automation Framework</p>
+            </div>
+          </div>
+        BodyIsHtml: true
+        Attachments: '$(ZIP_PATH)'
