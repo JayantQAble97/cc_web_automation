@@ -7,19 +7,13 @@ parameters:
   displayName: Select Environment
   type: string
   default: qa
-  values:
-    - qa
-    - uat
-    - prod
+  values: [qa, uat, prod]
 
 - name: browser
   displayName: Select Browser
   type: string
   default: chrome
-  values:
-    - chrome
-    - edge
-    - firefox
+  values: [chrome, edge, firefox]
 
 - name: test_tags
   displayName: Test Tags (optional - leave as default)
@@ -28,6 +22,8 @@ parameters:
 
 variables:
   MAVEN_OPTS: "-Xmx1024m"
+  TEST_ENV: ${{ parameters.environment }}
+  TEST_BROWSER: ${{ parameters.browser }}
 
 pool:
   name: SS_WebServer_1
@@ -38,16 +34,13 @@ stages:
   jobs:
   - job: RunTests
     displayName: Automation Execution
-    timeoutInMinutes: 180        # ✅ ADDED HERE
+    timeoutInMinutes: 180
     continueOnError: true
-
     steps:
     - checkout: self
 
     - powershell: |
         Write-Host "JAVA_HOME=$env:JAVA_HOME"
-        where java
-        where mvn
         java -version
         mvn -version
       displayName: Verify Java and Maven
@@ -61,67 +54,43 @@ stages:
         path: '$(USERPROFILE)\.m2'
 
     - powershell: |
-        $TEST_ENV = "${{ parameters.environment }}"
-        $TEST_BROWSER = "${{ parameters.browser }}"
-
-        if ("${{ parameters.test_tags }}" -and "${{ parameters.test_tags }}" -ne "default") {
-            $TEST_TAGS = "${{ parameters.test_tags }}"
-        }
-        elseif ($TEST_ENV -eq "prod") {
-            $TEST_TAGS = "@prodsanity"
-        }
-        else {
-            $TEST_TAGS = "@flights or @Hotel"
+        if ("${{ parameters.test_tags }}" -ne "default") {
+            $tags = "${{ parameters.test_tags }}"
+        } elseif ("$(TEST_ENV)" -eq "prod") {
+            $tags = "@prodsanity"
+        } else {
+            $tags = "@flights or @Hotel"
         }
 
-        $TIMESTAMP = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
+        $ts = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
 
-        Write-Host "##vso[task.setvariable variable=TEST_ENV]$TEST_ENV"
-        Write-Host "##vso[task.setvariable variable=TEST_BROWSER]$TEST_BROWSER"
-        Write-Host "##vso[task.setvariable variable=TEST_TAGS]$TEST_TAGS"
-        Write-Host "##vso[task.setvariable variable=TIMESTAMP]$TIMESTAMP"
+        Write-Host "##vso[task.setvariable variable=TEST_TAGS]$tags"
+        Write-Host "##vso[task.setvariable variable=TIMESTAMP]$ts"
 
-        Write-Host "Environment : $TEST_ENV"
-        Write-Host "Browser     : $TEST_BROWSER"
-        Write-Host "Tags        : $TEST_TAGS"
-        Write-Host "Timestamp   : $TIMESTAMP"
+        Write-Host "Environment : $(TEST_ENV)"
+        Write-Host "Browser     : $(TEST_BROWSER)"
+        Write-Host "Tags        : $tags"
+        Write-Host "Timestamp   : $ts"
       displayName: Resolve Runtime Variables
 
     - powershell: |
-        Write-Host "Updating config.properties"
-
         Copy-Item config\config.properties config\config.properties.backup -Force
-
         (Get-Content config\config.properties) `
           -replace '^env=.*', "env=$(TEST_ENV)" `
           -replace '^browserName=.*', "browserName=$(TEST_BROWSER)" `
           -replace '^executionEnvironment=.*', "executionEnvironment=local" `
           -replace '^headless=.*', "headless=true" `
           | Set-Content config\config.properties
-
-        Get-Content config\config.properties
       displayName: Update Config Properties
 
     - powershell: |
         $envFile = "src\test\resources\testdata\env\bobcard-$(TEST_ENV).properties"
-        if (!(Test-Path $envFile)) {
-            Write-Error "Missing environment file $envFile"
-            exit 1
-        }
+        if (!(Test-Path $envFile)) { Write-Error "Missing $envFile"; exit 1 }
         Get-Content $envFile
       displayName: Validate Environment File
 
     - powershell: |
-        New-Item -ItemType Directory -Force -Path reports\screenshots | Out-Null
-        New-Item -ItemType Directory -Force -Path target\cucumber-reports | Out-Null
-      displayName: Prepare Report Directories
-
-    - powershell: |
-        Write-Host "Running Maven Tests"
-
-        mvn `
-          "clean" `
-          "test" `
+        mvn clean test `
           "-Denv=$(TEST_ENV)" `
           "-Dbrowser=$(TEST_BROWSER)" `
           "-Dcucumber.filter.tags=$(TEST_TAGS)" `
@@ -145,13 +114,131 @@ stages:
         targetPath: reports
         artifact: test-reports-$(TEST_ENV)-$(TIMESTAMP)
 
+
 - stage: Notify
-  displayName: Notify
+  displayName: Send Notifications
   dependsOn: AutomationTests
   condition: always()
+  variables:
+  - group: notification-settings
   jobs:
-  - job: NotifyJob
+  - job: SendNotifications
     steps:
+    - checkout: none
+
+    - task: DownloadPipelineArtifact@2
+      displayName: Download Reports
+      inputs:
+        source: current
+        targetPath: $(Agent.TempDirectory)/reports
+
     - powershell: |
-        Write-Host "TripStacc automation pipeline completed."
-      displayName: Notify Completion
+        # --- Package reports into ZIP ---
+        $reportsPath = "$(Agent.TempDirectory)/reports"
+        $zipName = "TripStacc_Reports_$(TEST_ENV).zip"
+        $zipPath = "$(Agent.TempDirectory)/$zipName"
+
+        Write-Host "##vso[task.setvariable variable=ZIP_PATH]$zipPath"
+        Write-Host "##vso[task.setvariable variable=ZIP_NAME]$zipName"
+        Write-Host "##vso[task.setvariable variable=ZIP_SIZE]0"
+
+        if (Test-Path $reportsPath) {
+            $files = Get-ChildItem $reportsPath -Recurse -File
+            if ($files.Count -gt 0) {
+                Compress-Archive -Path "$reportsPath\*" -DestinationPath $zipPath -Force
+                $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+                Write-Host "##vso[task.setvariable variable=ZIP_SIZE]$sizeMB"
+                Write-Host "Packaged $($files.Count) files ($sizeMB MB)"
+            }
+        } else {
+            Write-Warning "No reports found"
+        }
+      displayName: Package Reports
+
+    - powershell: |
+        # --- Send Teams Notification ---
+        $webhook = "$(teams-webhook-url)"
+        if ([string]::IsNullOrEmpty($webhook)) {
+            Write-Host "Teams webhook not configured - skipping"
+            return
+        }
+
+        $message = @{
+            "@type"    = "MessageCard"
+            summary    = "TripStacc - $(TEST_ENV)"
+            themeColor = "0078D7"
+            sections   = @(@{
+                activityTitle    = "TripStacc Automation Completed"
+                activitySubtitle = "Environment: $(TEST_ENV) | Browser: $(TEST_BROWSER)"
+                facts = @(
+                    @{ name = "Environment"; value = "$(TEST_ENV)" }
+                    @{ name = "Browser";     value = "$(TEST_BROWSER)" }
+                    @{ name = "Reports";     value = "$(ZIP_SIZE) MB" }
+                )
+            })
+            potentialAction = @(@{
+                "@type"  = "OpenUri"
+                name     = "View Pipeline"
+                targets  = @(@{
+                    os  = "default"
+                    uri = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)"
+                })
+            })
+        }
+
+        try {
+            Invoke-RestMethod -Uri $webhook -Method Post `
+                -Body ($message | ConvertTo-Json -Depth 10) `
+                -ContentType "application/json"
+            Write-Host "✅ Teams notification sent"
+        } catch {
+            Write-Warning "Teams failed: $($_.Exception.Message)"
+        }
+      displayName: Send Teams Notification
+
+    - powershell: |
+        # --- Send Email with Report ---
+        $recipients = "$(email-recipients)"
+        if ([string]::IsNullOrEmpty($recipients)) {
+            Write-Host "Email recipients not configured - skipping"
+            return
+        }
+
+        $html = '<!DOCTYPE html>' +
+            '<html><head><meta charset="UTF-8"></head>' +
+            '<body style="font-family:Arial;margin:20px">' +
+            '<div style="max-width:600px;margin:auto;background:white;border-radius:8px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">' +
+            '<div style="background:#0078D7;color:white;padding:20px;text-align:center">' +
+            '<h2>TripStacc Automation Report</h2></div>' +
+            '<div style="padding:20px">' +
+            '<p><b>Environment:</b> $(TEST_ENV)</p>' +
+            '<p><b>Browser:</b> $(TEST_BROWSER)</p>' +
+            '<p><b>Report Size:</b> $(ZIP_SIZE) MB</p>' +
+            '<hr><p>Test reports are attached as a ZIP file. Extract to view HTML reports and screenshots.</p>' +
+            '</div></div></body></html>'
+
+        $smtpServer = "$(smtp-server)"
+        $from = "$(smtp-from)"
+        $subject = "TripStacc Automation Report - $(TEST_ENV)"
+        $zipPath = "$(ZIP_PATH)"
+
+        $params = @{
+            From       = $from
+            To         = $recipients.Split(',')
+            Subject    = $subject
+            Body       = $html
+            BodyAsHtml = $true
+            SmtpServer = $smtpServer
+        }
+
+        if (Test-Path $zipPath) {
+            $params.Attachments = $zipPath
+        }
+
+        try {
+            Send-MailMessage @params
+            Write-Host "Email sent to: $recipients"
+        } catch {
+            Write-Warning "Email failed: $($_.Exception.Message)"
+        }
+      displayName: Send Email
