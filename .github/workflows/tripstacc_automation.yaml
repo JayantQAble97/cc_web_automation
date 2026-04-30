@@ -163,6 +163,8 @@ stages:
             return
         }
 
+        $artifactUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
+
         $message = @{
             "@type"    = "MessageCard"
             summary    = "TripStacc - $(TEST_ENV)"
@@ -175,22 +177,33 @@ stages:
                     @{ name = "Browser";     value = "$(TEST_BROWSER)" }
                     @{ name = "Reports";     value = "$(ZIP_SIZE) MB" }
                 )
+                text = "📎 **Report attached as pipeline artifact.** Click 'Download Report' below to get the ZIP file."
             })
-            potentialAction = @(@{
-                "@type"  = "OpenUri"
-                name     = "View Pipeline"
-                targets  = @(@{
-                    os  = "default"
-                    uri = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)"
-                })
-            })
+            potentialAction = @(
+                @{
+                    "@type"  = "OpenUri"
+                    name     = "View Pipeline"
+                    targets  = @(@{
+                        os  = "default"
+                        uri = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)"
+                    })
+                }
+                @{
+                    "@type"  = "OpenUri"
+                    name     = "Download Report"
+                    targets  = @(@{
+                        os  = "default"
+                        uri = $artifactUrl
+                    })
+                }
+            )
         }
 
         try {
             Invoke-RestMethod -Uri $webhook -Method Post `
                 -Body ($message | ConvertTo-Json -Depth 10) `
                 -ContentType "application/json"
-            Write-Host "✅ Teams notification sent"
+            Write-Host "Teams notification sent"
         } catch {
             Write-Warning "Teams failed: $($_.Exception.Message)"
         }
@@ -218,9 +231,15 @@ stages:
             '</div></div></body></html>'
 
         $smtpServer = "$(smtp-server)"
+        $smtpPort = "$(smtp-port)"
         $from = "$(smtp-from)"
+        $password = "$(smtp-password)"
         $subject = "TripStacc Automation Report - $(TEST_ENV)"
         $zipPath = "$(ZIP_PATH)"
+
+        # Create credential
+        $securePass = ConvertTo-SecureString $password -AsPlainText -Force
+        $credential = New-Object System.Management.Automation.PSCredential($from, $securePass)
 
         $params = @{
             From       = $from
@@ -229,9 +248,12 @@ stages:
             Body       = $html
             BodyAsHtml = $true
             SmtpServer = $smtpServer
+            Port       = [int]$smtpPort
+            UseSsl     = $true
+            Credential = $credential
         }
 
-        if (Test-Path $zipPath) {
+        if ((Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0) {
             $params.Attachments = $zipPath
         }
 
