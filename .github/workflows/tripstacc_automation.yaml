@@ -309,7 +309,7 @@ stages:
         $smtpPort = [int]"$(smtp-port)"
         $from = "$(smtp-from)"
         $password = "$(smtp-password)"
-        $subject = "TripStacc $suiteType Report - $(TEST_ENV) | $(TEST_BROWSER) | Passed: $passed, Failed: $failed"
+        $subject = "TripStacc $suiteType Report"
         $zipPath = "$(ZIP_PATH)"
 
         $body = "TripStacc Automation Report`n===========================`n`nEnvironment : $(TEST_ENV)`nBrowser     : $(TEST_BROWSER)`nSuite       : $suiteType`nTags        : $tags`n`nTest Results`n------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`nReport ZIP is attached."
