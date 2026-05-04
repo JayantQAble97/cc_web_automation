@@ -2,6 +2,14 @@ name: TripStacc-Automation-Tests
 
 trigger: none
 
+schedules:
+- cron: "30 1 * * *"
+  displayName: Daily 7 AM IST
+  branches:
+    include:
+    - main
+  always: true
+
 parameters:
 - name: environment
   displayName: Select Environment
@@ -36,6 +44,10 @@ stages:
     displayName: Automation Execution
     timeoutInMinutes: 180
     continueOnError: true
+    variables:
+      TOTAL_TESTS: 0
+      PASSED_TESTS: 0
+      FAILED_TESTS: 0
     steps:
     - checkout: self
 
@@ -99,6 +111,36 @@ stages:
           "-Dmaven.compiler.release=17"
       displayName: Execute Tests
 
+    - powershell: |
+        # --- Parse JUnit XML for test counts ---
+        $totalTests = 0; $totalFailures = 0; $totalErrors = 0; $totalSkipped = 0
+
+        $xmlFiles = Get-ChildItem "target/cucumber-reports/*.xml" -ErrorAction SilentlyContinue
+        foreach ($file in $xmlFiles) {
+            [xml]$xml = Get-Content $file.FullName
+            $suites = if ($xml.testsuites) { $xml.testsuites.testsuite } else { $xml.testsuite }
+            foreach ($suite in $suites) {
+                $totalTests    += [int]$suite.tests
+                $totalFailures += [int]$suite.failures
+                $totalErrors   += [int]$suite.errors
+                if ($suite.skipped) { $totalSkipped += [int]$suite.skipped }
+            }
+        }
+
+        $failed = $totalFailures + $totalErrors
+        $passed = $totalTests - $failed - $totalSkipped
+
+        Write-Host "Total: $totalTests | Passed: $passed | Failed: $failed | Skipped: $totalSkipped"
+
+        # Set as output variables so the Notify stage can access them
+        Write-Host "##vso[task.setvariable variable=TOTAL_TESTS;isOutput=true]$totalTests"
+        Write-Host "##vso[task.setvariable variable=PASSED_TESTS;isOutput=true]$passed"
+        Write-Host "##vso[task.setvariable variable=FAILED_TESTS;isOutput=true]$failed"
+        Write-Host "##vso[task.setvariable variable=SKIPPED_TESTS;isOutput=true]$totalSkipped"
+      name: testResults
+      displayName: Parse Test Results
+      condition: always()
+
     - task: PublishTestResults@2
       displayName: Publish JUnit Results
       condition: always()
@@ -121,6 +163,14 @@ stages:
   condition: always()
   variables:
   - group: notification-settings
+  - name: TOTAL_TESTS
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.TOTAL_TESTS'] ]
+  - name: PASSED_TESTS
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.PASSED_TESTS'] ]
+  - name: FAILED_TESTS
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.FAILED_TESTS'] ]
+  - name: SKIPPED_TESTS
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.SKIPPED_TESTS'] ]
   jobs:
   - job: SendNotifications
     steps:
@@ -180,11 +230,21 @@ stages:
         if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
         elseif ($tags -match "smoke") { $suiteType = "Smoke" }
 
+        # Test result counts
+        $total   = "$(TOTAL_TESTS)"
+        $passed  = "$(PASSED_TESTS)"
+        $failed  = "$(FAILED_TESTS)"
+        $skipped = "$(SKIPPED_TESTS)"
+
+        # Theme color: green if all passed, red if any failed
+        $themeColor = if ([int]$failed -gt 0) { "FF0000" } else { "00CC00" }
+        $statusEmoji = if ([int]$failed -gt 0) { "❌" } else { "✅" }
+
         $message = @{
             "@type"    = "MessageCard"
             summary    = "TripStacc Automation - $(TEST_ENV)"
-            themeColor = "0078D7"
-            title      = "TripStacc Automation Report"
+            themeColor = $themeColor
+            title      = "$statusEmoji TripStacc Automation Report"
             sections   = @(@{
                 activityTitle    = "Test Execution Completed"
                 activitySubtitle = "$(TEST_ENV) | $(TEST_BROWSER) | $suiteType"
@@ -193,6 +253,10 @@ stages:
                     @{ name = "Browser";     value = "$(TEST_BROWSER)" }
                     @{ name = "Suite";        value = $suiteType }
                     @{ name = "Tags";        value = $tags }
+                    @{ name = "Total Tests"; value = $total }
+                    @{ name = "✅ Passed";   value = $passed }
+                    @{ name = "❌ Failed";   value = $failed }
+                    @{ name = "⏭ Skipped";  value = $skipped }
                 )
                 text = "Report ZIP is attached to this email thread. If not, use the download link below."
                 markdown = $true
@@ -235,14 +299,20 @@ stages:
         if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
         elseif ($tags -match "smoke") { $suiteType = "Smoke" }
 
+        # Test result counts
+        $total   = "$(TOTAL_TESTS)"
+        $passed  = "$(PASSED_TESTS)"
+        $failed  = "$(FAILED_TESTS)"
+        $skipped = "$(SKIPPED_TESTS)"
+
         $smtpServer = "$(smtp-server)"
         $smtpPort = [int]"$(smtp-port)"
         $from = "$(smtp-from)"
         $password = "$(smtp-password)"
-        $subject = "TripStacc $suiteType Report - $(TEST_ENV) | $(TEST_BROWSER)"
+        $subject = "TripStacc $suiteType Report - $(TEST_ENV) | $(TEST_BROWSER) | Passed: $passed, Failed: $failed"
         $zipPath = "$(ZIP_PATH)"
 
-        $body = "TripStacc Automation Report`n`nEnvironment: $(TEST_ENV)`nBrowser: $(TEST_BROWSER)`nSuite: $suiteType`nTags: $tags`n`nReport ZIP is attached."
+        $body = "TripStacc Automation Report`n===========================`n`nEnvironment : $(TEST_ENV)`nBrowser     : $(TEST_BROWSER)`nSuite       : $suiteType`nTags        : $tags`n`nTest Results`n------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`nReport ZIP is attached."
 
         $securePass = ConvertTo-SecureString $password -AsPlainText -Force
         $credential = New-Object System.Management.Automation.PSCredential($from, $securePass)
