@@ -238,13 +238,12 @@ stages:
 
         # Theme color: green if all passed, red if any failed
         $themeColor = if ([int]$failed -gt 0) { "FF0000" } else { "00CC00" }
-        $statusEmoji = if ([int]$failed -gt 0) { "❌" } else { "✅" }
-
+        
         $message = @{
             "@type"    = "MessageCard"
             summary    = "TripStacc Automation - $(TEST_ENV)"
             themeColor = $themeColor
-            title      = "$statusEmoji TripStacc Automation Report"
+            title      = "TripStacc Automation Report"
             sections   = @(@{
                 activityTitle    = "Test Execution Completed"
                 activitySubtitle = "$(TEST_ENV) | $(TEST_BROWSER) | $suiteType"
@@ -254,9 +253,9 @@ stages:
                     @{ name = "Suite";        value = $suiteType }
                     @{ name = "Tags";        value = $tags }
                     @{ name = "Total Tests"; value = $total }
-                    @{ name = "✅ Passed";   value = $passed }
-                    @{ name = "❌ Failed";   value = $failed }
-                    @{ name = "⏭ Skipped";  value = $skipped }
+                    @{ name = "Passed";   value = $passed }
+                    @{ name = "Failed";   value = $failed }
+                    @{ name = "Skipped";  value = $skipped }
                 )
                 text = "Report ZIP is attached to this email thread. If not, use the download link below."
                 markdown = $true
