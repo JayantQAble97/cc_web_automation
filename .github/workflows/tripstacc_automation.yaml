@@ -238,13 +238,12 @@ stages:
 
         # Theme color: green if all passed, red if any failed
         $themeColor = if ([int]$failed -gt 0) { "FF0000" } else { "00CC00" }
-        $statusEmoji = if ([int]$failed -gt 0) { "❌" } else { "✅" }
-
+        
         $message = @{
             "@type"    = "MessageCard"
             summary    = "TripStacc Automation - $(TEST_ENV)"
             themeColor = $themeColor
-            title      = "$statusEmoji TripStacc Automation Report"
+            title      = "TripStacc Automation Report"
             sections   = @(@{
                 activityTitle    = "Test Execution Completed"
                 activitySubtitle = "$(TEST_ENV) | $(TEST_BROWSER) | $suiteType"
