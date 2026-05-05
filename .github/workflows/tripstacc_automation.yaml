@@ -1,6 +1,7 @@
 name: TripStacc-Automation-Tests
 
-trigger: none
+trigger:
+  pr: none
 
 schedules:
 - cron: "30 1 * * *"
