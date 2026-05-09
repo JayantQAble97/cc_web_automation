@@ -15,7 +15,7 @@ parameters:
 - name: environment
   displayName: Select Environment
   type: string
-  default: qa
+  default: uat
   values: [qa, uat, prod]
 
 - name: browser
