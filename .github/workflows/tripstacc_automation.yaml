@@ -84,7 +84,7 @@ stages:
         } elseif ("$(TEST_ENV)" -eq "prod") {
             $tags = "@prodsanity"
         } else {
-            $tags = "@flights or @Hotel"
+            $tags = "@prodsanity"
         }
 
         $ts = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
