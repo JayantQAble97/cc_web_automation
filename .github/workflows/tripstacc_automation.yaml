@@ -81,8 +81,6 @@ stages:
     - powershell: |
         if ("${{ parameters.test_tags }}" -ne "default") {
             $tags = "${{ parameters.test_tags }}"
-        } elseif ("$(TEST_ENV)" -eq "prod") {
-            $tags = "@prodsanity"
         } else {
             $tags = "@prodsanity"
         }
@@ -90,12 +88,14 @@ stages:
         $ts = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
 
         Write-Host "##vso[task.setvariable variable=TEST_TAGS]$tags"
+        Write-Host "##vso[task.setvariable variable=TEST_TAGS;isOutput=true]$tags"
         Write-Host "##vso[task.setvariable variable=TIMESTAMP]$ts"
 
         Write-Host "Environment : $(TEST_ENV)"
         Write-Host "Browser     : $(TEST_BROWSER)"
         Write-Host "Tags        : $tags"
         Write-Host "Timestamp   : $ts"
+      name: resolveVars
       displayName: Resolve Runtime Variables
 
     - powershell: |
@@ -184,6 +184,8 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.FAILED_TESTS'] ]
   - name: SKIPPED_TESTS
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.SKIPPED_TESTS'] ]
+  - name: ACTUAL_TAGS
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_TAGS'] ]
   jobs:
   - job: SendNotifications
     steps:
@@ -228,16 +230,8 @@ stages:
 
         $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
 
-        # Determine tags and suite type
-        $inputTags = "${{ parameters.test_tags }}"
-        $env = "$(TEST_ENV)"
-        if ($inputTags -ne "default") {
-            $tags = $inputTags
-        } elseif ($env -eq "prod") {
-            $tags = "@prodsanity"
-        } else {
-            $tags = "@flights or @Hotel"
-        }
+        # Use actual tags from test execution
+        $tags = "$(ACTUAL_TAGS)"
         
         $suiteType = "Regression"
         if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
@@ -301,11 +295,8 @@ stages:
         }
 
         # Determine suite type
-        $inputTags = "${{ parameters.test_tags }}"
-        $envName = "$(TEST_ENV)"
-        if ($inputTags -ne "default") { $tags = $inputTags }
-        elseif ($envName -eq "prod") { $tags = "@prodsanity" }
-        else { $tags = "@flights or @Hotel" }
+        # Use actual tags from test execution
+        $tags = "$(ACTUAL_TAGS)"
         
         $suiteType = "Regression"
         if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
