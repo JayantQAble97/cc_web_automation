@@ -2,7 +2,9 @@ package com.cc.automation.pages.Flights;
 
 import com.cc.automation.base.BasePage;
 import com.cc.automation.utils.ExtentLogger;
+import com.cc.automation.utils.FlightSearchConfig;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -25,11 +27,89 @@ public class FlightSearchPage extends BasePage {
     By selectedClassText = By.xpath("//span[@id='travelClass']");
     By calendarDepartureBox = By.xpath("//input[@id='flight_datepicker_from_pop']/following-sibling::span[text()='Departure']");
     By calendarReturnBox = By.xpath("//input[@id='flight_datepicker_to_pop']/following-sibling::span[text()='Add Return']");
+    By travelerOverlay = By.cssSelector("div.room_trvlr_ovrlay");
 
     public static String depCityCode, arrCityCode, totalPax, selectedClass;
 
+    private boolean roundTrip;
+    private int lastDepartureDays = FlightSearchConfig.getOneWayDepartureDays();
+    private int lastReturnDaysAfterDeparture = FlightSearchConfig.getRoundTripReturnDaysAfterDeparture();
+    private String lastCabinClass;
+
     public FlightSearchPage(WebDriver driver) {
         super(driver);
+    }
+
+    public void resetSearchState() {
+        roundTrip = false;
+        lastDepartureDays = FlightSearchConfig.getOneWayDepartureDays();
+        lastReturnDaysAfterDeparture = FlightSearchConfig.getRoundTripReturnDaysAfterDeparture();
+        lastCabinClass = null;
+    }
+
+    public void setRoundTrip(boolean roundTrip) {
+        this.roundTrip = roundTrip;
+    }
+
+    public boolean isRoundTrip() {
+        return roundTrip;
+    }
+
+    public void setLastDepartureDays(int days) {
+        this.lastDepartureDays = days;
+    }
+
+    public int getLastDepartureDays() {
+        return lastDepartureDays;
+    }
+
+    public void setLastReturnDaysAfterDeparture(int days) {
+        this.lastReturnDaysAfterDeparture = days;
+    }
+
+    public int getLastReturnDaysAfterDeparture() {
+        return lastReturnDaysAfterDeparture;
+    }
+
+    public void setLastCabinClass(String cabinClass) {
+        this.lastCabinClass = cabinClass;
+    }
+
+    public String getLastCabinClass() {
+        return lastCabinClass;
+    }
+
+    public void searchFlights(String from, String to, int departureDays) {
+        enterFromValue(from);
+        provideToInput(to);
+        selectDepartureDate(departureDays);
+        applyCabinClassIfSelected();
+        clickFightSearchButton();
+        setLastDepartureDays(departureDays);
+    }
+
+    public void searchRoundTripFlights(String from, String to, int departureDays, int returnDaysAfterDeparture) {
+        enterFromValue(from);
+        provideToInput(to);
+        clickOnDepartureDateField();
+        selectfutureDepartureAndReturnDateFromCalendar(departureDays, returnDaysAfterDeparture);
+        applyCabinClassIfSelected();
+        clickFightSearchButton();
+        setLastDepartureDays(departureDays);
+        setLastReturnDaysAfterDeparture(returnDaysAfterDeparture);
+    }
+
+    public void selectDepartureDate(int departureDays) {
+        clickOnDepartureDateField();
+        selectfutureDateFromCalendar(departureDays);
+    }
+
+    private void applyCabinClassIfSelected() {
+        if (lastCabinClass != null && !lastCabinClass.isEmpty()) {
+            clickOnTravelerCabinClass();
+            selectCabinClass(lastCabinClass);
+            clickOnDoneButton();
+        }
     }
 
     public void enterFromValue(String from) {
@@ -108,12 +188,32 @@ public class FlightSearchPage extends BasePage {
     }
 
     public void clickOnDepartureDateField() {
+        dismissTravelerOverlayIfPresent();
         try {
             Thread.sleep(200);
         } catch (Exception ignored) {
         }
         waitForElementClickable(departureDateField);
-        click(departureDateField);
+        try {
+            click(departureDateField);
+        } catch (Exception e) {
+            jsClick(departureDateField);
+        }
+    }
+
+    private void dismissTravelerOverlayIfPresent() {
+        try {
+            if (isElementVisible(travelerOverlay, 1)) {
+                if (isElementVisible(doneButton, 1)) {
+                    click(doneButton);
+                } else {
+                    ((JavascriptExecutor) driver).executeScript(
+                            "var overlay=document.querySelector('.room_trvlr_ovrlay'); if(overlay){overlay.style.display='none';}");
+                }
+                Thread.sleep(200);
+            }
+        } catch (Exception ignored) {
+        }
     }
 
     public void clickOnReturnDateField() {

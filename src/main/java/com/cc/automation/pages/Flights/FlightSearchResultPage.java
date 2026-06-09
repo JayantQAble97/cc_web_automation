@@ -2,7 +2,9 @@ package com.cc.automation.pages.Flights;
 
 import com.cc.automation.base.BasePage;
 import com.cc.automation.enums.SortType;
+import com.cc.automation.pages.HomePage;
 import com.cc.automation.utils.ExtentLogger;
+import com.cc.automation.utils.FlightSearchConfig;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
@@ -45,6 +47,9 @@ public class FlightSearchResultPage extends BasePage {
     By arrivalAirportCode = By.xpath("(//div[@class='insidesame _arr']//div[contains(@class,'smalairport_code arr2')])[1]");
     By searchCollapsedBtn = By.xpath("//a[contains(@class,'modifysrch')]");
     By airlineNameLocator = By.xpath("//div[contains(@class,'a-n airlinename')]");
+    By noResultsContainer = By.id("empty-search-result");
+    By noResultsGoBack = By.xpath("//div[@id='empty-search-result']//a[@class='go_bck']");
+    By noResultsMessage = By.xpath("//div[@id='empty-search-result']//*[self::h4 or self::h3 or self::p or self::span]");
 
     public static String depTime, arrTime, flightName, flightCode, durationTime;
     public static String fareType, cabinBaggage, checkInBaggage;
@@ -59,24 +64,150 @@ public class FlightSearchResultPage extends BasePage {
     WebDriverWait wait;
 
     public boolean isFlightSearchResultPresent() {
+        return isElementVisible(firstBookNowButton, 5);
+    }
+
+    public boolean waitForFlightResultsWithRetry(FlightSearchPage searchPage, HomePage homePage) {
+        int maxRetries = FlightSearchConfig.getMaxRetries();
+
+        for (int attempt = 1; attempt <= maxRetries; attempt++) {
+            waitForSearchPageToSettle();
+
+            if (isFlightSearchResultPresent()) {
+                return true;
+            }
+
+            if (isNoResultsPresent()) {
+                String message = getNoResultsMessage();
+                String criteria = buildCriteriaSummary(searchPage);
+                System.out.println("NO RESULTS MESSAGE: " + message);
+                ExtentLogger.logWarning("For criteria " + criteria
+                        + " no flight results were found. Message: \"" + message
+                        + "\". Please try again with a different route/date. Retry "
+                        + attempt + "/" + maxRetries + ".");
+
+                if (attempt >= maxRetries) {
+                    break;
+                }
+
+                navigateBackToHome(homePage);
+                retrySearchWithNewCriteria(searchPage, homePage, attempt);
+                continue;
+            }
+
+            try {
+                sleep(2000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+            if (isFlightSearchResultPresent()) {
+                return true;
+            }
+        }
+
+        return isFlightSearchResultPresent();
+    }
+
+    private void waitForSearchPageToSettle() {
         try {
             sleep(2000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        try {
+            if (isElementVisible(loader, 3)) {
+                waitForElementToDisappear(loader);
+            }
+        } catch (Exception ignored) {
+            if (isNoResultsPresent()) {
+                return;
+            }
+            waitForLoaderToDisappear(loader);
+        }
+    }
+
+    public boolean isNoResultsPresent() {
+        try {
+            return isElementVisible(noResultsContainer, 5) || isElementVisible(noResultsGoBack, 3);
         } catch (Exception e) {
             return false;
         }
+    }
+
+    public String getNoResultsMessage() {
         try {
-            if (isElementVisible(loader, 3)) waitForElementToDisappear(loader);
-        } catch (Exception e) {
-            if (!isElementVisible(By.xpath("//div[@id='empty-search-result']//a[@class='go_bck']"))) {
-                waitForLoaderToDisappear(loader);
-            } else {
-                driver.navigate().refresh();
-                waitForPageLoad();
-                if (isElementVisible(loader, 3))
-                    waitForElementToDisappear(loader);
+            if (isElementVisible(noResultsContainer, 3)) {
+                List<WebElement> messageElements = driver.findElements(noResultsMessage);
+                List<String> parts = new ArrayList<>();
+                for (WebElement element : messageElements) {
+                    String text = element.getText().trim();
+                    if (!text.isEmpty()) {
+                        parts.add(text);
+                    }
+                }
+                if (!parts.isEmpty()) {
+                    return String.join(" | ", parts);
+                }
+                return getElementText(noResultsContainer).trim();
             }
+        } catch (Exception e) {
+            System.out.println("Unable to read no-results message: " + e.getMessage());
         }
-        return isElementVisible(firstBookNowButton);
+        return "No flight results found for the selected criteria";
+    }
+
+    private String buildCriteriaSummary(FlightSearchPage searchPage) {
+        String tripType = searchPage.isRoundTrip() ? "Round Trip" : "One Way";
+        if (searchPage.isRoundTrip()) {
+            return "[" + tripType + ": " + searchPage.getDepCityCode() + " -> "
+                    + searchPage.getArrCityCode() + ", departure +"
+                    + searchPage.getLastDepartureDays() + " days, return +"
+                    + searchPage.getLastReturnDaysAfterDeparture() + " days after departure"
+                    + (searchPage.getLastCabinClass() != null ? ", cabin " + searchPage.getLastCabinClass() : "")
+                    + "]";
+        }
+        return "[" + tripType + ": " + searchPage.getDepCityCode() + " -> "
+                + searchPage.getArrCityCode() + ", departure +"
+                + searchPage.getLastDepartureDays() + " days"
+                + (searchPage.getLastCabinClass() != null ? ", cabin " + searchPage.getLastCabinClass() : "")
+                + "]";
+    }
+
+    private void navigateBackToHome(HomePage homePage) {
+        if (isElementVisible(noResultsGoBack, 3)) {
+            click(noResultsGoBack);
+        } else {
+            driver.navigate().back();
+        }
+        try {
+            sleep(1000);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        if (!homePage.isHomePagePresent()) {
+            driver.navigate().back();
+        }
+    }
+
+    private void retrySearchWithNewCriteria(FlightSearchPage searchPage, HomePage homePage, int attempt) {
+        String[] route = FlightSearchConfig.getRandomRouteExcluding(
+                searchPage.getDepCityCode(), searchPage.getArrCityCode());
+        int departureDays = searchPage.getLastDepartureDays() + attempt;
+
+        System.out.println("Retrying flight search with route " + route[0] + " -> "
+                + route[1] + " and departure +" + departureDays + " days");
+
+        if (searchPage.isRoundTrip()) {
+            homePage.clickOnRoundTripOption();
+        }
+
+        homePage.clickOnFromInput();
+        if (searchPage.isRoundTrip()) {
+            searchPage.searchRoundTripFlights(route[0], route[1], departureDays,
+                    searchPage.getLastReturnDaysAfterDeparture());
+        } else {
+            searchPage.searchFlights(route[0], route[1], departureDays);
+        }
     }
 
     public boolean verifyElementsOneWay(By locator, String expectedText) {
