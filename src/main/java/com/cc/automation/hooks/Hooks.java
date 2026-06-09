@@ -9,6 +9,7 @@ import com.aventstack.extentreports.reporter.configuration.Theme;
 import com.aventstack.extentreports.reporter.configuration.ViewName;
 import com.cc.automation.base.ConfigReader;
 import com.cc.automation.utils.DriverFactory;
+import com.cc.automation.utils.RetryMechanism;
 import com.cc.automation.utils.ScreenshotUtils;
 import com.cc.automation.utils.TestDataManager;
 import io.cucumber.java.*;
@@ -139,6 +140,7 @@ public class Hooks {
     @After
     public void tearDown(Scenario scenario) {
         if (driver != null) {
+            boolean isIntermediateRetry = RetryMechanism.shouldDropFromReport(scenario.isFailed());
             try {
                 try {
                     Thread.sleep(1000);
@@ -147,25 +149,30 @@ public class Hooks {
                 }
 
                 if (test != null) {
-                    if (scenario.isFailed()) {
+                    if (isIntermediateRetry) {
+                        System.out.println("[RETRY] Dropping intermediate attempt from Extent report: "
+                                + scenario.getName());
+                        extent.removeTest(test);
+                        test = null;
+                        com.cc.automation.utils.ExtentLogger.setTest(null);
+                    } else if (scenario.isFailed()) {
                         test.fail("Scenario Failed: " + scenario.getName());
                         captureAndAttachScreenshot(scenario);
 
-                        // Update LambdaTest status as failed
                         if (isLambdaTestSession(driver)) {
                             ((JavascriptExecutor) driver).executeScript("lambda-status=failed");
                         }
                     } else {
-                        test.pass("Scenario Logged PASS:io Passed: " + scenario.getName());
-                        // Update LambdaTest status as passed
+                        test.pass("Scenario Passed: " + scenario.getName());
                         if (isLambdaTestSession(driver)) {
                             ((JavascriptExecutor) driver).executeScript("lambda-status=passed");
                         }
+                        RetryMechanism.resetAttemptTracking();
                     }
                 }
             } catch (Exception e) {
                 System.err.println("Error during teardown: " + e.getMessage());
-                if (test != null) {
+                if (test != null && !isIntermediateRetry) {
                     test.log(Status.WARNING, "Error during teardown: " + e.getMessage());
                 }
             } finally {
