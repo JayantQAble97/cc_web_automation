@@ -5,6 +5,7 @@ import com.cc.automation.pages.Flights.FlightSearchPage;
 import com.cc.automation.pages.Flights.FlightSearchResultPage;
 import com.cc.automation.utils.DriverFactory;
 import com.cc.automation.utils.ExtentLogger;
+import com.cc.automation.utils.FlightSearchConfig;
 import io.cucumber.java.PendingException;
 import io.cucumber.java.en.And;
 import io.cucumber.java.en.Given;
@@ -24,6 +25,7 @@ public class HomePageSteps {
 
     @Given("I am on the home page")
     public void i_am_on_the_home_page() {
+        flightSearch.resetSearchState();
         Assert.assertTrue("Home page is not displayed", homePage.isHomePagePresent());
     }
 
@@ -89,14 +91,15 @@ public class HomePageSteps {
 
     @And("I provide the Departure date")
     public void iProvideTheDepartureDate() {
-        flightSearch.clickOnDepartureDateField();
-        flightSearch.selectfutureDateFromCalendar(10);
+        int days = FlightSearchConfig.getOneWayDepartureDays();
+        flightSearch.selectDepartureDate(days);
+        flightSearch.setLastDepartureDays(days);
     }
 
     @And("I provide the Departure date after {int} days")
     public void iProvideTheDepartureDateInDays(int days) {
-        flightSearch.clickOnDepartureDateField();
-        flightSearch.selectfutureDateFromCalendar(days);
+        flightSearch.selectDepartureDate(days);
+        flightSearch.setLastDepartureDays(days);
     }
 
     @And("I click on Search button")
@@ -111,7 +114,8 @@ public class HomePageSteps {
 
     @Then("I should redirect to search results page")
     public void iShouldRedirectToSearchResultsPage() {
-        Assert.assertTrue("Flight Result did not comes up", flightSearchResult.isFlightSearchResultPresent());
+        Assert.assertTrue("Flight Result did not comes up",
+                flightSearchResult.waitForFlightResultsWithRetry(flightSearch, homePage));
     }
 
     @And("I click on edit button for modifying the search criteria")
@@ -121,24 +125,32 @@ public class HomePageSteps {
 
     @And("I provide departure and Return date")
     public void iProvideDepartureAndReturnDate() {
+        int depDays = FlightSearchConfig.getRoundTripDepartureDays();
+        int returnDays = FlightSearchConfig.getRoundTripReturnDaysAfterDeparture();
         flightSearch.clickOnDepartureDateField();
-        flightSearch.selectfutureDepartureAndReturnDateFromCalendar(10, 4);
+        flightSearch.selectfutureDepartureAndReturnDateFromCalendar(depDays, returnDays);
+        flightSearch.setLastDepartureDays(depDays);
+        flightSearch.setLastReturnDaysAfterDeparture(returnDays);
     }
 
     @And("I provide departure and Return date as {int} and {int}")
     public void iProvideRowndWayDate(int depDate, int returnDate) {
         flightSearch.clickOnDepartureDateField();
         flightSearch.selectfutureDepartureAndReturnDateFromCalendar(depDate, returnDate);
+        flightSearch.setLastDepartureDays(depDate);
+        flightSearch.setLastReturnDaysAfterDeparture(returnDate);
     }
 
     @And("I click on Round Trip option")
     public void iClickOnRoundTripOption() {
         homePage.clickOnRoundTripOption();
+        flightSearch.setRoundTrip(true);
     }
 
 
     @And("I select cabin class as {string} Class")
     public void iSelectCabinClassAs(String classType) {
+        flightSearch.setLastCabinClass(classType);
         flightSearch.clickOnTravelerCabinClass();
         flightSearch.selectCabinClass(classType);
         flightSearch.clickOnDoneButton();

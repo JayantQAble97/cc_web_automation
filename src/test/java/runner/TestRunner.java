@@ -1,15 +1,17 @@
 package runner;
 
+import com.cc.automation.hooks.RetryAnalyzer;
 import com.cc.automation.utils.TagManager;
-import io.cucumber.junit.Cucumber;
-import io.cucumber.junit.CucumberOptions;
-import org.junit.Rule;
-import org.junit.runner.RunWith;
+import io.cucumber.testng.AbstractTestNGCucumberTests;
+import io.cucumber.testng.CucumberOptions;
+import io.cucumber.testng.FeatureWrapper;
+import io.cucumber.testng.PickleWrapper;
+import org.testng.annotations.DataProvider;
+import org.testng.annotations.Test;
 
 import java.text.SimpleDateFormat;
 import java.util.Date;
 
-@RunWith(Cucumber.class)
 @CucumberOptions(
         features = "src/test/resources/features",
         glue = {"com.cc.automation.stepdefinitions", "com.cc.automation.hooks"},
@@ -21,15 +23,35 @@ import java.util.Date;
                 "com.cc.automation.hooks.ExtentCucumberStepListener"
         },
         monochrome = true,
-        tags = "@flights or @Hotel")
-public class TestRunner {
-    static {
-        // Set cucumber tags only - remove ExtentReports system properties that interfere
-        System.setProperty("cucumber.filter.tags", TagManager.getTags());
+        tags = "@prodsanity")
+public class TestRunner extends AbstractTestNGCucumberTests {
 
-        // Set timestamp for reports
-        String timestamp = new SimpleDateFormat("dd-MMM-yyyy_HH-mm-ss").format(new Date());
-        System.setProperty("extent.report.timestamp", timestamp);
+    static {
+        String pipelineTags = System.getProperty("cucumber.filter.tags");
+        if (pipelineTags == null || pipelineTags.isBlank()) {
+            System.setProperty("cucumber.filter.tags", TagManager.getTags());
+        }
+
+        if (System.getProperty("extent.report.timestamp") == null) {
+            String timestamp = new SimpleDateFormat("dd-MMM-yyyy_HH-mm-ss").format(new Date());
+            System.setProperty("extent.report.timestamp", timestamp);
+        }
     }
 
+    @Override
+    @DataProvider(parallel = false)
+    public Object[][] scenarios() {
+        return super.scenarios();
+    }
+
+    @Override
+    @Test(
+            groups = "cucumber",
+            description = "Runs Cucumber Scenarios",
+            dataProvider = "scenarios",
+            retryAnalyzer = RetryAnalyzer.class
+    )
+    public void runScenario(PickleWrapper pickleWrapper, FeatureWrapper featureWrapper) {
+        super.runScenario(pickleWrapper, featureWrapper);
+    }
 }

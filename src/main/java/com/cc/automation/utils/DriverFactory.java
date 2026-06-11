@@ -124,15 +124,25 @@ public class DriverFactory {
                     }
 
                     if (isHeadless) {
-                        chromeOptions.addArguments("--headless=new", "--disable-gpu", "--no-sandbox", "--disable-dev-shm-usage");
+                        chromeOptions.addArguments(
+                                "--headless=new",
+                                "--disable-gpu",
+                                "--no-sandbox",
+                                "--disable-dev-shm-usage",
+                                "--window-size=1920,1080"
+                        );
                         System.out.println("Running Chrome in Headless Mode");
                     } else {
                         System.out.println("Running Chrome in Headed Mode");
                     }
 
                     driver = new ChromeDriver(chromeOptions);
-                    // maximize for desktop runs
-                    if (!(os.equals("android") || deviceName.toLowerCase().contains("galaxy") || deviceName.toLowerCase().contains("pixel"))) {
+                    if (isHeadless) {
+                        try {
+                            driver.manage().window().setSize(new Dimension(1920, 1080));
+                        } catch (Exception ignored) {
+                        }
+                    } else if (!(os.equals("android") || deviceName.toLowerCase().contains("galaxy") || deviceName.toLowerCase().contains("pixel"))) {
                         try { driver.manage().window().maximize(); } catch (Exception ignored) {}
                     }
                     break;

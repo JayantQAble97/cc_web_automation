@@ -4,9 +4,13 @@ import com.cc.automation.base.BasePage;
 import com.cc.automation.utils.TestDataManager;
 import org.junit.Assert;
 import org.openqa.selenium.By;
+import org.openqa.selenium.TimeoutException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
+import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.WebDriverWait;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -24,9 +28,10 @@ public class HomePage extends BasePage {
     By confirmationPopupProd = By.xpath("//h4[contains(text(),'Redirecting to IDFC FIRST Bank Mobile')]");
     By confirmBtn = By.xpath("//button[contains(text(),'Confirm')]");
     By bobSelectCardPopupTitle = By.xpath("//*[@id='myModalLabel']//span");
-    By bobCardOptions = By.xpath("//div[@class='card-content-wrapper']");
-    By bobSelectCardContinueButton = By.xpath("//*[@class='btn btn-primarycontinue select_card_popup_footer']");
-    By bobSelectedCardBanner = By.xpath("//*[@class='bobpopup_btn']");
+    By bobSelectCardModal = By.xpath("//*[@id='myModalLabel' or contains(@class,'select_card_popup')]");
+    By bobCardOptions = By.xpath("//div[contains(@class,'card-content-wrapper')]");
+    By bobSelectCardContinueButton = By.xpath("//button[contains(@class,'select_card_popup_footer')]");
+    By bobSelectedCardBanner = By.xpath("//*[contains(@class,'bobpopup_btn')]");
     By fromInput = By.xpath("//input[@id='from']");
     By toInput = By.xpath("//input[@id='to']");
 
@@ -126,20 +131,72 @@ public class HomePage extends BasePage {
     // ---------------- Bobcard specific helpers (do not affect existing IDFC flows) ----------------
 
     public boolean isBobcardSelectCardPopupVisible() {
-        if (!isElementVisible(bobSelectCardPopupTitle, 5)) {
-            driver.navigate().refresh();
-            waitForElementVisible(bobSelectCardPopupTitle, 5);
-        }
-        return isElementVisible(bobSelectCardPopupTitle);
+        return isElementVisible(bobSelectCardPopupTitle, 15);
     }
 
     public String getBobcardSelectCardPopupText() {
         return getElementText(bobSelectCardPopupTitle);
     }
 
-    public void captureBobcardCardsAndSelectFirstCard() {
-        List<WebElement> cards = waitForAllElementsVisible(bobCardOptions);
+    public void handleBobcardCardSelectionOnLogin() {
+        if (isBobSelectedCardBannerVisible()) {
+            System.out.println("Bobcard card already selected on home page. Skipping card selection popup.");
+            return;
+        }
 
+        if (!waitForBobcardSelectCardPopup()) {
+            if (isBobSelectedCardBannerVisible()) {
+                System.out.println("Bobcard card banner appeared without select-card popup.");
+                return;
+            }
+            throw new AssertionError("Bobcard Select Card popup did not appear on home page after login.");
+        }
+
+        String popupText = getBobcardSelectCardPopupText();
+        if (popupText == null || !popupText.toLowerCase().contains("select your card")) {
+            throw new AssertionError("Unexpected popup text on Select Card popup: " + popupText);
+        }
+
+        captureBobcardCardsAndSelectFirstCard();
+    }
+
+    private boolean waitForBobcardSelectCardPopup() {
+        for (int attempt = 1; attempt <= 3; attempt++) {
+            if (isElementVisible(bobSelectCardPopupTitle, 10)) {
+                return true;
+            }
+            System.out.println("Bobcard select-card popup not visible yet. Attempt " + attempt + " of 3.");
+            try {
+                Thread.sleep(1000);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        return false;
+    }
+
+    public void captureBobcardCardsAndSelectFirstCard() {
+        List<WebElement> cards = waitForBobcardCardOptions();
+        if (cards.isEmpty()) {
+            throw new AssertionError("No Bobcard options found in the select-card popup.");
+        }
+
+        captureBobcardCardDetails(cards);
+        selectBobcardCardAndContinue(cards.get(0));
+        waitForBobcardCardSelectionToComplete();
+    }
+
+    private List<WebElement> waitForBobcardCardOptions() {
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        try {
+            return wait.until(ExpectedConditions.visibilityOfAllElementsLocatedBy(bobCardOptions));
+        } catch (TimeoutException e) {
+            System.out.println("Timeout waiting for Bobcard card options: " + bobCardOptions);
+            return driver.findElements(bobCardOptions);
+        }
+    }
+
+    private void captureBobcardCardDetails(List<WebElement> cards) {
         List<String> cardDetailsList = new ArrayList<>();
 
         for (int i = 0; i < cards.size(); i++) {
@@ -182,14 +239,41 @@ public class HomePage extends BasePage {
         if (!cardDetailsList.isEmpty()) {
             setScenarioData("bobcard.cardDetails", String.join(" || ", cardDetailsList));
         }
+    }
 
-        if (!cards.isEmpty()) {
-            WebElement firstCard = cards.get(0);
-            jsScrollToElement(firstCard);
-            jsClick(firstCard);
+    private void selectBobcardCardAndContinue(WebElement card) {
+        jsScrollToElement(card);
 
-            waitForElementClickable(bobSelectCardContinueButton);
-            click(bobSelectCardContinueButton);
+        List<WebElement> radioButtons = card.findElements(By.xpath(".//input[@type='radio']"));
+        if (!radioButtons.isEmpty()) {
+            WebElement radioButton = radioButtons.get(0);
+            jsScrollToElement(radioButton);
+            jsClick(radioButton);
+        } else {
+            jsClick(card);
+        }
+
+        try {
+            Thread.sleep(500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+
+        WebElement continueButton = waitForElementClickable(bobSelectCardContinueButton);
+        jsScrollToElement(continueButton);
+        jsClick(continueButton);
+    }
+
+    private void waitForBobcardCardSelectionToComplete() {
+        try {
+            WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+            wait.until(ExpectedConditions.invisibilityOfElementLocated(bobSelectCardModal));
+        } catch (TimeoutException e) {
+            System.out.println("Select-card modal still visible after clicking Continue.");
+        }
+
+        if (!isBobSelectedCardBannerVisible()) {
+            throw new AssertionError("Selected Bobcard card banner is not visible after card selection.");
         }
     }
 

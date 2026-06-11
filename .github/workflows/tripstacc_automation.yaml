@@ -79,22 +79,74 @@ stages:
         path: '$(USERPROFILE)\.m2'
 
     - powershell: |
-        if ("${{ parameters.test_tags }}" -ne "default") {
-            $tags = "${{ parameters.test_tags }}"
-        } else {
+        function Get-ReportMetadata {
+            param([string]$TagValue)
+
+            $suite = "Sanity"
+            $title = "TripStacc Sanity Automation Report_Bobcard"
+
+            if ($TagValue -match 'TC-?\d+') {
+                $testId = ([regex]::Match($TagValue, 'TC-?\d+', 'IgnoreCase')).Value.ToUpper()
+                if ($testId -notmatch '^TC-') { $testId = "TC-$($testId -replace '^TC','')" }
+                $suite = $testId
+                $title = "TripStacc $testId Automation Report_Bobcard"
+            }
+            elseif ($TagValue -match 'regression') {
+                $suite = "Regression"
+                $title = "TripStacc Regression Automation Report_Bobcard"
+            }
+            elseif ($TagValue -match 'smoke') {
+                $suite = "Smoke"
+                $title = "TripStacc Smoke Automation Report_Bobcard"
+            }
+            elseif ($TagValue -match 'prodsanity|sanity') {
+                $suite = "Sanity"
+                $title = "TripStacc Sanity Automation Report_Bobcard"
+            }
+            elseif ($TagValue -and $TagValue -ne "default" -and $TagValue -ne "@prodsanity") {
+                $cleanTag = (($TagValue -replace '@','' -split '\s+or\s+|\s+and\s+|\s+')[0]).Trim()
+                if ($cleanTag.Length -gt 0) {
+                    $suite = (Get-Culture).TextInfo.ToTitleCase($cleanTag.ToLower())
+                    $title = "TripStacc $suite Automation Report_Bobcard"
+                }
+            }
+
+            return @{ Suite = $suite; Title = $title }
+        }
+
+        $buildReason = "$(Build.Reason)"
+        $paramTags = "${{ parameters.test_tags }}"
+
+        if ($paramTags -and $paramTags -ne "default") {
+            $tags = $paramTags
+        }
+        elseif ($buildReason -eq "Schedule") {
+            $tags = "@prodsanity"
+        }
+        else {
             $tags = "@prodsanity"
         }
 
+        $meta = Get-ReportMetadata -TagValue $tags
+        $suiteName = $meta.Suite
+        $reportTitle = $meta.Title
         $ts = Get-Date -Format "dd-MMM-yyyy_HH-mm-ss"
 
         Write-Host "##vso[task.setvariable variable=TEST_TAGS]$tags"
         Write-Host "##vso[task.setvariable variable=TEST_TAGS;isOutput=true]$tags"
+        Write-Host "##vso[task.setvariable variable=SUITE_NAME;isOutput=true]$suiteName"
+        Write-Host "##vso[task.setvariable variable=REPORT_TITLE;isOutput=true]$reportTitle"
+        Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$(TEST_ENV)"
+        Write-Host "##vso[task.setvariable variable=TEST_BROWSER;isOutput=true]$(TEST_BROWSER)"
         Write-Host "##vso[task.setvariable variable=TIMESTAMP]$ts"
+        Write-Host "##vso[task.setvariable variable=TIMESTAMP;isOutput=true]$ts"
 
-        Write-Host "Environment : $(TEST_ENV)"
-        Write-Host "Browser     : $(TEST_BROWSER)"
-        Write-Host "Tags        : $tags"
-        Write-Host "Timestamp   : $ts"
+        Write-Host "Environment  : $(TEST_ENV)"
+        Write-Host "Browser      : $(TEST_BROWSER)"
+        Write-Host "Tags         : $tags"
+        Write-Host "Suite        : $suiteName"
+        Write-Host "Report Title : $reportTitle"
+        Write-Host "Timestamp    : $ts"
       name: resolveVars
       displayName: Resolve Runtime Variables
 
@@ -186,6 +238,14 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.SKIPPED_TESTS'] ]
   - name: ACTUAL_TAGS
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_TAGS'] ]
+  - name: SUITE_NAME
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.SUITE_NAME'] ]
+  - name: REPORT_TITLE
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.REPORT_TITLE'] ]
+  - name: NOTIFY_TEST_ENV
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_ENV'] ]
+  - name: NOTIFY_TEST_BROWSER
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_BROWSER'] ]
   jobs:
   - job: SendNotifications
     steps:
@@ -200,7 +260,11 @@ stages:
     - powershell: |
         # --- Package reports into ZIP ---
         $reportsPath = "$(Agent.TempDirectory)/reports"
-        $zipName = "TripStacc_Reports_$(TEST_ENV).zip"
+        $envName = "$(NOTIFY_TEST_ENV)"
+        if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
+        $suiteName = "$(SUITE_NAME)"
+        if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
+        $zipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}.zip"
         $zipPath = "$(Agent.TempDirectory)/$zipName"
 
         Write-Host "##vso[task.setvariable variable=ZIP_PATH]$zipPath"
@@ -221,6 +285,13 @@ stages:
       displayName: Package Reports
 
     - powershell: |
+        function Convert-IntSafe([string]$value, [int]$default = 0) {
+            if ([string]::IsNullOrWhiteSpace($value)) { return $default }
+            $parsed = 0
+            if ([int]::TryParse($value, [ref]$parsed)) { return $parsed }
+            return $default
+        }
+
         # --- Send Teams Notification ---
         $webhook = "$(teams-Tripstacc)"
         if ([string]::IsNullOrEmpty($webhook)) {
@@ -230,39 +301,45 @@ stages:
 
         $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
 
-        # Use actual tags from test execution
+        $envName = "$(NOTIFY_TEST_ENV)"
+        $browser = "$(NOTIFY_TEST_BROWSER)"
         $tags = "$(ACTUAL_TAGS)"
-        
-        $suiteType = "Regression"
-        if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
-        elseif ($tags -match "smoke") { $suiteType = "Smoke" }
+        $suiteName = "$(SUITE_NAME)"
+        $reportTitle = "$(REPORT_TITLE)"
 
-        # Test result counts
+        if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
+        if ([string]::IsNullOrWhiteSpace($browser)) { $browser = "$(TEST_BROWSER)" }
+        if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
+        if ([string]::IsNullOrWhiteSpace($reportTitle)) { $reportTitle = "TripStacc Sanity Automation Report_Bobcard" }
+        if ([string]::IsNullOrWhiteSpace($tags)) { $tags = "@prodsanity" }
+
         $total   = "$(TOTAL_TESTS)"
         $passed  = "$(PASSED_TESTS)"
         $failed  = "$(FAILED_TESTS)"
         $skipped = "$(SKIPPED_TESTS)"
+        $failedCount = Convert-IntSafe $failed
 
-        # Theme color: green if all passed, red if any failed
-        $themeColor = if ([int]$failed -gt 0) { "FF0000" } else { "00CC00" }
-        
+        $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
+
+        Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
+
         $message = @{
             "@type"    = "MessageCard"
-            summary    = "TripStacc Automation - $(TEST_ENV)"
+            summary    = "$reportTitle - $envName"
             themeColor = $themeColor
-            title      = "TripStacc Automation Report"
+            title      = $reportTitle
             sections   = @(@{
                 activityTitle    = "Test Execution Completed"
-                activitySubtitle = "$(TEST_ENV) | $(TEST_BROWSER) | $suiteType"
+                activitySubtitle = "$envName | $browser | $suiteName"
                 facts = @(
-                    @{ name = "Environment"; value = "$(TEST_ENV)" }
-                    @{ name = "Browser";     value = "$(TEST_BROWSER)" }
-                    @{ name = "Suite";        value = $suiteType }
+                    @{ name = "Environment"; value = $envName }
+                    @{ name = "Browser";     value = $browser }
+                    @{ name = "Suite";       value = $suiteName }
                     @{ name = "Tags";        value = $tags }
                     @{ name = "Total Tests"; value = $total }
-                    @{ name = "Passed";   value = $passed }
-                    @{ name = "Failed";   value = $failed }
-                    @{ name = "Skipped";  value = $skipped }
+                    @{ name = "Passed";      value = $passed }
+                    @{ name = "Failed";      value = $failed }
+                    @{ name = "Skipped";     value = $skipped }
                 )
                 text = "Report ZIP is attached to this email thread. If not, use the download link below."
                 markdown = $true
@@ -294,15 +371,36 @@ stages:
             return
         }
 
-        # Determine suite type
-        # Use actual tags from test execution
-        $tags = "$(ACTUAL_TAGS)"
-        
-        $suiteType = "Regression"
-        if ($tags -match "sanity|prodsanity") { $suiteType = "Sanity" }
-        elseif ($tags -match "smoke") { $suiteType = "Smoke" }
+        $excludedRecipient = "vivek.mehta@customer-capital.com"
+        $additionalRecipients = @("pragya.gupta@customer-capital.com")
+        $recipientList = @(
+            $recipients.Split(',') |
+            ForEach-Object { $_.Trim() } |
+            Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+            Where-Object { $_.ToLowerInvariant() -ne $excludedRecipient }
+        )
+        foreach ($add in $additionalRecipients) {
+            if ($recipientList -notcontains $add) {
+                $recipientList += $add
+            }
+        }
+        if ($recipientList.Count -eq 0) {
+            Write-Warning "No valid email recipients after exclusion - skipping"
+            return
+        }
 
-        # Test result counts
+        $envName = "$(NOTIFY_TEST_ENV)"
+        $browser = "$(NOTIFY_TEST_BROWSER)"
+        $tags = "$(ACTUAL_TAGS)"
+        $suiteName = "$(SUITE_NAME)"
+        $reportTitle = "$(REPORT_TITLE)"
+
+        if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
+        if ([string]::IsNullOrWhiteSpace($browser)) { $browser = "$(TEST_BROWSER)" }
+        if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
+        if ([string]::IsNullOrWhiteSpace($reportTitle)) { $reportTitle = "TripStacc Sanity Automation Report_Bobcard" }
+        if ([string]::IsNullOrWhiteSpace($tags)) { $tags = "@prodsanity" }
+
         $total   = "$(TOTAL_TESTS)"
         $passed  = "$(PASSED_TESTS)"
         $failed  = "$(FAILED_TESTS)"
@@ -312,17 +410,17 @@ stages:
         $smtpPort = [int]"$(smtp-port)"
         $from = "$(smtp-from)"
         $password = "$(smtp-password)"
-        $subject = "TripStacc $suiteType Report"
+        $subject = $reportTitle
         $zipPath = "$(ZIP_PATH)"
 
-        $body = "TripStacc Automation Report`n===========================`n`nEnvironment : $(TEST_ENV)`nBrowser     : $(TEST_BROWSER)`nSuite       : $suiteType`nTags        : $tags`n`nTest Results`n------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`nReport ZIP is attached."
+        $body = "$reportTitle`n===========================`n`nEnvironment : $envName`nBrowser     : $browser`nSuite       : $suiteName`nTags        : $tags`n`nTest Results`n------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`nReport ZIP is attached."
 
         $securePass = ConvertTo-SecureString $password -AsPlainText -Force
         $credential = New-Object System.Management.Automation.PSCredential($from, $securePass)
 
         $params = @{
             From       = $from
-            To         = $recipients.Split(',')
+            To         = $recipientList
             Subject    = $subject
             Body       = $body
             SmtpServer = $smtpServer
@@ -335,9 +433,11 @@ stages:
             $params.Attachments = $zipPath
         }
 
+        Write-Host "Email: title=$reportTitle env=$envName suite=$suiteName tags=$tags to=$($recipientList -join ',')"
+
         try {
             Send-MailMessage @params
-            Write-Host "Email sent to: $recipients"
+            Write-Host "Email sent to: $($recipientList -join ',')"
         } catch {
             Write-Warning "Email failed: $($_.Exception.Message)"
         }
