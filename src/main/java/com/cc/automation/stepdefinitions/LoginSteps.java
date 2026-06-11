@@ -54,11 +54,7 @@ public class LoginSteps {
     @Then("I should be redirected to Home page")
     public void i_should_be_redirected_to_dashboard() {
         Assert.assertTrue("Home page is not displayed", homePage.isHomePagePresent());
-        Assert.assertTrue("Bobcard Select Card popup is not visible on home page", homePage.isBobcardSelectCardPopupVisible());
-        String popupText = homePage.getBobcardSelectCardPopupText();
-        Assert.assertTrue("Unexpected popup text on Select Card popup: " + popupText, popupText != null && popupText.toLowerCase().contains("select your card"));
-        homePage.captureBobcardCardsAndSelectFirstCard();
-        Assert.assertTrue("Selected Bobcard card banner is not visible on home page", homePage.isBobSelectedCardBannerVisible());
+        homePage.handleBobcardCardSelectionOnLogin();
     }
 
     @Then("I should validate the user is logged out and redirected to login page")
