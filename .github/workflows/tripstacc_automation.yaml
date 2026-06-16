@@ -4,8 +4,8 @@ trigger: none
 pr: none
 
 schedules:
-- cron: "30 1 * * 1,3,5"
-  displayName: Mon/Wed/Fri 7 AM IST (UAT)
+- cron: "30 1 * * *"
+  displayName: Daily 7 AM IST (env selected by day of week)
   branches:
     include:
     - main
@@ -71,13 +71,16 @@ stages:
             }
             Write-Host "Scheduled run - Day: $day -> Environment: $env"
             Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$env"
         } else {
             $env = "$(TEST_ENV)"
             if ([string]::IsNullOrWhiteSpace($env)) { $env = "uat" }
             Write-Host "Manual run - Using selected environment: $env"
             Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$env"
         }
       displayName: Set Environment by Schedule Day
+      name: setEnv
 
     - task: Cache@2
       displayName: Cache Maven Repository
@@ -145,7 +148,6 @@ stages:
         Write-Host "##vso[task.setvariable variable=TEST_TAGS;isOutput=true]$tags"
         Write-Host "##vso[task.setvariable variable=SUITE_NAME;isOutput=true]$suiteName"
         Write-Host "##vso[task.setvariable variable=REPORT_TITLE;isOutput=true]$reportTitle"
-        Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$(TEST_ENV)"
         Write-Host "##vso[task.setvariable variable=TEST_BROWSER;isOutput=true]$(TEST_BROWSER)"
         Write-Host "##vso[task.setvariable variable=TIMESTAMP]$ts"
         Write-Host "##vso[task.setvariable variable=TIMESTAMP;isOutput=true]$ts"
@@ -280,7 +282,7 @@ stages:
   - name: REPORT_TITLE
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.REPORT_TITLE'] ]
   - name: NOTIFY_TEST_ENV
-    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_ENV'] ]
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['setEnv.TEST_ENV'] ]
   - name: NOTIFY_TEST_BROWSER
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_BROWSER'] ]
   jobs:
@@ -292,48 +294,7 @@ stages:
       displayName: Download Reports
       inputs:
         source: current
-        targetPath: $(Agent.TempDirectory)/reports
-
-    - powershell: |
-        # --- Package reports into ZIP ---
-        $reportsPath = "$(Agent.TempDirectory)/reports"
-        $envName = "$(NOTIFY_TEST_ENV)"
-        if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
-        $suiteName = "$(SUITE_NAME)"
-        if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
-        $zipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}.zip"
-        $zipPath = "$(Agent.TempDirectory)/$zipName"
-
-        Write-Host "##vso[task.setvariable variable=ZIP_PATH]$zipPath"
-        Write-Host "##vso[task.setvariable variable=ZIP_NAME]$zipName"
-        Write-Host "##vso[task.setvariable variable=ZIP_SIZE]0"
-        Write-Host "##vso[task.setvariable variable=HAS_VALID_REPORT]false"
-
-        if (Test-Path $reportsPath) {
-            $extentReport = Join-Path $reportsPath "ExtentReport.html"
-            $cucumberJson = Get-ChildItem $reportsPath -Recurse -Filter "cucumber.json" -ErrorAction SilentlyContinue | Select-Object -First 1
-            $hasValidReport = (Test-Path $extentReport) -and ((Get-Item $extentReport).Length -gt 2048)
-            if (-not $hasValidReport -and $cucumberJson) {
-                $hasValidReport = $cucumberJson.Length -gt 10
-            }
-
-            Write-Host "##vso[task.setvariable variable=HAS_VALID_REPORT]$hasValidReport"
-
-            if ($hasValidReport) {
-                $files = Get-ChildItem $reportsPath -Recurse -File
-                if ($files.Count -gt 0) {
-                    Compress-Archive -Path "$reportsPath\*" -DestinationPath $zipPath -Force
-                    $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-                    Write-Host "##vso[task.setvariable variable=ZIP_SIZE]$sizeMB"
-                    Write-Host "Packaged $($files.Count) files ($sizeMB MB)"
-                }
-            } else {
-                Write-Warning "Skipping ZIP - no valid ExtentReport or cucumber.json found (placeholder-only artifact)"
-            }
-        } else {
-            Write-Warning "No reports found"
-        }
-      displayName: Package Reports
+        targetPath: $(Agent.TempDirectory)/report-download
 
     - powershell: |
         function Convert-IntSafe([string]$value, [int]$default = 0) {
@@ -343,35 +304,109 @@ stages:
             return $default
         }
 
+        function Get-ReportRoot([string]$downloadRoot) {
+            if (-not (Test-Path $downloadRoot)) { return $null }
+            $extent = Get-ChildItem -Path $downloadRoot -Recurse -Filter "ExtentReport.html" -ErrorAction SilentlyContinue |
+                Where-Object { $_.Length -gt 2048 } | Select-Object -First 1
+            if ($extent) { return $extent.Directory.FullName }
+            $cucumber = Get-ChildItem -Path $downloadRoot -Recurse -Filter "cucumber.json" -ErrorAction SilentlyContinue |
+                Where-Object { $_.Length -gt 10 } | Select-Object -First 1
+            if ($cucumber) { return $cucumber.Directory.FullName }
+            return $null
+        }
+
+        function Send-SmtpReportEmail {
+            param(
+                [string[]]$RecipientList,
+                [string]$From,
+                [string]$Password,
+                [string]$SmtpServer,
+                [int]$SmtpPort,
+                [string]$Subject,
+                [string]$Body,
+                [string]$ZipPath
+            )
+
+            $mail = New-Object System.Net.Mail.MailMessage
+            $mail.From = $From
+            foreach ($recipient in $RecipientList) {
+                $mail.To.Add($recipient)
+            }
+            $mail.Subject = $Subject
+            $mail.Body = $Body
+            $mail.IsBodyHtml = $false
+            $mail.BodyEncoding = [System.Text.Encoding]::UTF8
+            $mail.SubjectEncoding = [System.Text.Encoding]::UTF8
+
+            $attachmentAdded = $false
+            if (-not [string]::IsNullOrWhiteSpace($ZipPath) -and (Test-Path $ZipPath)) {
+                $zipSizeMb = (Get-Item $ZipPath).Length / 1MB
+                if ($zipSizeMb -lt 20) {
+                    $mail.Attachments.Add((New-Object System.Net.Mail.Attachment($ZipPath)))
+                    $attachmentAdded = $true
+                    Write-Host "Email attachment added: $ZipPath ($([math]::Round($zipSizeMb, 2)) MB)"
+                } else {
+                    Write-Warning "ZIP is $([math]::Round($zipSizeMb, 2)) MB - sending email without attachment (20 MB limit)"
+                }
+            }
+
+            $smtp = New-Object System.Net.Mail.SmtpClient($SmtpServer, $SmtpPort)
+            $smtp.EnableSsl = $true
+            $smtp.Timeout = 120000
+            $smtp.Credentials = New-Object System.Net.NetworkCredential($From, $Password)
+            $smtp.Send($mail)
+            $mail.Dispose()
+            return $attachmentAdded
+        }
+
         $teamsSent = $false
         $emailSent = $false
+        $downloadRoot = "$(Agent.TempDirectory)/report-download"
+        $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
+
+        $envName = "$(NOTIFY_TEST_ENV)"
+        $browser = "$(NOTIFY_TEST_BROWSER)"
+        $tags = "$(ACTUAL_TAGS)"
+        $suiteName = "$(SUITE_NAME)"
+        $reportTitle = "$(REPORT_TITLE)"
+
+        if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
+        if ([string]::IsNullOrWhiteSpace($browser)) { $browser = "$(TEST_BROWSER)" }
+        if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
+        if ([string]::IsNullOrWhiteSpace($reportTitle)) { $reportTitle = "TripStacc Sanity Automation Report_Bobcard" }
+        if ([string]::IsNullOrWhiteSpace($tags)) { $tags = "@prodsanity" }
+
+        $total   = "$(TOTAL_TESTS)"
+        $passed  = "$(PASSED_TESTS)"
+        $failed  = "$(FAILED_TESTS)"
+        $skipped = "$(SKIPPED_TESTS)"
+        $failedCount = Convert-IntSafe $failed
+
+        # --- Package reports into ZIP (search nested artifact folders) ---
+        $zipPath = $null
+        $reportRoot = Get-ReportRoot $downloadRoot
+        if ($reportRoot) {
+            $zipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}.zip"
+            $zipPath = Join-Path $env:AGENT_TEMPDIRECTORY $zipName
+            if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+            Compress-Archive -Path (Join-Path $reportRoot "*") -DestinationPath $zipPath -Force
+            $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+            Write-Host "Packaged report ZIP from $reportRoot ($sizeMB MB)"
+        } else {
+            Write-Warning "Could not locate ExtentReport.html or cucumber.json under $downloadRoot"
+        }
 
         # --- Send Teams Notification ---
         $webhook = "$(teams-Tripstacc)"
         if ([string]::IsNullOrEmpty($webhook)) {
             Write-Warning "Teams webhook not configured (teams-Tripstacc) - skipping Teams"
         } else {
-            $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
-
-            $envName = "$(NOTIFY_TEST_ENV)"
-            $browser = "$(NOTIFY_TEST_BROWSER)"
-            $tags = "$(ACTUAL_TAGS)"
-            $suiteName = "$(SUITE_NAME)"
-            $reportTitle = "$(REPORT_TITLE)"
-
-            if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
-            if ([string]::IsNullOrWhiteSpace($browser)) { $browser = "$(TEST_BROWSER)" }
-            if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
-            if ([string]::IsNullOrWhiteSpace($reportTitle)) { $reportTitle = "TripStacc Sanity Automation Report_Bobcard" }
-            if ([string]::IsNullOrWhiteSpace($tags)) { $tags = "@prodsanity" }
-
-            $total   = "$(TOTAL_TESTS)"
-            $passed  = "$(PASSED_TESTS)"
-            $failed  = "$(FAILED_TESTS)"
-            $skipped = "$(SKIPPED_TESTS)"
-            $failedCount = Convert-IntSafe $failed
-
             $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
+            $teamsAttachmentText = if ($zipPath -and (Test-Path $zipPath)) {
+                "Report ZIP is attached to the email notification. If not received, use the download link below."
+            } else {
+                "Download the report from the pipeline artifacts link below."
+            }
 
             Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
 
@@ -393,7 +428,7 @@ stages:
                         @{ name = "Failed";      value = $failed }
                         @{ name = "Skipped";     value = $skipped }
                     )
-                    text = "Report ZIP is attached to the email notification. If not received, use the download link below."
+                    text = $teamsAttachmentText
                     markdown = $true
                 })
                 potentialAction = @(
@@ -416,7 +451,7 @@ stages:
             }
         }
 
-        # --- Send Email via Gmail SMTP ---
+        # --- Send Email via SMTP ---
         $recipients = "$(email-recipients)"
         $smtpServer = "$(smtp-server)"
         $smtpPortRaw = "$(smtp-port)"
@@ -449,27 +484,11 @@ stages:
                     $recipientList += $add
                 }
             }
+
             if ($recipientList.Count -eq 0) {
                 Write-Warning "No valid email recipients after exclusion - skipping email"
             }
             else {
-                $envName = "$(NOTIFY_TEST_ENV)"
-                $browser = "$(NOTIFY_TEST_BROWSER)"
-                $tags = "$(ACTUAL_TAGS)"
-                $suiteName = "$(SUITE_NAME)"
-                $reportTitle = "$(REPORT_TITLE)"
-
-                if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
-                if ([string]::IsNullOrWhiteSpace($browser)) { $browser = "$(TEST_BROWSER)" }
-                if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
-                if ([string]::IsNullOrWhiteSpace($reportTitle)) { $reportTitle = "TripStacc Sanity Automation Report_Bobcard" }
-                if ([string]::IsNullOrWhiteSpace($tags)) { $tags = "@prodsanity" }
-
-                $total   = "$(TOTAL_TESTS)"
-                $passed  = "$(PASSED_TESTS)"
-                $failed  = "$(FAILED_TESTS)"
-                $skipped = "$(SKIPPED_TESTS)"
-
                 $smtpPort = 587
                 if (-not [string]::IsNullOrWhiteSpace($smtpPortRaw)) {
                     $parsedPort = 0
@@ -478,55 +497,65 @@ stages:
                     }
                 }
 
-                $subject = $reportTitle
-                $zipPath = "$(ZIP_PATH)"
-                $zipAttached = (Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0
-                $attachmentNote = if ($zipAttached) {
-                    "Report ZIP is attached."
+                $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
+                    "Report ZIP is attached to this email."
                 } else {
-                    "Report ZIP was not attached because test execution did not produce valid reports. Download artifacts from the pipeline run if available."
+                    "Report ZIP could not be attached. Download from pipeline artifacts: $pipelineUrl"
                 }
 
-                $body = "$reportTitle`n===========================`n`nEnvironment : $envName`nBrowser     : $browser`nSuite       : $suiteName`nTags        : $tags`n`nTest Results (unique scenarios)`n-------------------------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`n$attachmentNote"
+                $body = @(
+                    $reportTitle
+                    "==========================="
+                    ""
+                    "Environment : $envName"
+                    "Browser     : $browser"
+                    "Suite       : $suiteName"
+                    "Tags        : $tags"
+                    ""
+                    "Test Results (unique scenarios)"
+                    "-------------------------------"
+                    "Total Tests : $total"
+                    "Passed      : $passed"
+                    "Failed      : $failed"
+                    "Skipped     : $skipped"
+                    ""
+                    $attachmentNote
+                    ""
+                    "Pipeline artifacts: $pipelineUrl"
+                ) -join [Environment]::NewLine
 
                 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
-                $securePass = ConvertTo-SecureString $password -AsPlainText -Force
-                $credential = New-Object System.Management.Automation.PSCredential($from, $securePass)
-
-                $params = @{
-                    From       = $from
-                    To         = $recipientList
-                    Subject    = $subject
-                    Body       = $body
-                    SmtpServer = $smtpServer
-                    Port       = $smtpPort
-                    UseSsl     = $true
-                    Credential = $credential
-                }
-
-                if ((Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0) {
-                    $params.Attachments = $zipPath
-                }
-
-                Write-Host "Email: title=$reportTitle env=$envName suite=$suiteName tags=$tags to=$($recipientList -join ',') via $smtpServer`:$smtpPort"
+                Write-Host "Sending email to: $($recipientList -join ', ') via ${smtpServer}:${smtpPort}"
 
                 try {
-                    Send-MailMessage @params
-                    Write-Host "Email sent to: $($recipientList -join ',')"
+                    $attached = Send-SmtpReportEmail `
+                        -RecipientList $recipientList `
+                        -From $from `
+                        -Password $password `
+                        -SmtpServer $smtpServer `
+                        -SmtpPort $smtpPort `
+                        -Subject $reportTitle `
+                        -Body $body `
+                        -ZipPath $zipPath
+                    Write-Host "Email sent successfully (attachment=$attached)"
                     $emailSent = $true
                 } catch {
-                    Write-Warning "Email failed: $($_.Exception.Message)"
+                    $errorText = $_.Exception.Message
                     if ($_.Exception.InnerException) {
-                        Write-Warning "Inner exception: $($_.Exception.InnerException.Message)"
+                        $errorText = "$errorText | Inner: $($_.Exception.InnerException.Message)"
                     }
+                    Write-Warning "Email failed: $errorText"
+                    Write-Host "##vso[task.logissue type=error]Email notification failed: $errorText"
                 }
             }
         }
 
         Write-Host "Notification summary: Teams=$teamsSent Email=$emailSent"
+        if (-not $emailSent) {
+            Write-Host "##vso[task.logissue type=warning]Email was not sent. Check notification-settings and Send Notifications step logs."
+        }
         if (-not $teamsSent -and -not $emailSent) {
             Write-Warning "No notifications were sent. Verify notification-settings variable group values."
         }
-      displayName: Send Teams and Email Notifications
+      displayName: Package Reports and Send Notifications
       condition: always()
-      continueOnError: true
