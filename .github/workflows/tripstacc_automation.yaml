@@ -59,15 +59,24 @@ stages:
       displayName: Verify Java and Maven
 
     - powershell: |
-        # Override environment based on day of week for scheduled runs
-        $day = (Get-Date).DayOfWeek
-        switch ($day) {
-            { $_ -in 'Monday','Wednesday','Friday' } { $env = "uat" }
-            { $_ -in 'Tuesday','Thursday','Saturday' } { $env = "qa" }
-            'Sunday' { $env = "prod" }
+        # Scheduled runs: pick environment by day of week.
+        # Manual runs: keep the environment selected in the Run pipeline dialog.
+        $buildReason = "$(Build.Reason)"
+        if ($buildReason -eq "Schedule") {
+            $day = (Get-Date).DayOfWeek
+            switch ($day) {
+                { $_ -in 'Monday','Wednesday','Friday' } { $env = "uat" }
+                { $_ -in 'Tuesday','Thursday','Saturday' } { $env = "qa" }
+                'Sunday' { $env = "prod" }
+            }
+            Write-Host "Scheduled run - Day: $day -> Environment: $env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
+        } else {
+            $env = "$(TEST_ENV)"
+            if ([string]::IsNullOrWhiteSpace($env)) { $env = "uat" }
+            Write-Host "Manual run - Using selected environment: $env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
         }
-        Write-Host "Day: $day -> Environment: $env"
-        Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
       displayName: Set Environment by Schedule Day
 
     - task: Cache@2
@@ -191,6 +200,15 @@ stages:
         testResultsFormat: JUnit
         testResultsFiles: target/cucumber-reports/cucumber-summary.xml
         failTaskOnFailedTests: false
+
+    - powershell: |
+        if (-not (Test-Path "reports")) {
+            Write-Warning "reports folder not found - creating placeholder so artifact publish can proceed"
+            New-Item -ItemType Directory -Path "reports" -Force | Out-Null
+            Set-Content -Path "reports\execution-failed.txt" -Value "Test execution did not produce reports. Check Execute Tests logs."
+        }
+      displayName: Ensure Reports Folder Exists
+      condition: always()
 
     - task: PublishPipelineArtifact@1
       displayName: Publish Test Reports
