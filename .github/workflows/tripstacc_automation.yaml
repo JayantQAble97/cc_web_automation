@@ -216,12 +216,13 @@ stages:
 
         if (-not $hasExtent -and -not $hasCucumberJson) {
             Write-Warning "No test reports found - creating pipeline status note"
-            Set-Content -Path "reports\pipeline-status.txt" -Value @"
-Test execution did not produce reports.
-Possible causes: job timeout, Maven crash, or tests never started.
-Check the Execute Tests step logs for details.
-Build: $(Build.BuildId) | Environment: $(TEST_ENV) | Tags: $(TEST_TAGS)
-"@
+            $statusMessage = @(
+                "Test execution did not produce reports."
+                "Possible causes: job timeout, Maven crash, or tests never started."
+                "Check the Execute Tests step logs for details."
+                "Build: $(Build.BuildId) | Environment: $(TEST_ENV) | Tags: $(TEST_TAGS)"
+            ) -join [Environment]::NewLine
+            Set-Content -Path "reports\pipeline-status.txt" -Value $statusMessage
         } elseif ($hasExtent -and $extentSize -lt 1024) {
             Write-Warning "ExtentReport.html exists but is very small ($extentSize bytes) - run may have been interrupted"
         } else {
@@ -479,8 +480,14 @@ Build: $(Build.BuildId) | Environment: $(TEST_ENV) | Tags: $(TEST_TAGS)
 
                 $subject = $reportTitle
                 $zipPath = "$(ZIP_PATH)"
+                $zipAttached = (Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0
+                $attachmentNote = if ($zipAttached) {
+                    "Report ZIP is attached."
+                } else {
+                    "Report ZIP was not attached because test execution did not produce valid reports. Download artifacts from the pipeline run if available."
+                }
 
-                $body = "$reportTitle`n===========================`n`nEnvironment : $envName`nBrowser     : $browser`nSuite       : $suiteName`nTags        : $tags`n`nTest Results (unique scenarios)`n-------------------------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`n$(if ((Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0) { 'Report ZIP is attached.' } else { 'Report ZIP was not attached because test execution did not produce valid reports. Download artifacts from the pipeline run if available.' })"
+                $body = "$reportTitle`n===========================`n`nEnvironment : $envName`nBrowser     : $browser`nSuite       : $suiteName`nTags        : $tags`n`nTest Results (unique scenarios)`n-------------------------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`n$attachmentNote"
 
                 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
                 $securePass = ConvertTo-SecureString $password -AsPlainText -Force
