@@ -74,6 +74,8 @@ public class Hooks {
     @Before
     public void setUp(Scenario scenario) {
         try {
+            RetryMechanism.resetAttemptTracking();
+
             // Environment setup
             String env = ConfigReader.get("env");
             if (env == null || env.isEmpty()) {

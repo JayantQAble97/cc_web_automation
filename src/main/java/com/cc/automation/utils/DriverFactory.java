@@ -116,7 +116,11 @@ public class DriverFactory {
                     ChromeOptions chromeOptions = new ChromeOptions();
                     chromeOptions.setExperimentalOption("prefs", chromePrefs);
 
-                    if (os.equals("android") || deviceName.toLowerCase().contains("galaxy") || deviceName.toLowerCase().contains("pixel")) {
+                    boolean isMobileEmulation = os.equals("android")
+                            || deviceName.toLowerCase().contains("galaxy")
+                            || deviceName.toLowerCase().contains("pixel");
+
+                    if (isMobileEmulation) {
                         System.out.println("Launching Chrome in Mobile Emulation Mode for device: " + deviceName);
                         Map<String, String> mobileEmulation = new HashMap<>();
                         mobileEmulation.put("deviceName", deviceName);
@@ -128,16 +132,23 @@ public class DriverFactory {
                                 "--headless=new",
                                 "--disable-gpu",
                                 "--no-sandbox",
-                                "--disable-dev-shm-usage",
-                                "--window-size=1920,1080"
+                                "--disable-dev-shm-usage"
                         );
+                        if (!isMobileEmulation) {
+                            chromeOptions.addArguments("--window-size=1920,1080");
+                        }
                         System.out.println("Running Chrome in Headless Mode");
                     } else {
                         System.out.println("Running Chrome in Headed Mode");
                     }
 
                     driver = new ChromeDriver(chromeOptions);
-                    if (isHeadless) {
+                    if (isHeadless && isMobileEmulation) {
+                        try {
+                            driver.manage().window().setSize(new Dimension(412, 846));
+                        } catch (Exception ignored) {
+                        }
+                    } else if (isHeadless) {
                         try {
                             driver.manage().window().setSize(new Dimension(1920, 1080));
                         } catch (Exception ignored) {
