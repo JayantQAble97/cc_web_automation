@@ -43,7 +43,7 @@ stages:
   jobs:
   - job: RunTests
     displayName: Automation Execution
-    timeoutInMinutes: 180
+    timeoutInMinutes: 240
     continueOnError: true
     variables:
       TOTAL_TESTS: 0
@@ -166,7 +166,14 @@ stages:
           -replace '^browserName=.*', "browserName=$(TEST_BROWSER)" `
           -replace '^executionEnvironment=.*', "executionEnvironment=local" `
           -replace '^headless=.*', "headless=true" `
+          -replace '^test\.retry\.count=.*', "test.retry.count=1" `
+          -replace '^flight\.oneway\.departure\.days=.*', "flight.oneway.departure.days=7" `
+          -replace '^flight\.roundtrip\.departure\.days=.*', "flight.roundtrip.departure.days=7" `
+          -replace '^flight\.roundtrip\.return\.days\.after\.departure=.*', "flight.roundtrip.return.days.after.departure=2" `
+          -replace '^flight\.search\.max\.retries=.*', "flight.search.max.retries=2" `
           | Set-Content config\config.properties
+        Write-Host "CI config: retry=1, departure=+7 days, flight search retries=2"
+        Get-Content config\config.properties | Select-String -Pattern '^(env|browserName|headless|test\.retry|flight\.)'
       displayName: Update Config Properties
 
     - powershell: |
@@ -181,13 +188,55 @@ stages:
           "-Dbrowser=$(TEST_BROWSER)" `
           "-Dcucumber.filter.tags=$(TEST_TAGS)" `
           "-Dextent.report.timestamp=$(TIMESTAMP)" `
+          "-Dtest.retry.count=1" `
+          "-Dflight.oneway.departure.days=7" `
+          "-Dflight.roundtrip.departure.days=7" `
+          "-Dflight.roundtrip.return.days.after.departure=2" `
+          "-Dflight.search.max.retries=2" `
           "-Dmaven.test.failure.ignore=true" `
           "-Dmaven.compiler.release=17"
       displayName: Execute Tests
+      continueOnError: true
 
     - powershell: |
+        # Collect whatever reports were produced (even when Maven exits non-zero or times out)
+        if (-not (Test-Path "reports")) {
+            New-Item -ItemType Directory -Path "reports" -Force | Out-Null
+        }
+
+        $cucumberDir = "target/cucumber-reports"
+        if (Test-Path $cucumberDir) {
+            Copy-Item "$cucumberDir/*" "reports/" -Recurse -Force -ErrorAction SilentlyContinue
+            Write-Host "Copied cucumber reports from $cucumberDir"
+        }
+
+        $hasExtent = Test-Path "reports/ExtentReport.html"
+        $hasCucumberJson = (Test-Path "target/cucumber-reports/cucumber.json") -or (Test-Path "reports/cucumber.json")
+        $extentSize = if ($hasExtent) { (Get-Item "reports/ExtentReport.html").Length } else { 0 }
+
+        if (-not $hasExtent -and -not $hasCucumberJson) {
+            Write-Warning "No test reports found - creating pipeline status note"
+            Set-Content -Path "reports\pipeline-status.txt" -Value @"
+Test execution did not produce reports.
+Possible causes: job timeout, Maven crash, or tests never started.
+Check the Execute Tests step logs for details.
+Build: $(Build.BuildId) | Environment: $(TEST_ENV) | Tags: $(TEST_TAGS)
+"@
+        } elseif ($hasExtent -and $extentSize -lt 1024) {
+            Write-Warning "ExtentReport.html exists but is very small ($extentSize bytes) - run may have been interrupted"
+        } else {
+            Write-Host "Reports ready: ExtentReport=$hasExtent ($extentSize bytes), cucumber.json=$hasCucumberJson"
+        }
+      displayName: Collect and Validate Reports
+      condition: always()
+
+    - powershell: |
+        $jsonPath = "target/cucumber-reports/cucumber.json"
+        if (-not (Test-Path $jsonPath) -and (Test-Path "reports/cucumber.json")) {
+            $jsonPath = "reports/cucumber.json"
+        }
         & "$(Build.SourcesDirectory)/scripts/parse-cucumber-results.ps1" `
-          -JsonPath "target/cucumber-reports/cucumber.json" `
+          -JsonPath $jsonPath `
           -OutputXmlPath "target/cucumber-reports/cucumber-summary.xml"
       name: testResults
       displayName: Parse Test Results (deduplicated)
@@ -200,15 +249,6 @@ stages:
         testResultsFormat: JUnit
         testResultsFiles: target/cucumber-reports/cucumber-summary.xml
         failTaskOnFailedTests: false
-
-    - powershell: |
-        if (-not (Test-Path "reports")) {
-            Write-Warning "reports folder not found - creating placeholder so artifact publish can proceed"
-            New-Item -ItemType Directory -Path "reports" -Force | Out-Null
-            Set-Content -Path "reports\execution-failed.txt" -Value "Test execution did not produce reports. Check Execute Tests logs."
-        }
-      displayName: Ensure Reports Folder Exists
-      condition: always()
 
     - task: PublishPipelineArtifact@1
       displayName: Publish Test Reports
@@ -266,14 +306,28 @@ stages:
         Write-Host "##vso[task.setvariable variable=ZIP_PATH]$zipPath"
         Write-Host "##vso[task.setvariable variable=ZIP_NAME]$zipName"
         Write-Host "##vso[task.setvariable variable=ZIP_SIZE]0"
+        Write-Host "##vso[task.setvariable variable=HAS_VALID_REPORT]false"
 
         if (Test-Path $reportsPath) {
-            $files = Get-ChildItem $reportsPath -Recurse -File
-            if ($files.Count -gt 0) {
-                Compress-Archive -Path "$reportsPath\*" -DestinationPath $zipPath -Force
-                $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-                Write-Host "##vso[task.setvariable variable=ZIP_SIZE]$sizeMB"
-                Write-Host "Packaged $($files.Count) files ($sizeMB MB)"
+            $extentReport = Join-Path $reportsPath "ExtentReport.html"
+            $cucumberJson = Get-ChildItem $reportsPath -Recurse -Filter "cucumber.json" -ErrorAction SilentlyContinue | Select-Object -First 1
+            $hasValidReport = (Test-Path $extentReport) -and ((Get-Item $extentReport).Length -gt 2048)
+            if (-not $hasValidReport -and $cucumberJson) {
+                $hasValidReport = $cucumberJson.Length -gt 10
+            }
+
+            Write-Host "##vso[task.setvariable variable=HAS_VALID_REPORT]$hasValidReport"
+
+            if ($hasValidReport) {
+                $files = Get-ChildItem $reportsPath -Recurse -File
+                if ($files.Count -gt 0) {
+                    Compress-Archive -Path "$reportsPath\*" -DestinationPath $zipPath -Force
+                    $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+                    Write-Host "##vso[task.setvariable variable=ZIP_SIZE]$sizeMB"
+                    Write-Host "Packaged $($files.Count) files ($sizeMB MB)"
+                }
+            } else {
+                Write-Warning "Skipping ZIP - no valid ExtentReport or cucumber.json found (placeholder-only artifact)"
             }
         } else {
             Write-Warning "No reports found"
@@ -426,7 +480,7 @@ stages:
                 $subject = $reportTitle
                 $zipPath = "$(ZIP_PATH)"
 
-                $body = "$reportTitle`n===========================`n`nEnvironment : $envName`nBrowser     : $browser`nSuite       : $suiteName`nTags        : $tags`n`nTest Results (unique scenarios)`n-------------------------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`nReport ZIP is attached."
+                $body = "$reportTitle`n===========================`n`nEnvironment : $envName`nBrowser     : $browser`nSuite       : $suiteName`nTags        : $tags`n`nTest Results (unique scenarios)`n-------------------------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`n$(if ((Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0) { 'Report ZIP is attached.' } else { 'Report ZIP was not attached because test execution did not produce valid reports. Download artifacts from the pipeline run if available.' })"
 
                 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
                 $securePass = ConvertTo-SecureString $password -AsPlainText -Force

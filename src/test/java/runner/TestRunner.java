@@ -49,7 +49,8 @@ public class TestRunner extends AbstractTestNGCucumberTests {
             groups = "cucumber",
             description = "Runs Cucumber Scenarios",
             dataProvider = "scenarios",
-            retryAnalyzer = RetryAnalyzer.class
+            retryAnalyzer = RetryAnalyzer.class,
+            timeOut = 600000
     )
     public void runScenario(PickleWrapper pickleWrapper, FeatureWrapper featureWrapper) {
         super.runScenario(pickleWrapper, featureWrapper);

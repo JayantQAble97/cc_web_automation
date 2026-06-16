@@ -179,6 +179,13 @@ public class Hooks {
                 }
             } finally {
                 try {
+                    if (extent != null) {
+                        extent.flush();
+                    }
+                } catch (Exception flushEx) {
+                    System.err.println("Error flushing extent report: " + flushEx.getMessage());
+                }
+                try {
                     DriverFactory.quitDriver();
                 } catch (Exception e) {
                     System.err.println("Error closing driver: " + e.getMessage());

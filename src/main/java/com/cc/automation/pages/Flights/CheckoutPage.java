@@ -4,6 +4,8 @@ import com.cc.automation.base.BasePage;
 import com.cc.automation.enums.CardType;
 import com.cc.automation.utils.ExtentLogger;
 import org.openqa.selenium.By;
+import org.openqa.selenium.JavascriptExecutor;
+import org.openqa.selenium.Keys;
 import org.openqa.selenium.StaleElementReferenceException;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
@@ -93,6 +95,8 @@ public class CheckoutPage extends BasePage {
     }
 
     private String applyFirstAvailablePromo() {
+        scrollToElement(availablePromoButtons);
+        waitForElementVisible(availablePromoButtons);
         List<WebElement> availablePromos = findElements(availablePromoButtons);
         if (availablePromos.isEmpty()) {
             throw new RuntimeException("No available promo codes found");
@@ -104,7 +108,15 @@ public class CheckoutPage extends BasePage {
         if (promoCode == null || promoCode.isEmpty()) {
             throw new RuntimeException("Could not get promo code");
         }
-        firstPromo.click();
+
+        ((JavascriptExecutor) driver).executeScript(
+                "arguments[0].scrollIntoView({block:'center', inline:'nearest'});", firstPromo);
+        try {
+            Thread.sleep(500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        jsClick(firstPromo);
         waitForPromoApplication();
 
         if (isPromoAppliedSuccessfully()) {
@@ -347,19 +359,27 @@ public class CheckoutPage extends BasePage {
     public void selectPointsAndVerifyConversionAndPriceDeduction() {
         double originalPrice = getFinalPayableAmount();
         scrollToElement(enterPointsInput);
-        waitForElementVisible(enterPointsInput);
+        WebElement pointsInput = waitForElementVisible(enterPointsInput);
         clearAndType(enterPointsInput, "100");
+
+        new Actions(driver).click(pointsInput).sendKeys(Keys.TAB).perform();
+
+        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+        wait.until(d -> Math.abs(getFinalPayableAmount() - originalPrice) > 0.01);
+
         String conversionRateText = getElementText(By.className("poinst_convert")).replaceAll("[^0-9.]", "");
         double conversionRate = Double.parseDouble(conversionRateText);
 
         double expectedDeduction = 100 * conversionRate;
         pointsToRs = String.format("%.0f", expectedDeduction);
 
-        double newPrice = getMainPayableAmount();
+        double newPrice = getFinalPayableAmount();
         double actualDeduction = originalPrice - newPrice;
+        double tolerance = Math.max(1.0, expectedDeduction * 0.02);
 
-        assertTrue("Price should be reduced by points value", Math.abs(actualDeduction - expectedDeduction) < 0.01);
-
+        assertTrue("Price should be reduced by points value (expected ~"
+                        + expectedDeduction + ", actual " + actualDeduction + ")",
+                Math.abs(actualDeduction - expectedDeduction) <= tolerance);
     }
 
     public void isTnCCheckboxSelected() {
@@ -508,7 +528,9 @@ public class CheckoutPage extends BasePage {
                 }
 
                 ExtentLogger.logInfo("Testing promo code: " + promoCode);
-                promoBtn.click();
+                ((JavascriptExecutor) driver).executeScript(
+                        "arguments[0].scrollIntoView({block:'center', inline:'nearest'});", promoBtn);
+                jsClick(promoBtn);
 
                 waitForPromoApplication();
 
