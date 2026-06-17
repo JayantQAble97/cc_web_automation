@@ -287,6 +287,7 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_BROWSER'] ]
   jobs:
   - job: SendNotifications
+    timeoutInMinutes: 15
     steps:
     - checkout: none
 
@@ -315,6 +316,35 @@ stages:
             return $null
         }
 
+        function Build-EmailReportZip {
+            param(
+                [string]$ReportRoot,
+                [string]$ZipPath
+            )
+
+            $staging = Join-Path $env:AGENT_TEMPDIRECTORY "email-report-staging"
+            if (Test-Path $staging) { Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue }
+            New-Item -ItemType Directory -Path $staging -Force | Out-Null
+
+            $extent = Join-Path $ReportRoot "ExtentReport.html"
+            if (Test-Path $extent) {
+                Copy-Item $extent -Destination $staging -Force
+            }
+
+            Get-ChildItem -Path $ReportRoot -File -ErrorAction SilentlyContinue |
+                Where-Object { $_.Name -match '^(cucumber.*\.(json|xml)|pipeline-status\.txt)$' } |
+                ForEach-Object { Copy-Item $_.FullName -Destination $staging -Force }
+
+            if (-not (Get-ChildItem $staging -File)) {
+                return $false
+            }
+
+            if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force -ErrorAction SilentlyContinue }
+            Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $ZipPath -Force
+            Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
+            return $true
+        }
+
         function Send-SmtpReportEmail {
             param(
                 [string[]]$RecipientList,
@@ -324,7 +354,9 @@ stages:
                 [int]$SmtpPort,
                 [string]$Subject,
                 [string]$Body,
-                [string]$ZipPath
+                [string]$ZipPath,
+                [switch]$IncludeAttachment,
+                [int]$TimeoutMs = 600000
             )
 
             $mail = New-Object System.Net.Mail.MailMessage
@@ -339,30 +371,69 @@ stages:
             $mail.SubjectEncoding = [System.Text.Encoding]::UTF8
 
             $attachmentAdded = $false
-            if (-not [string]::IsNullOrWhiteSpace($ZipPath) -and (Test-Path $ZipPath)) {
+            if ($IncludeAttachment -and -not [string]::IsNullOrWhiteSpace($ZipPath) -and (Test-Path $ZipPath)) {
                 $zipSizeMb = (Get-Item $ZipPath).Length / 1MB
-                if ($zipSizeMb -lt 20) {
-                    $mail.Attachments.Add((New-Object System.Net.Mail.Attachment($ZipPath)))
+                if ($zipSizeMb -lt 15) {
+                    $attachment = New-Object System.Net.Mail.Attachment($ZipPath)
+                    $mail.Attachments.Add($attachment)
                     $attachmentAdded = $true
                     Write-Host "Email attachment added: $ZipPath ($([math]::Round($zipSizeMb, 2)) MB)"
                 } else {
-                    Write-Warning "ZIP is $([math]::Round($zipSizeMb, 2)) MB - sending email without attachment (20 MB limit)"
+                    Write-Warning "ZIP is $([math]::Round($zipSizeMb, 2)) MB - skipping attachment for this attempt"
                 }
             }
 
             $smtp = New-Object System.Net.Mail.SmtpClient($SmtpServer, $SmtpPort)
             $smtp.EnableSsl = $true
-            $smtp.Timeout = 120000
+            $smtp.Timeout = $TimeoutMs
             $smtp.Credentials = New-Object System.Net.NetworkCredential($From, $Password)
-            $smtp.Send($mail)
-            $mail.Dispose()
+            try {
+                $smtp.Send($mail)
+            } finally {
+                foreach ($att in @($mail.Attachments)) { $att.Dispose() }
+                $mail.Dispose()
+                $smtp.Dispose()
+            }
             return $attachmentAdded
+        }
+
+        function New-ReportEmailBody {
+            param(
+                [string]$ReportTitle,
+                [string]$EnvName,
+                [string]$Browser,
+                [string]$SuiteName,
+                [string]$Tags,
+                [string]$Total,
+                [string]$Passed,
+                [string]$Failed,
+                [string]$Skipped,
+                [string]$AttachmentNote
+            )
+
+            return @(
+                $ReportTitle
+                "==========================="
+                ""
+                "Environment : $EnvName"
+                "Browser     : $Browser"
+                "Suite       : $SuiteName"
+                "Tags        : $Tags"
+                ""
+                "Test Results (unique scenarios)"
+                "-------------------------------"
+                "Total Tests : $Total"
+                "Passed      : $Passed"
+                "Failed      : $Failed"
+                "Skipped     : $Skipped"
+                ""
+                $AttachmentNote
+            ) -join [Environment]::NewLine
         }
 
         $teamsSent = $false
         $emailSent = $false
         $downloadRoot = "$(Agent.TempDirectory)/report-download"
-        $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
 
         $envName = "$(NOTIFY_TEST_ENV)"
         $browser = "$(NOTIFY_TEST_BROWSER)"
@@ -382,16 +453,19 @@ stages:
         $skipped = "$(SKIPPED_TESTS)"
         $failedCount = Convert-IntSafe $failed
 
-        # --- Package reports into ZIP (search nested artifact folders) ---
+        # --- Package lightweight ZIP for email (ExtentReport + cucumber files, no screenshots) ---
         $zipPath = $null
         $reportRoot = Get-ReportRoot $downloadRoot
         if ($reportRoot) {
             $zipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}.zip"
             $zipPath = Join-Path $env:AGENT_TEMPDIRECTORY $zipName
-            if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-            Compress-Archive -Path (Join-Path $reportRoot "*") -DestinationPath $zipPath -Force
-            $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-            Write-Host "Packaged report ZIP from $reportRoot ($sizeMB MB)"
+            if (Build-EmailReportZip -ReportRoot $reportRoot -ZipPath $zipPath) {
+                $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+                Write-Host "Packaged email report ZIP from $reportRoot ($sizeMB MB, screenshots excluded)"
+            } else {
+                Write-Warning "Could not build email ZIP from $reportRoot"
+                $zipPath = $null
+            }
         } else {
             Write-Warning "Could not locate ExtentReport.html or cucumber.json under $downloadRoot"
         }
@@ -403,9 +477,9 @@ stages:
         } else {
             $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
             $teamsAttachmentText = if ($zipPath -and (Test-Path $zipPath)) {
-                "Report ZIP is attached to the email notification. If not received, use the download link below."
+                "Report ZIP is attached to the email notification."
             } else {
-                "Download the report from the pipeline artifacts link below."
+                "Report ZIP attachment is not available in this run."
             }
 
             Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
@@ -431,13 +505,6 @@ stages:
                     text = $teamsAttachmentText
                     markdown = $true
                 })
-                potentialAction = @(
-                    @{
-                        "@type"  = "OpenUri"
-                        name     = "Download Report"
-                        targets  = @(@{ os = "default"; uri = $pipelineUrl })
-                    }
-                )
             }
 
             try {
@@ -498,31 +565,22 @@ stages:
                 }
 
                 $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
-                    "Report ZIP is attached to this email."
+                    "Report ZIP (ExtentReport + summary files) is attached to this email."
                 } else {
-                    "Report ZIP could not be attached. Download from pipeline artifacts: $pipelineUrl"
+                    "Report ZIP could not be attached in this run."
                 }
 
-                $body = @(
-                    $reportTitle
-                    "==========================="
-                    ""
-                    "Environment : $envName"
-                    "Browser     : $browser"
-                    "Suite       : $suiteName"
-                    "Tags        : $tags"
-                    ""
-                    "Test Results (unique scenarios)"
-                    "-------------------------------"
-                    "Total Tests : $total"
-                    "Passed      : $passed"
-                    "Failed      : $failed"
-                    "Skipped     : $skipped"
-                    ""
-                    $attachmentNote
-                    ""
-                    "Pipeline artifacts: $pipelineUrl"
-                ) -join [Environment]::NewLine
+                $body = New-ReportEmailBody `
+                    -ReportTitle $reportTitle `
+                    -EnvName $envName `
+                    -Browser $browser `
+                    -SuiteName $suiteName `
+                    -Tags $tags `
+                    -Total $total `
+                    -Passed $passed `
+                    -Failed $failed `
+                    -Skipped $skipped `
+                    -AttachmentNote $attachmentNote
 
                 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
                 Write-Host "Sending email to: $($recipientList -join ', ') via ${smtpServer}:${smtpPort}"
@@ -536,7 +594,8 @@ stages:
                         -SmtpPort $smtpPort `
                         -Subject $reportTitle `
                         -Body $body `
-                        -ZipPath $zipPath
+                        -ZipPath $zipPath `
+                        -IncludeAttachment
                     Write-Host "Email sent successfully (attachment=$attached)"
                     $emailSent = $true
                 } catch {
@@ -544,8 +603,43 @@ stages:
                     if ($_.Exception.InnerException) {
                         $errorText = "$errorText | Inner: $($_.Exception.InnerException.Message)"
                     }
-                    Write-Warning "Email failed: $errorText"
-                    Write-Host "##vso[task.logissue type=error]Email notification failed: $errorText"
+                    Write-Warning "Email with attachment failed: $errorText"
+                    Write-Host "Retrying email without attachment so notification is still delivered..."
+
+                    $fallbackNote = "Report ZIP upload timed out or failed in this run."
+                    $fallbackBody = New-ReportEmailBody `
+                        -ReportTitle $reportTitle `
+                        -EnvName $envName `
+                        -Browser $browser `
+                        -SuiteName $suiteName `
+                        -Tags $tags `
+                        -Total $total `
+                        -Passed $passed `
+                        -Failed $failed `
+                        -Skipped $skipped `
+                        -AttachmentNote $fallbackNote
+
+                    try {
+                        Send-SmtpReportEmail `
+                            -RecipientList $recipientList `
+                            -From $from `
+                            -Password $password `
+                            -SmtpServer $smtpServer `
+                            -SmtpPort $smtpPort `
+                            -Subject $reportTitle `
+                            -Body $fallbackBody `
+                            -ZipPath $null `
+                            -TimeoutMs 120000 | Out-Null
+                        Write-Host "Email sent successfully on retry without attachment"
+                        $emailSent = $true
+                    } catch {
+                        $retryError = $_.Exception.Message
+                        if ($_.Exception.InnerException) {
+                            $retryError = "$retryError | Inner: $($_.Exception.InnerException.Message)"
+                        }
+                        Write-Warning "Email retry failed: $retryError"
+                        Write-Host "##vso[task.logissue type=error]Email notification failed: $retryError"
+                    }
                 }
             }
         }
