@@ -74,6 +74,8 @@ public class Hooks {
     @Before
     public void setUp(Scenario scenario) {
         try {
+            RetryMechanism.resetAttemptTracking();
+
             // Environment setup
             String env = ConfigReader.get("env");
             if (env == null || env.isEmpty()) {
@@ -176,6 +178,13 @@ public class Hooks {
                     test.log(Status.WARNING, "Error during teardown: " + e.getMessage());
                 }
             } finally {
+                try {
+                    if (extent != null) {
+                        extent.flush();
+                    }
+                } catch (Exception flushEx) {
+                    System.err.println("Error flushing extent report: " + flushEx.getMessage());
+                }
                 try {
                     DriverFactory.quitDriver();
                 } catch (Exception e) {

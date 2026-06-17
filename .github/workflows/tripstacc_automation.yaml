@@ -4,8 +4,8 @@ trigger: none
 pr: none
 
 schedules:
-- cron: "30 1 * * 1,3,5"
-  displayName: Mon/Wed/Fri 7 AM IST (UAT)
+- cron: "30 1 * * *"
+  displayName: Daily 7 AM IST (env selected by day of week)
   branches:
     include:
     - main
@@ -43,7 +43,7 @@ stages:
   jobs:
   - job: RunTests
     displayName: Automation Execution
-    timeoutInMinutes: 180
+    timeoutInMinutes: 240
     continueOnError: true
     variables:
       TOTAL_TESTS: 0
@@ -59,16 +59,28 @@ stages:
       displayName: Verify Java and Maven
 
     - powershell: |
-        # Override environment based on day of week for scheduled runs
-        $day = (Get-Date).DayOfWeek
-        switch ($day) {
-            { $_ -in 'Monday','Wednesday','Friday' } { $env = "uat" }
-            { $_ -in 'Tuesday','Thursday','Saturday' } { $env = "qa" }
-            'Sunday' { $env = "prod" }
+        # Scheduled runs: pick environment by day of week.
+        # Manual runs: keep the environment selected in the Run pipeline dialog.
+        $buildReason = "$(Build.Reason)"
+        if ($buildReason -eq "Schedule") {
+            $day = (Get-Date).DayOfWeek
+            switch ($day) {
+                { $_ -in 'Monday','Wednesday','Friday' } { $env = "uat" }
+                { $_ -in 'Tuesday','Thursday','Saturday' } { $env = "qa" }
+                'Sunday' { $env = "prod" }
+            }
+            Write-Host "Scheduled run - Day: $day -> Environment: $env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$env"
+        } else {
+            $env = "$(TEST_ENV)"
+            if ([string]::IsNullOrWhiteSpace($env)) { $env = "uat" }
+            Write-Host "Manual run - Using selected environment: $env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
+            Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$env"
         }
-        Write-Host "Day: $day -> Environment: $env"
-        Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
       displayName: Set Environment by Schedule Day
+      name: setEnv
 
     - task: Cache@2
       displayName: Cache Maven Repository
@@ -136,7 +148,6 @@ stages:
         Write-Host "##vso[task.setvariable variable=TEST_TAGS;isOutput=true]$tags"
         Write-Host "##vso[task.setvariable variable=SUITE_NAME;isOutput=true]$suiteName"
         Write-Host "##vso[task.setvariable variable=REPORT_TITLE;isOutput=true]$reportTitle"
-        Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$(TEST_ENV)"
         Write-Host "##vso[task.setvariable variable=TEST_BROWSER;isOutput=true]$(TEST_BROWSER)"
         Write-Host "##vso[task.setvariable variable=TIMESTAMP]$ts"
         Write-Host "##vso[task.setvariable variable=TIMESTAMP;isOutput=true]$ts"
@@ -157,7 +168,14 @@ stages:
           -replace '^browserName=.*', "browserName=$(TEST_BROWSER)" `
           -replace '^executionEnvironment=.*', "executionEnvironment=local" `
           -replace '^headless=.*', "headless=true" `
+          -replace '^test\.retry\.count=.*', "test.retry.count=1" `
+          -replace '^flight\.oneway\.departure\.days=.*', "flight.oneway.departure.days=7" `
+          -replace '^flight\.roundtrip\.departure\.days=.*', "flight.roundtrip.departure.days=7" `
+          -replace '^flight\.roundtrip\.return\.days\.after\.departure=.*', "flight.roundtrip.return.days.after.departure=2" `
+          -replace '^flight\.search\.max\.retries=.*', "flight.search.max.retries=2" `
           | Set-Content config\config.properties
+        Write-Host "CI config: retry=1, departure=+7 days, flight search retries=2"
+        Get-Content config\config.properties | Select-String -Pattern '^(env|browserName|headless|test\.retry|flight\.)'
       displayName: Update Config Properties
 
     - powershell: |
@@ -172,38 +190,59 @@ stages:
           "-Dbrowser=$(TEST_BROWSER)" `
           "-Dcucumber.filter.tags=$(TEST_TAGS)" `
           "-Dextent.report.timestamp=$(TIMESTAMP)" `
+          "-Dtest.retry.count=1" `
+          "-Dflight.oneway.departure.days=7" `
+          "-Dflight.roundtrip.departure.days=7" `
+          "-Dflight.roundtrip.return.days.after.departure=2" `
+          "-Dflight.search.max.retries=2" `
           "-Dmaven.test.failure.ignore=true" `
           "-Dmaven.compiler.release=17"
       displayName: Execute Tests
+      continueOnError: true
 
     - powershell: |
-        # --- Parse JUnit XML for test counts ---
-        $totalTests = 0; $totalFailures = 0; $totalErrors = 0; $totalSkipped = 0
-
-        $xmlFiles = Get-ChildItem "target/cucumber-reports/*.xml" -ErrorAction SilentlyContinue
-        foreach ($file in $xmlFiles) {
-            [xml]$xml = Get-Content $file.FullName
-            $suites = if ($xml.testsuites) { $xml.testsuites.testsuite } else { $xml.testsuite }
-            foreach ($suite in $suites) {
-                $totalTests    += [int]$suite.tests
-                $totalFailures += [int]$suite.failures
-                $totalErrors   += [int]$suite.errors
-                if ($suite.skipped) { $totalSkipped += [int]$suite.skipped }
-            }
+        # Collect whatever reports were produced (even when Maven exits non-zero or times out)
+        if (-not (Test-Path "reports")) {
+            New-Item -ItemType Directory -Path "reports" -Force | Out-Null
         }
 
-        $failed = $totalFailures + $totalErrors
-        $passed = $totalTests - $failed - $totalSkipped
+        $cucumberDir = "target/cucumber-reports"
+        if (Test-Path $cucumberDir) {
+            Copy-Item "$cucumberDir/*" "reports/" -Recurse -Force -ErrorAction SilentlyContinue
+            Write-Host "Copied cucumber reports from $cucumberDir"
+        }
 
-        Write-Host "Total: $totalTests | Passed: $passed | Failed: $failed | Skipped: $totalSkipped"
+        $hasExtent = Test-Path "reports/ExtentReport.html"
+        $hasCucumberJson = (Test-Path "target/cucumber-reports/cucumber.json") -or (Test-Path "reports/cucumber.json")
+        $extentSize = if ($hasExtent) { (Get-Item "reports/ExtentReport.html").Length } else { 0 }
 
-        # Set as output variables so the Notify stage can access them
-        Write-Host "##vso[task.setvariable variable=TOTAL_TESTS;isOutput=true]$totalTests"
-        Write-Host "##vso[task.setvariable variable=PASSED_TESTS;isOutput=true]$passed"
-        Write-Host "##vso[task.setvariable variable=FAILED_TESTS;isOutput=true]$failed"
-        Write-Host "##vso[task.setvariable variable=SKIPPED_TESTS;isOutput=true]$totalSkipped"
+        if (-not $hasExtent -and -not $hasCucumberJson) {
+            Write-Warning "No test reports found - creating pipeline status note"
+            $statusMessage = @(
+                "Test execution did not produce reports."
+                "Possible causes: job timeout, Maven crash, or tests never started."
+                "Check the Execute Tests step logs for details."
+                "Build: $(Build.BuildId) | Environment: $(TEST_ENV) | Tags: $(TEST_TAGS)"
+            ) -join [Environment]::NewLine
+            Set-Content -Path "reports\pipeline-status.txt" -Value $statusMessage
+        } elseif ($hasExtent -and $extentSize -lt 1024) {
+            Write-Warning "ExtentReport.html exists but is very small ($extentSize bytes) - run may have been interrupted"
+        } else {
+            Write-Host "Reports ready: ExtentReport=$hasExtent ($extentSize bytes), cucumber.json=$hasCucumberJson"
+        }
+      displayName: Collect and Validate Reports
+      condition: always()
+
+    - powershell: |
+        $jsonPath = "target/cucumber-reports/cucumber.json"
+        if (-not (Test-Path $jsonPath) -and (Test-Path "reports/cucumber.json")) {
+            $jsonPath = "reports/cucumber.json"
+        }
+        & "$(Build.SourcesDirectory)/scripts/parse-cucumber-results.ps1" `
+          -JsonPath $jsonPath `
+          -OutputXmlPath "target/cucumber-reports/cucumber-summary.xml"
       name: testResults
-      displayName: Parse Test Results
+      displayName: Parse Test Results (deduplicated)
       condition: always()
 
     - task: PublishTestResults@2
@@ -211,7 +250,7 @@ stages:
       condition: always()
       inputs:
         testResultsFormat: JUnit
-        testResultsFiles: target/cucumber-reports/*.xml
+        testResultsFiles: target/cucumber-reports/cucumber-summary.xml
         failTaskOnFailedTests: false
 
     - task: PublishPipelineArtifact@1
@@ -243,7 +282,7 @@ stages:
   - name: REPORT_TITLE
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.REPORT_TITLE'] ]
   - name: NOTIFY_TEST_ENV
-    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_ENV'] ]
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['setEnv.TEST_ENV'] ]
   - name: NOTIFY_TEST_BROWSER
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_BROWSER'] ]
   jobs:
@@ -255,34 +294,7 @@ stages:
       displayName: Download Reports
       inputs:
         source: current
-        targetPath: $(Agent.TempDirectory)/reports
-
-    - powershell: |
-        # --- Package reports into ZIP ---
-        $reportsPath = "$(Agent.TempDirectory)/reports"
-        $envName = "$(NOTIFY_TEST_ENV)"
-        if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
-        $suiteName = "$(SUITE_NAME)"
-        if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
-        $zipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}.zip"
-        $zipPath = "$(Agent.TempDirectory)/$zipName"
-
-        Write-Host "##vso[task.setvariable variable=ZIP_PATH]$zipPath"
-        Write-Host "##vso[task.setvariable variable=ZIP_NAME]$zipName"
-        Write-Host "##vso[task.setvariable variable=ZIP_SIZE]0"
-
-        if (Test-Path $reportsPath) {
-            $files = Get-ChildItem $reportsPath -Recurse -File
-            if ($files.Count -gt 0) {
-                Compress-Archive -Path "$reportsPath\*" -DestinationPath $zipPath -Force
-                $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-                Write-Host "##vso[task.setvariable variable=ZIP_SIZE]$sizeMB"
-                Write-Host "Packaged $($files.Count) files ($sizeMB MB)"
-            }
-        } else {
-            Write-Warning "No reports found"
-        }
-      displayName: Package Reports
+        targetPath: $(Agent.TempDirectory)/report-download
 
     - powershell: |
         function Convert-IntSafe([string]$value, [int]$default = 0) {
@@ -292,13 +304,64 @@ stages:
             return $default
         }
 
-        # --- Send Teams Notification ---
-        $webhook = "$(teams-Tripstacc)"
-        if ([string]::IsNullOrEmpty($webhook)) {
-            Write-Host "Teams webhook not configured - skipping"
-            return
+        function Get-ReportRoot([string]$downloadRoot) {
+            if (-not (Test-Path $downloadRoot)) { return $null }
+            $extent = Get-ChildItem -Path $downloadRoot -Recurse -Filter "ExtentReport.html" -ErrorAction SilentlyContinue |
+                Where-Object { $_.Length -gt 2048 } | Select-Object -First 1
+            if ($extent) { return $extent.Directory.FullName }
+            $cucumber = Get-ChildItem -Path $downloadRoot -Recurse -Filter "cucumber.json" -ErrorAction SilentlyContinue |
+                Where-Object { $_.Length -gt 10 } | Select-Object -First 1
+            if ($cucumber) { return $cucumber.Directory.FullName }
+            return $null
         }
 
+        function Send-SmtpReportEmail {
+            param(
+                [string[]]$RecipientList,
+                [string]$From,
+                [string]$Password,
+                [string]$SmtpServer,
+                [int]$SmtpPort,
+                [string]$Subject,
+                [string]$Body,
+                [string]$ZipPath
+            )
+
+            $mail = New-Object System.Net.Mail.MailMessage
+            $mail.From = $From
+            foreach ($recipient in $RecipientList) {
+                $mail.To.Add($recipient)
+            }
+            $mail.Subject = $Subject
+            $mail.Body = $Body
+            $mail.IsBodyHtml = $false
+            $mail.BodyEncoding = [System.Text.Encoding]::UTF8
+            $mail.SubjectEncoding = [System.Text.Encoding]::UTF8
+
+            $attachmentAdded = $false
+            if (-not [string]::IsNullOrWhiteSpace($ZipPath) -and (Test-Path $ZipPath)) {
+                $zipSizeMb = (Get-Item $ZipPath).Length / 1MB
+                if ($zipSizeMb -lt 20) {
+                    $mail.Attachments.Add((New-Object System.Net.Mail.Attachment($ZipPath)))
+                    $attachmentAdded = $true
+                    Write-Host "Email attachment added: $ZipPath ($([math]::Round($zipSizeMb, 2)) MB)"
+                } else {
+                    Write-Warning "ZIP is $([math]::Round($zipSizeMb, 2)) MB - sending email without attachment (20 MB limit)"
+                }
+            }
+
+            $smtp = New-Object System.Net.Mail.SmtpClient($SmtpServer, $SmtpPort)
+            $smtp.EnableSsl = $true
+            $smtp.Timeout = 120000
+            $smtp.Credentials = New-Object System.Net.NetworkCredential($From, $Password)
+            $smtp.Send($mail)
+            $mail.Dispose()
+            return $attachmentAdded
+        }
+
+        $teamsSent = $false
+        $emailSent = $false
+        $downloadRoot = "$(Agent.TempDirectory)/report-download"
         $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
 
         $envName = "$(NOTIFY_TEST_ENV)"
@@ -319,126 +382,180 @@ stages:
         $skipped = "$(SKIPPED_TESTS)"
         $failedCount = Convert-IntSafe $failed
 
-        $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
+        # --- Package reports into ZIP (search nested artifact folders) ---
+        $zipPath = $null
+        $reportRoot = Get-ReportRoot $downloadRoot
+        if ($reportRoot) {
+            $zipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}.zip"
+            $zipPath = Join-Path $env:AGENT_TEMPDIRECTORY $zipName
+            if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+            Compress-Archive -Path (Join-Path $reportRoot "*") -DestinationPath $zipPath -Force
+            $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
+            Write-Host "Packaged report ZIP from $reportRoot ($sizeMB MB)"
+        } else {
+            Write-Warning "Could not locate ExtentReport.html or cucumber.json under $downloadRoot"
+        }
 
-        Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
+        # --- Send Teams Notification ---
+        $webhook = "$(teams-Tripstacc)"
+        if ([string]::IsNullOrEmpty($webhook)) {
+            Write-Warning "Teams webhook not configured (teams-Tripstacc) - skipping Teams"
+        } else {
+            $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
+            $teamsAttachmentText = if ($zipPath -and (Test-Path $zipPath)) {
+                "Report ZIP is attached to the email notification. If not received, use the download link below."
+            } else {
+                "Download the report from the pipeline artifacts link below."
+            }
 
-        $message = @{
-            "@type"    = "MessageCard"
-            summary    = "$reportTitle - $envName"
-            themeColor = $themeColor
-            title      = $reportTitle
-            sections   = @(@{
-                activityTitle    = "Test Execution Completed"
-                activitySubtitle = "$envName | $browser | $suiteName"
-                facts = @(
-                    @{ name = "Environment"; value = $envName }
-                    @{ name = "Browser";     value = $browser }
-                    @{ name = "Suite";       value = $suiteName }
-                    @{ name = "Tags";        value = $tags }
-                    @{ name = "Total Tests"; value = $total }
-                    @{ name = "Passed";      value = $passed }
-                    @{ name = "Failed";      value = $failed }
-                    @{ name = "Skipped";     value = $skipped }
+            Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
+
+            $message = @{
+                "@type"    = "MessageCard"
+                summary    = "$reportTitle - $envName"
+                themeColor = $themeColor
+                title      = $reportTitle
+                sections   = @(@{
+                    activityTitle    = "Test Execution Completed"
+                    activitySubtitle = "$envName | $browser | $suiteName"
+                    facts = @(
+                        @{ name = "Environment"; value = $envName }
+                        @{ name = "Browser";     value = $browser }
+                        @{ name = "Suite";       value = $suiteName }
+                        @{ name = "Tags";        value = $tags }
+                        @{ name = "Total Tests"; value = $total }
+                        @{ name = "Passed";      value = $passed }
+                        @{ name = "Failed";      value = $failed }
+                        @{ name = "Skipped";     value = $skipped }
+                    )
+                    text = $teamsAttachmentText
+                    markdown = $true
+                })
+                potentialAction = @(
+                    @{
+                        "@type"  = "OpenUri"
+                        name     = "Download Report"
+                        targets  = @(@{ os = "default"; uri = $pipelineUrl })
+                    }
                 )
-                text = "Report ZIP is attached to this email thread. If not, use the download link below."
-                markdown = $true
-            })
-            potentialAction = @(
-                @{
-                    "@type"  = "OpenUri"
-                    name     = "Download Report"
-                    targets  = @(@{ os = "default"; uri = $pipelineUrl })
-                }
-            )
-        }
+            }
 
-        try {
-            Invoke-RestMethod -Uri $webhook -Method Post `
-                -Body ($message | ConvertTo-Json -Depth 10) `
-                -ContentType "application/json"
-            Write-Host "Teams notification sent"
-        } catch {
-            Write-Warning "Teams failed: $($_.Exception.Message)"
-        }
-      displayName: Send Teams Notification
-
-    - powershell: |
-        # --- Send Email via Gmail SMTP ---
-        $recipients = "$(email-recipients)"
-        if ([string]::IsNullOrEmpty($recipients)) {
-            Write-Host "Email recipients not configured - skipping"
-            return
-        }
-
-        $excludedRecipient = "vivek.mehta@customer-capital.com"
-        $additionalRecipients = @("pragya.gupta@customer-capital.com")
-        $recipientList = @(
-            $recipients.Split(',') |
-            ForEach-Object { $_.Trim() } |
-            Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
-            Where-Object { $_.ToLowerInvariant() -ne $excludedRecipient }
-        )
-        foreach ($add in $additionalRecipients) {
-            if ($recipientList -notcontains $add) {
-                $recipientList += $add
+            try {
+                Invoke-RestMethod -Uri $webhook -Method Post `
+                    -Body ($message | ConvertTo-Json -Depth 10) `
+                    -ContentType "application/json"
+                Write-Host "Teams notification sent"
+                $teamsSent = $true
+            } catch {
+                Write-Warning "Teams failed: $($_.Exception.Message)"
             }
         }
-        if ($recipientList.Count -eq 0) {
-            Write-Warning "No valid email recipients after exclusion - skipping"
-            return
-        }
 
-        $envName = "$(NOTIFY_TEST_ENV)"
-        $browser = "$(NOTIFY_TEST_BROWSER)"
-        $tags = "$(ACTUAL_TAGS)"
-        $suiteName = "$(SUITE_NAME)"
-        $reportTitle = "$(REPORT_TITLE)"
-
-        if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
-        if ([string]::IsNullOrWhiteSpace($browser)) { $browser = "$(TEST_BROWSER)" }
-        if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
-        if ([string]::IsNullOrWhiteSpace($reportTitle)) { $reportTitle = "TripStacc Sanity Automation Report_Bobcard" }
-        if ([string]::IsNullOrWhiteSpace($tags)) { $tags = "@prodsanity" }
-
-        $total   = "$(TOTAL_TESTS)"
-        $passed  = "$(PASSED_TESTS)"
-        $failed  = "$(FAILED_TESTS)"
-        $skipped = "$(SKIPPED_TESTS)"
-
+        # --- Send Email via SMTP ---
+        $recipients = "$(email-recipients)"
         $smtpServer = "$(smtp-server)"
-        $smtpPort = [int]"$(smtp-port)"
+        $smtpPortRaw = "$(smtp-port)"
         $from = "$(smtp-from)"
         $password = "$(smtp-password)"
-        $subject = $reportTitle
-        $zipPath = "$(ZIP_PATH)"
 
-        $body = "$reportTitle`n===========================`n`nEnvironment : $envName`nBrowser     : $browser`nSuite       : $suiteName`nTags        : $tags`n`nTest Results`n------------`nTotal Tests : $total`nPassed      : $passed`nFailed      : $failed`nSkipped     : $skipped`n`nReport ZIP is attached."
+        if ([string]::IsNullOrWhiteSpace($recipients)) {
+            Write-Warning "Email recipients not configured (email-recipients) - skipping email"
+        }
+        elseif ([string]::IsNullOrWhiteSpace($smtpServer)) {
+            Write-Warning "SMTP server not configured (smtp-server) - skipping email"
+        }
+        elseif ([string]::IsNullOrWhiteSpace($from)) {
+            Write-Warning "SMTP from address not configured (smtp-from) - skipping email"
+        }
+        elseif ([string]::IsNullOrWhiteSpace($password)) {
+            Write-Warning "SMTP password not configured (smtp-password) - skipping email"
+        }
+        else {
+            $excludedRecipient = "vivek.mehta@customer-capital.com"
+            $additionalRecipients = @("pragya.gupta@customer-capital.com")
+            $recipientList = @(
+                $recipients.Split(',') |
+                ForEach-Object { $_.Trim() } |
+                Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
+                Where-Object { $_.ToLowerInvariant() -ne $excludedRecipient }
+            )
+            foreach ($add in $additionalRecipients) {
+                if ($recipientList -notcontains $add) {
+                    $recipientList += $add
+                }
+            }
 
-        $securePass = ConvertTo-SecureString $password -AsPlainText -Force
-        $credential = New-Object System.Management.Automation.PSCredential($from, $securePass)
+            if ($recipientList.Count -eq 0) {
+                Write-Warning "No valid email recipients after exclusion - skipping email"
+            }
+            else {
+                $smtpPort = 587
+                if (-not [string]::IsNullOrWhiteSpace($smtpPortRaw)) {
+                    $parsedPort = 0
+                    if ([int]::TryParse($smtpPortRaw, [ref]$parsedPort) -and $parsedPort -gt 0) {
+                        $smtpPort = $parsedPort
+                    }
+                }
 
-        $params = @{
-            From       = $from
-            To         = $recipientList
-            Subject    = $subject
-            Body       = $body
-            SmtpServer = $smtpServer
-            Port       = $smtpPort
-            UseSsl     = $true
-            Credential = $credential
+                $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
+                    "Report ZIP is attached to this email."
+                } else {
+                    "Report ZIP could not be attached. Download from pipeline artifacts: $pipelineUrl"
+                }
+
+                $body = @(
+                    $reportTitle
+                    "==========================="
+                    ""
+                    "Environment : $envName"
+                    "Browser     : $browser"
+                    "Suite       : $suiteName"
+                    "Tags        : $tags"
+                    ""
+                    "Test Results (unique scenarios)"
+                    "-------------------------------"
+                    "Total Tests : $total"
+                    "Passed      : $passed"
+                    "Failed      : $failed"
+                    "Skipped     : $skipped"
+                    ""
+                    $attachmentNote
+                    ""
+                    "Pipeline artifacts: $pipelineUrl"
+                ) -join [Environment]::NewLine
+
+                [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
+                Write-Host "Sending email to: $($recipientList -join ', ') via ${smtpServer}:${smtpPort}"
+
+                try {
+                    $attached = Send-SmtpReportEmail `
+                        -RecipientList $recipientList `
+                        -From $from `
+                        -Password $password `
+                        -SmtpServer $smtpServer `
+                        -SmtpPort $smtpPort `
+                        -Subject $reportTitle `
+                        -Body $body `
+                        -ZipPath $zipPath
+                    Write-Host "Email sent successfully (attachment=$attached)"
+                    $emailSent = $true
+                } catch {
+                    $errorText = $_.Exception.Message
+                    if ($_.Exception.InnerException) {
+                        $errorText = "$errorText | Inner: $($_.Exception.InnerException.Message)"
+                    }
+                    Write-Warning "Email failed: $errorText"
+                    Write-Host "##vso[task.logissue type=error]Email notification failed: $errorText"
+                }
+            }
         }
 
-        if ((Test-Path $zipPath) -and (Get-Item $zipPath).Length -gt 0) {
-            $params.Attachments = $zipPath
+        Write-Host "Notification summary: Teams=$teamsSent Email=$emailSent"
+        if (-not $emailSent) {
+            Write-Host "##vso[task.logissue type=warning]Email was not sent. Check notification-settings and Send Notifications step logs."
         }
-
-        Write-Host "Email: title=$reportTitle env=$envName suite=$suiteName tags=$tags to=$($recipientList -join ',')"
-
-        try {
-            Send-MailMessage @params
-            Write-Host "Email sent to: $($recipientList -join ',')"
-        } catch {
-            Write-Warning "Email failed: $($_.Exception.Message)"
+        if (-not $teamsSent -and -not $emailSent) {
+            Write-Warning "No notifications were sent. Verify notification-settings variable group values."
         }
-      displayName: Send Email
+      displayName: Package Reports and Send Notifications
+      condition: always()

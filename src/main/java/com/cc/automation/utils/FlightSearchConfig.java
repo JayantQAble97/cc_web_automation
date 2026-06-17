@@ -64,7 +64,10 @@ public final class FlightSearchConfig {
     }
 
     private static int getInt(String key, int defaultValue) {
-        String value = ConfigReader.get(key);
+        String value = System.getProperty(key);
+        if (value == null || value.trim().isEmpty()) {
+            value = ConfigReader.get(key);
+        }
         if (value == null || value.trim().isEmpty()) {
             return defaultValue;
         }
@@ -76,7 +79,10 @@ public final class FlightSearchConfig {
     }
 
     private static String getString(String key, String defaultValue) {
-        String value = ConfigReader.get(key);
+        String value = System.getProperty(key);
+        if (value == null || value.trim().isEmpty()) {
+            value = ConfigReader.get(key);
+        }
         return (value == null || value.trim().isEmpty()) ? defaultValue : value.trim();
     }
 }
