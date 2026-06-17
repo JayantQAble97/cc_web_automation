@@ -408,8 +408,7 @@ stages:
                 [string]$Passed,
                 [string]$Failed,
                 [string]$Skipped,
-                [string]$AttachmentNote,
-                [string]$PipelineUrl
+                [string]$AttachmentNote
             )
 
             return @(
@@ -429,15 +428,12 @@ stages:
                 "Skipped     : $Skipped"
                 ""
                 $AttachmentNote
-                ""
-                "Pipeline artifacts: $PipelineUrl"
             ) -join [Environment]::NewLine
         }
 
         $teamsSent = $false
         $emailSent = $false
         $downloadRoot = "$(Agent.TempDirectory)/report-download"
-        $pipelineUrl = "$(System.TeamFoundationCollectionUri)$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)&view=artifacts"
 
         $envName = "$(NOTIFY_TEST_ENV)"
         $browser = "$(NOTIFY_TEST_BROWSER)"
@@ -481,9 +477,9 @@ stages:
         } else {
             $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
             $teamsAttachmentText = if ($zipPath -and (Test-Path $zipPath)) {
-                "Report ZIP is attached to the email notification. If not received, use the download link below."
+                "Report ZIP is attached to the email notification."
             } else {
-                "Download the report from the pipeline artifacts link below."
+                "Report ZIP attachment is not available in this run."
             }
 
             Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
@@ -509,13 +505,6 @@ stages:
                     text = $teamsAttachmentText
                     markdown = $true
                 })
-                potentialAction = @(
-                    @{
-                        "@type"  = "OpenUri"
-                        name     = "Download Report"
-                        targets  = @(@{ os = "default"; uri = $pipelineUrl })
-                    }
-                )
             }
 
             try {
@@ -576,9 +565,9 @@ stages:
                 }
 
                 $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
-                    "Report ZIP (ExtentReport + summary files) is attached to this email. Full report with screenshots: $pipelineUrl"
+                    "Report ZIP (ExtentReport + summary files) is attached to this email."
                 } else {
-                    "Report ZIP could not be attached. Download from pipeline artifacts: $pipelineUrl"
+                    "Report ZIP could not be attached in this run."
                 }
 
                 $body = New-ReportEmailBody `
@@ -591,8 +580,7 @@ stages:
                     -Passed $passed `
                     -Failed $failed `
                     -Skipped $skipped `
-                    -AttachmentNote $attachmentNote `
-                    -PipelineUrl $pipelineUrl
+                    -AttachmentNote $attachmentNote
 
                 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
                 Write-Host "Sending email to: $($recipientList -join ', ') via ${smtpServer}:${smtpPort}"
@@ -618,7 +606,7 @@ stages:
                     Write-Warning "Email with attachment failed: $errorText"
                     Write-Host "Retrying email without attachment so notification is still delivered..."
 
-                    $fallbackNote = "Report ZIP upload timed out or failed. Download full report from pipeline artifacts: $pipelineUrl"
+                    $fallbackNote = "Report ZIP upload timed out or failed in this run."
                     $fallbackBody = New-ReportEmailBody `
                         -ReportTitle $reportTitle `
                         -EnvName $envName `
@@ -629,8 +617,7 @@ stages:
                         -Passed $passed `
                         -Failed $failed `
                         -Skipped $skipped `
-                        -AttachmentNote $fallbackNote `
-                        -PipelineUrl $pipelineUrl
+                        -AttachmentNote $fallbackNote
 
                     try {
                         Send-SmtpReportEmail `
