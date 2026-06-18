@@ -71,12 +71,17 @@ public class Hooks {
         }
     }
 
+    private static final ThreadLocal<String> ACTIVE_SCENARIO_KEY = new ThreadLocal<>();
+
     @Before
     public void setUp(Scenario scenario) {
         try {
-            RetryMechanism.resetAttemptTracking();
-
-            // Environment setup
+            String scenarioKey = scenario.getUri() + ":" + scenario.getLine();
+            String activeKey = ACTIVE_SCENARIO_KEY.get();
+            if (activeKey == null || !activeKey.equals(scenarioKey)) {
+                RetryMechanism.resetAttemptTracking();
+                ACTIVE_SCENARIO_KEY.set(scenarioKey);
+            }
             String env = ConfigReader.get("env");
             if (env == null || env.isEmpty()) {
                 env = System.getProperty("env", "uat");
@@ -169,6 +174,10 @@ public class Hooks {
                         if (isLambdaTestSession(driver)) {
                             ((JavascriptExecutor) driver).executeScript("lambda-status=passed");
                         }
+                    }
+
+                    if (!isIntermediateRetry) {
+                        ACTIVE_SCENARIO_KEY.remove();
                         RetryMechanism.resetAttemptTracking();
                     }
                 }

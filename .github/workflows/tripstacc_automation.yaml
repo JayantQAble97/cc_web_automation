@@ -190,6 +190,9 @@ stages:
       displayName: Validate Environment File
 
     - powershell: |
+        New-Item -ItemType Directory -Path "reports" -Force | Out-Null
+        New-Item -ItemType Directory -Path "reports/logs" -Force | Out-Null
+
         mvn clean test `
           "-Denv=$(TEST_ENV)" `
           "-Dbrowser=$(TEST_BROWSER)" `
@@ -204,7 +207,7 @@ stages:
           "-Dhotel.hotel.selection.max.retries=5" `
           "-Dhotel.room.selection.max.retries=3" `
           "-Dmaven.test.failure.ignore=true" `
-          "-Dmaven.compiler.release=17"
+          "-Dmaven.compiler.release=17" 2>&1 | Tee-Object -FilePath "reports/logs/execution.log"
       displayName: Execute Tests
       continueOnError: true
 
@@ -219,6 +222,29 @@ stages:
             Copy-Item "$cucumberDir/*" "reports/" -Recurse -Force -ErrorAction SilentlyContinue
             Write-Host "Copied cucumber reports from $cucumberDir"
         }
+
+        $logsDir = "reports/logs"
+        if (-not (Test-Path $logsDir)) {
+            New-Item -ItemType Directory -Path $logsDir -Force | Out-Null
+        }
+        if (Test-Path "target/surefire-reports") {
+            Copy-Item "target/surefire-reports/*" $logsDir -Recurse -Force -ErrorAction SilentlyContinue
+            Write-Host "Copied surefire logs to $logsDir"
+        }
+
+        $summaryPath = "reports/execution-summary.txt"
+        @(
+            "TripStacc Automation Execution Summary"
+            "====================================="
+            "Build ID      : $(Build.BuildId)"
+            "Branch        : $(Build.SourceBranchName)"
+            "Reason        : $(Build.Reason)"
+            "Environment   : $(TEST_ENV)"
+            "Browser       : $(TEST_BROWSER)"
+            "Tags          : $(TEST_TAGS)"
+            "Completed At  : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+        ) | Set-Content -Path $summaryPath -Encoding UTF8
+        Write-Host "Wrote $summaryPath"
 
         $hasExtent = Test-Path "reports/ExtentReport.html"
         $hasCucumberJson = (Test-Path "target/cucumber-reports/cucumber.json") -or (Test-Path "reports/cucumber.json")
@@ -299,7 +325,7 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['setEnv.SOURCE_BRANCH'] ]
   jobs:
   - job: SendNotifications
-    timeoutInMinutes: 25
+    timeoutInMinutes: 30
     continueOnError: true
     steps:
     - checkout: none
@@ -346,8 +372,16 @@ stages:
             }
 
             Get-ChildItem -Path $ReportRoot -File -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -match '^(cucumber.*\.(json|xml)|pipeline-status\.txt)$' } |
+                Where-Object { $_.Name -match '^(cucumber.*\.(json|xml)|pipeline-status\.txt|execution-summary\.txt)$' } |
                 ForEach-Object { Copy-Item $_.FullName -Destination $staging -Force }
+
+            $logsDir = Join-Path $ReportRoot "logs"
+            if (Test-Path $logsDir) {
+                $stagingLogs = Join-Path $staging "logs"
+                Copy-Item $logsDir -Destination $stagingLogs -Recurse -Force
+                $logFileCount = @(Get-ChildItem $stagingLogs -Recurse -File -ErrorAction SilentlyContinue).Count
+                Write-Host "Included $logFileCount log file(s) in report ZIP"
+            }
 
             $screenshotCount = 0
             if ($IncludeScreenshots) {
@@ -450,8 +484,8 @@ stages:
                 "Suite       : $SuiteName"
                 "Tags        : $Tags"
                 ""
-                "Test Results (unique scenarios)"
-                "-------------------------------"
+                "Test Results (unique scenarios - retries not double-counted)"
+                "-----------------------------------------------------------"
                 "Total Tests : $Total"
                 "Passed      : $Passed"
                 "Failed      : $Failed"
@@ -619,9 +653,9 @@ stages:
 
                 $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
                     if ($screenshotCount -gt 0) {
-                        "Report ZIP (ExtentReport + $screenshotCount failure screenshot(s) + summary files) is attached to this email."
+                        "Report ZIP attached (ExtentReport + $screenshotCount failure screenshot(s) + execution logs + summary files). No separate artifact download link is included in this email."
                     } else {
-                        "Report ZIP (ExtentReport + summary files) is attached to this email."
+                        "Report ZIP attached (ExtentReport + execution logs + summary files). No separate artifact download link is included in this email."
                     }
                 } else {
                     "Report ZIP could not be attached in this run."
@@ -670,7 +704,7 @@ stages:
                         $liteResult = Build-EmailReportZip -ReportRoot $reportRoot -ZipPath $liteZipPath -IncludeScreenshots $false
                         if ($liteResult.Success) {
                             Write-Host "Retrying email with lightweight ZIP (no screenshots)..."
-                            $liteNote = "Report ZIP (ExtentReport + summary files, screenshots excluded due to upload size) is attached to this email."
+                            $liteNote = "Report ZIP attached (ExtentReport + summary files, screenshots excluded due to size). No separate artifact download link is included in this email."
                             $liteBody = New-ReportEmailBody `
                                 -ReportTitle $reportTitle `
                                 -ExecutionMode $executionMode `
@@ -704,7 +738,7 @@ stages:
 
                     if (-not $emailSent) {
                         Write-Host "Retrying email without attachment so notification is still delivered..."
-                        $fallbackNote = "Report ZIP upload timed out or failed in this run."
+                        $fallbackNote = "Report ZIP upload timed out or failed in this run. Test counts above are still valid (unique scenarios only)."
                         $fallbackBody = New-ReportEmailBody `
                             -ReportTitle $reportTitle `
                             -ExecutionMode $executionMode `

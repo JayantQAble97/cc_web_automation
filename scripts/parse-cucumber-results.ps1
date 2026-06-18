@@ -40,7 +40,8 @@ foreach ($feature in $json) {
         if ($element.type -ne "scenario") { continue }
 
         $rawEntries++
-        $key = "$uri#$($element.line)#$($element.id)"
+        # Stable key across TestNG retries (uri + line + name). Last occurrence = final outcome.
+        $key = "$uri#$($element.line)#$($element.name)"
         $status = Get-ScenarioStatus -Steps $element.steps
         $scenarioResults[$key] = @{
             Name = $element.name
@@ -62,7 +63,7 @@ Write-Host "Failed                    : $failedTests"
 Write-Host "Skipped                   : $skippedTests"
 
 if ($rawEntries -gt $totalTests) {
-    Write-Host "Deduplicated $($rawEntries - $totalTests) retry attempt(s) from test counts."
+    Write-Host "Deduplicated $($rawEntries - $totalTests) retry attempt(s) from test counts (unique scenarios only)."
 }
 
 $xml = New-Object System.Text.StringBuilder
