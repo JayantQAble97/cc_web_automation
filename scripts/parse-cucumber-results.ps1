@@ -7,12 +7,33 @@ function Get-ScenarioStatus {
     param($Steps)
 
     $status = "passed"
+    $hasExecutedStep = $false
     foreach ($step in $Steps) {
         if ($null -eq $step.result) { continue }
         if ($step.result.status -eq "failed") { return "failed" }
+        if ($step.result.status -eq "passed") { $hasExecutedStep = $true }
         if ($step.result.status -eq "skipped") { $status = "skipped" }
     }
+    if (-not $hasExecutedStep -and $status -eq "skipped") {
+        return "skipped"
+    }
     return $status
+}
+
+function Test-CucumberRunExecuted {
+    param($Features)
+
+    foreach ($feature in $Features) {
+        foreach ($element in $feature.elements) {
+            if ($element.type -ne "scenario") { continue }
+            foreach ($step in $element.steps) {
+                if ($null -ne $step.result -and ($step.result.status -eq "passed" -or $step.result.status -eq "failed")) {
+                    return $true
+                }
+            }
+        }
+    }
+    return $false
 }
 
 function Escape-Xml {
@@ -55,6 +76,17 @@ $totalTests = $scenarioResults.Count
 $passedTests = ($scenarioResults.Values | Where-Object { $_.Status -eq "passed" }).Count
 $failedTests = ($scenarioResults.Values | Where-Object { $_.Status -eq "failed" }).Count
 $skippedTests = ($scenarioResults.Values | Where-Object { $_.Status -eq "skipped" }).Count
+
+if (-not (Test-CucumberRunExecuted -Features $json)) {
+    Write-Warning "No scenarios were actually executed (Maven likely failed before tests ran). Reporting 0 counts instead of $skippedTests skipped placeholders."
+    $totalTests = 0
+    $passedTests = 0
+    $failedTests = 0
+    $skippedTests = 0
+    Write-Host "##vso[task.setvariable variable=TESTS_NOT_EXECUTED;isOutput=true]true"
+} else {
+    Write-Host "##vso[task.setvariable variable=TESTS_NOT_EXECUTED;isOutput=true]false"
+}
 
 Write-Host "Raw JSON scenario entries : $rawEntries"
 Write-Host "Unique scenarios          : $totalTests"

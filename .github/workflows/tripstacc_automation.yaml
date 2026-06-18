@@ -193,7 +193,11 @@ stages:
         New-Item -ItemType Directory -Path "reports" -Force | Out-Null
         New-Item -ItemType Directory -Path "reports/logs" -Force | Out-Null
 
-        mvn clean test `
+        # Maven writes SLF4J warnings to stderr; do not let PowerShell treat them as fatal errors.
+        $ErrorActionPreference = 'Continue'
+        $logFile = "reports/logs/execution.log"
+
+        & mvn clean test `
           "-Denv=$(TEST_ENV)" `
           "-Dbrowser=$(TEST_BROWSER)" `
           "-Dcucumber.filter.tags=$(TEST_TAGS)" `
@@ -207,7 +211,19 @@ stages:
           "-Dhotel.hotel.selection.max.retries=5" `
           "-Dhotel.room.selection.max.retries=3" `
           "-Dmaven.test.failure.ignore=true" `
-          "-Dmaven.compiler.release=17" 2>&1 | Tee-Object -FilePath "reports/logs/execution.log"
+          "-Dmaven.compiler.release=17" 2>&1 |
+          ForEach-Object {
+            $line = if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.ToString() } else { "$_" }
+            Add-Content -Path $logFile -Value $line -Encoding UTF8
+            Write-Host $line
+          }
+
+        $exitCode = $LASTEXITCODE
+        Write-Host "Maven finished with exit code: $exitCode"
+        if ($exitCode -ne 0) {
+          Write-Host "##vso[task.logissue type=warning]Maven test finished with exit code $exitCode (failures may still be reported below)"
+        }
+        exit $exitCode
       displayName: Execute Tests
       continueOnError: true
 
@@ -309,6 +325,8 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.FAILED_TESTS'] ]
   - name: SKIPPED_TESTS
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.SKIPPED_TESTS'] ]
+  - name: TESTS_NOT_EXECUTED
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.TESTS_NOT_EXECUTED'] ]
   - name: ACTUAL_TAGS
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_TAGS'] ]
   - name: SUITE_NAME
@@ -471,10 +489,11 @@ stages:
                 [string]$Passed,
                 [string]$Failed,
                 [string]$Skipped,
-                [string]$AttachmentNote
+                [string]$AttachmentNote,
+                [string]$ExecutionNote = ""
             )
 
-            return @(
+            $lines = @(
                 $ReportTitle
                 "==========================="
                 ""
@@ -484,6 +503,14 @@ stages:
                 "Suite       : $SuiteName"
                 "Tags        : $Tags"
                 ""
+            )
+
+            if (-not [string]::IsNullOrWhiteSpace($ExecutionNote)) {
+                $lines += $ExecutionNote
+                $lines += ""
+            }
+
+            $lines += @(
                 "Test Results (unique scenarios - retries not double-counted)"
                 "-----------------------------------------------------------"
                 "Total Tests : $Total"
@@ -492,7 +519,9 @@ stages:
                 "Skipped     : $Skipped"
                 ""
                 $AttachmentNote
-            ) -join [Environment]::NewLine
+            )
+
+            return ($lines -join [Environment]::NewLine)
         }
 
         $teamsSent = $false
@@ -526,7 +555,13 @@ stages:
         $passed  = "$(PASSED_TESTS)"
         $failed  = "$(FAILED_TESTS)"
         $skipped = "$(SKIPPED_TESTS)"
+        $testsNotExecuted = "$(TESTS_NOT_EXECUTED)"
         $failedCount = Convert-IntSafe $failed
+
+        $executionNote = ""
+        if ($testsNotExecuted -eq "true") {
+            $executionNote = "WARNING: Tests did not execute in this run (Maven failed before scenarios started). Counts below are 0. Check Execute Tests step logs and reports/logs/execution.log in the artifact."
+        }
 
         # --- Package report ZIP for email (ExtentReport + failure screenshots + summary files) ---
         $zipPath = $null
@@ -553,8 +588,10 @@ stages:
         if ([string]::IsNullOrEmpty($webhook)) {
             Write-Warning "Teams webhook not configured (teams-Tripstacc) - skipping Teams"
         } else {
-            $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
-            $teamsAttachmentText = if ($zipPath -and (Test-Path $zipPath)) {
+            $themeColor = if ($testsNotExecuted -eq "true") { "FFA500" } elseif ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
+            $teamsAttachmentText = if ($testsNotExecuted -eq "true") {
+                "Tests did not execute. Check pipeline logs and execution.log in the report artifact."
+            } elseif ($zipPath -and (Test-Path $zipPath)) {
                 if ($screenshotCount -gt 0) {
                     "Report ZIP with $screenshotCount failure screenshot(s) is attached to the email notification."
                 } else {
@@ -672,7 +709,8 @@ stages:
                     -Passed $passed `
                     -Failed $failed `
                     -Skipped $skipped `
-                    -AttachmentNote $attachmentNote
+                    -AttachmentNote $attachmentNote `
+                    -ExecutionNote $executionNote
 
                 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
                 Write-Host "Sending email to: $($recipientList -join ', ') via ${smtpServer}:${smtpPort}"
@@ -716,7 +754,8 @@ stages:
                                 -Passed $passed `
                                 -Failed $failed `
                                 -Skipped $skipped `
-                                -AttachmentNote $liteNote
+                                -AttachmentNote $liteNote `
+                                -ExecutionNote $executionNote
                             try {
                                 $liteAttached = Send-SmtpReportEmail `
                                     -RecipientList $recipientList `
@@ -750,7 +789,8 @@ stages:
                             -Passed $passed `
                             -Failed $failed `
                             -Skipped $skipped `
-                            -AttachmentNote $fallbackNote
+                            -AttachmentNote $fallbackNote `
+                            -ExecutionNote $executionNote
 
                         try {
                             Send-SmtpReportEmail `
