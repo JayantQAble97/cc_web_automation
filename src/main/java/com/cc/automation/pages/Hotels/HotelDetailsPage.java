@@ -1,6 +1,8 @@
 package com.cc.automation.pages.Hotels;
 
 import com.cc.automation.base.BasePage;
+import com.cc.automation.utils.ExtentLogger;
+import com.cc.automation.utils.HotelSearchConfig;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.TimeoutException;
@@ -66,6 +68,8 @@ public class HotelDetailsPage extends BasePage {
     By roomOptionMoreDetails = By.xpath(".//button[contains(@class,'modalLink')]");
     By backFromImagePage = By.xpath("//*[@id='img_Gallery']//div[@class='container']//span[@class='backbtn']");
     By continueButton = By.xpath("//button[@type='button'][text()='Continue']");
+    By guestDetailsPageTitle = By.xpath("//*[@class='backurlbox']/h3[text()='Guest details']");
+    By roomBookButtons = By.xpath("//a[contains(@class,'select_room_class') and not(contains(@class,'disabled'))]");
     
     // Locators for capturing total amount and earned points on Hotel Details page
     By totalAmountHotelPage = By.xpath("//*[@class=\"pricerightbox\"]//div[@class=\"price_earnbox\"]/p[@class=\"first_roomprice_earn\"]");
@@ -298,48 +302,222 @@ public class HotelDetailsPage extends BasePage {
 
 
     public void clickSelectRoomTab() {
-        int maxAttempts = 6;
-        int attempt = 0;
+        int maxHotels = HotelSearchConfig.getHotelSelectionMaxRetries();
         int hotelIndex = 0;
-        while (attempt < maxAttempts) {
-            WebElement selectRoom;
-            try {
-                selectRoom = waitForElementVisible(selectRoomTab);
-            } catch (TimeoutException e) {
 
-                if (isNoRoomsAvailablePopupDisplayed()) {
-                    clickBackToResultsButton();
-                    hotelDetailsResultPage.waitForSRPLoader();
-                    hotelIndex++;
-                    System.out.println("Retrying with next hotel index after no-rooms popup: " + hotelIndex);
-                    hotelDetailsResultPage.clickHotelByIndex(hotelIndex);
-                    attempt++;
-                    continue;
-                }
+        for (int hotelAttempt = 0; hotelAttempt < maxHotels; hotelAttempt++) {
+            System.out.println("Select Room tab attempt " + (hotelAttempt + 1)
+                    + "/" + maxHotels + " | Hotel index: " + hotelIndex);
 
-                throw e;
+            if (openSelectRoomTabForCurrentHotel()) {
+                return;
             }
 
-            System.out.println("Select Room Attempt: " + (attempt + 1)
-                    + " | Trying hotel index: " + hotelIndex);
-
-            jsScrollToElement(selectRoom);
-            jsClick(selectRoom);
-
-            if (hotelDetailsResultPage.isRoomRateErrorDisplayed()) {
-                hotelDetailsResultPage.clickGoBackButton();
-                hotelDetailsResultPage.waitForSRPLoader();
+            if (hotelAttempt < maxHotels - 1) {
                 hotelIndex++;
-                System.out.println("➡ Retrying with hotel index after room rate error: " + hotelIndex);
-                hotelDetailsResultPage.clickHotelByIndex(hotelIndex);
-                attempt++;
-                continue;
+                if (!switchToNextHotel(hotelIndex)) {
+                    break;
+                }
             }
-            return;
         }
 
-        throw new RuntimeException("FATAL: Could not find available rooms after "
-                + maxAttempts + " retries");
+        throw new RuntimeException("FATAL: Could not open Select Room tab after "
+                + maxHotels + " hotel attempt(s).");
+    }
+
+    public void navigateToGuestDetailsWithRetry() {
+        int maxHotels = HotelSearchConfig.getHotelSelectionMaxRetries();
+        int hotelIndex = 0;
+
+        for (int hotelAttempt = 0; hotelAttempt < maxHotels; hotelAttempt++) {
+            System.out.println("Guest details navigation attempt " + (hotelAttempt + 1)
+                    + "/" + maxHotels + " | Hotel index: " + hotelIndex);
+
+            if (tryNavigateToGuestDetailsForCurrentHotel()) {
+                return;
+            }
+
+            if (hotelAttempt < maxHotels - 1) {
+                hotelIndex++;
+                if (!switchToNextHotel(hotelIndex)) {
+                    break;
+                }
+                if (!openSelectRoomTabForCurrentHotel()) {
+                    ExtentLogger.logWarning("Select Room tab could not be opened for hotel index "
+                            + hotelIndex + ". Trying next hotel.");
+                }
+            }
+        }
+
+        throw new RuntimeException("FATAL: Could not navigate to Guest Details after "
+                + maxHotels + " hotel attempt(s).");
+    }
+
+    private boolean openSelectRoomTabForCurrentHotel() {
+        try {
+            WebElement selectRoom = waitForElementVisible(selectRoomTab);
+            jsScrollToElement(selectRoom);
+            jsClick(selectRoom);
+        } catch (TimeoutException e) {
+            if (isNoRoomsAvailablePopupDisplayed()) {
+                ExtentLogger.logWarning("No rooms available popup. Will try next hotel.");
+                return false;
+            }
+            throw e;
+        }
+
+        if (isRecoverableRoomError()) {
+            return tryAlternateRoomOptionsForTab();
+        }
+        return true;
+    }
+
+    private boolean tryAlternateRoomOptionsForTab() {
+        int maxRooms = HotelSearchConfig.getRoomSelectionMaxRetries();
+        for (int roomIndex = 0; roomIndex < maxRooms; roomIndex++) {
+            if (roomIndex > 0) {
+                recoverFromRoomError();
+                if (!selectRoomOptionByIndex(roomIndex)) {
+                    break;
+                }
+            }
+            if (!isRecoverableRoomError()) {
+                return true;
+            }
+            ExtentLogger.logWarning("Room rate/unavailable at room index " + roomIndex
+                    + ". Trying next room option.");
+        }
+        return false;
+    }
+
+    private boolean tryNavigateToGuestDetailsForCurrentHotel() {
+        int maxRooms = HotelSearchConfig.getRoomSelectionMaxRetries();
+
+        for (int roomIndex = 0; roomIndex < maxRooms; roomIndex++) {
+            if (roomIndex > 0) {
+                recoverFromRoomError();
+                if (!selectRoomOptionByIndex(roomIndex)) {
+                    break;
+                }
+            }
+
+            if (!clickContinueOnRoomSelection()) {
+                if (isRecoverableRoomError()) {
+                    continue;
+                }
+                return false;
+            }
+
+            if (isElementVisible(guestDetailsPageTitle, 10)) {
+                System.out.println("Guest Details page opened successfully.");
+                return true;
+            }
+
+            if (isRecoverableRoomError()) {
+                ExtentLogger.logWarning("Room availability error after continue. Trying next room option "
+                        + (roomIndex + 1) + "/" + maxRooms + ".");
+                continue;
+            }
+        }
+
+        return isElementVisible(guestDetailsPageTitle, 5);
+    }
+
+    private boolean isRecoverableRoomError() {
+        return hotelDetailsResultPage.isRoomRateErrorDisplayed()
+                || hotelDetailsResultPage.isSoldOutErrorDisplayed()
+                || hotelDetailsResultPage.isRoomNoLongerAvailableErrorDisplayed()
+                || isNoRoomsAvailablePopupDisplayed();
+    }
+
+    private boolean clickContinueOnRoomSelection() {
+        try {
+            if (isElementVisible(continueButton, 5)) {
+                WebElement btn = waitForElementVisible(continueButton);
+                jsScrollToElement(btn);
+                jsClick(btn);
+                pauseBriefly();
+                return true;
+            }
+        } catch (Exception e) {
+            System.out.println("Continue button click failed: " + e.getMessage());
+        }
+        return false;
+    }
+
+    private boolean selectRoomOptionByIndex(int index) {
+        try {
+            openSelectRoomTabIfNeeded();
+
+            List<WebElement> bookButtons = driver.findElements(roomBookButtons);
+            if (!bookButtons.isEmpty() && index < bookButtons.size()) {
+                WebElement button = bookButtons.get(index);
+                jsScrollToElement(button);
+                jsClick(button);
+                pauseBriefly();
+                return true;
+            }
+
+            List<WebElement> options = driver.findElements(roomOptionCard);
+            if (!options.isEmpty() && index < options.size()) {
+                WebElement option = options.get(index);
+                jsScrollToElement(option);
+                jsClick(option);
+                pauseBriefly();
+                return true;
+            }
+        } catch (Exception e) {
+            System.out.println("Could not select room option at index " + index + ": " + e.getMessage());
+        }
+        return false;
+    }
+
+    private void openSelectRoomTabIfNeeded() {
+        try {
+            if (isElementVisible(selectRoomTab, 3)) {
+                WebElement tab = waitForElementVisible(selectRoomTab);
+                jsScrollToElement(tab);
+                jsClick(tab);
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void recoverFromRoomError() {
+        if (hotelDetailsResultPage.isRoomRateErrorDisplayed()) {
+            hotelDetailsResultPage.clickGoBackButton();
+            hotelDetailsResultPage.waitForSRPLoader();
+        } else if (hotelDetailsResultPage.isSoldOutErrorDisplayed()
+                || hotelDetailsResultPage.isRoomNoLongerAvailableErrorDisplayed()) {
+            hotelDetailsResultPage.clickBackArrowOnHotelDetails();
+        }
+        openSelectRoomTabIfNeeded();
+    }
+
+    private boolean switchToNextHotel(int hotelIndex) {
+        try {
+            if (isNoRoomsAvailablePopupDisplayed()) {
+                clickBackToResultsButton();
+            } else {
+                hotelDetailsResultPage.clickGoBackButtonAndReturnToListing();
+                hotelDetailsResultPage.clickBackArrowOnHotelDetails();
+            }
+            hotelDetailsResultPage.prepareListingPageForNextHotel();
+            hotelDetailsResultPage.clickHotelByIndex(hotelIndex);
+            pauseBriefly();
+            return isHotelDetailsPageDisplayed();
+        } catch (Exception e) {
+            System.out.println("Failed to switch to hotel index " + hotelIndex + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    private void pauseBriefly() {
+        try {
+            Thread.sleep(1500);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 
     public boolean isNoRoomsAvailablePopupDisplayed() {

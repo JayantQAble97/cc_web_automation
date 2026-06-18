@@ -175,9 +175,12 @@ stages:
           -replace '^flight\.roundtrip\.departure\.days=.*', "flight.roundtrip.departure.days=7" `
           -replace '^flight\.roundtrip\.return\.days\.after\.departure=.*', "flight.roundtrip.return.days.after.departure=2" `
           -replace '^flight\.search\.max\.retries=.*', "flight.search.max.retries=2" `
+          -replace '^hotel\.search\.max\.retries=.*', "hotel.search.max.retries=3" `
+          -replace '^hotel\.hotel\.selection\.max\.retries=.*', "hotel.hotel.selection.max.retries=5" `
+          -replace '^hotel\.room\.selection\.max\.retries=.*', "hotel.room.selection.max.retries=3" `
           | Set-Content config\config.properties
-        Write-Host "CI config: retry=1, departure=+7 days, flight search retries=2"
-        Get-Content config\config.properties | Select-String -Pattern '^(env|browserName|headless|test\.retry|flight\.)'
+        Write-Host "CI config: retry=1, departure=+7 days, flight/hotel search retries tuned"
+        Get-Content config\config.properties | Select-String -Pattern '^(env|browserName|headless|test\.retry|flight\.|hotel\.)'
       displayName: Update Config Properties
 
     - powershell: |
@@ -197,6 +200,9 @@ stages:
           "-Dflight.roundtrip.departure.days=7" `
           "-Dflight.roundtrip.return.days.after.departure=2" `
           "-Dflight.search.max.retries=2" `
+          "-Dhotel.search.max.retries=3" `
+          "-Dhotel.hotel.selection.max.retries=5" `
+          "-Dhotel.room.selection.max.retries=3" `
           "-Dmaven.test.failure.ignore=true" `
           "-Dmaven.compiler.release=17"
       displayName: Execute Tests
