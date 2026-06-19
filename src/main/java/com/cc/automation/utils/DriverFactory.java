@@ -122,9 +122,19 @@ public class DriverFactory {
 
                     if (isMobileEmulation) {
                         System.out.println("Launching Chrome in Mobile Emulation Mode for device: " + deviceName);
-                        Map<String, String> mobileEmulation = new HashMap<>();
-                        mobileEmulation.put("deviceName", deviceName);
-                        chromeOptions.setExperimentalOption("mobileEmulation", mobileEmulation);
+                        if (isHeadless) {
+                            // Headless + mobileEmulation often produces blank screenshots on CI agents.
+                            chromeOptions.addArguments(
+                                    "--user-agent=Mozilla/5.0 (Linux; Android 13; SM-G950F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36",
+                                    "--window-size=412,915",
+                                    "--force-device-scale-factor=2"
+                            );
+                            System.out.println("Headless CI: using mobile viewport + user-agent instead of mobileEmulation for reliable screenshots");
+                        } else {
+                            Map<String, String> mobileEmulation = new HashMap<>();
+                            mobileEmulation.put("deviceName", deviceName);
+                            chromeOptions.setExperimentalOption("mobileEmulation", mobileEmulation);
+                        }
                     }
 
                     if (isHeadless) {
@@ -132,7 +142,11 @@ public class DriverFactory {
                                 "--headless=new",
                                 "--disable-gpu",
                                 "--no-sandbox",
-                                "--disable-dev-shm-usage"
+                                "--disable-dev-shm-usage",
+                                "--run-all-compositor-stages-before-draw",
+                                "--disable-backgrounding-occluded-windows",
+                                "--disable-renderer-backgrounding",
+                                "--force-color-profile=srgb"
                         );
                         if (!isMobileEmulation) {
                             chromeOptions.addArguments("--window-size=1920,1080");
@@ -145,7 +159,7 @@ public class DriverFactory {
                     driver = new ChromeDriver(chromeOptions);
                     if (isHeadless && isMobileEmulation) {
                         try {
-                            driver.manage().window().setSize(new Dimension(412, 846));
+                            driver.manage().window().setSize(new Dimension(412, 915));
                         } catch (Exception ignored) {
                         }
                     } else if (isHeadless) {

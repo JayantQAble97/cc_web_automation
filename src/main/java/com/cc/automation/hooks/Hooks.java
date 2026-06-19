@@ -19,7 +19,6 @@ import org.apache.commons.io.FileUtils;
 import java.io.File;
 import java.text.SimpleDateFormat;
 import java.util.Date;
-import java.util.Base64;
 
 public class Hooks {
 
@@ -72,6 +71,7 @@ public class Hooks {
     }
 
     private static final ThreadLocal<String> ACTIVE_SCENARIO_KEY = new ThreadLocal<>();
+    private static final ThreadLocal<byte[]> FAILURE_SCREENSHOT_BYTES = new ThreadLocal<>();
 
     @Before
     public void setUp(Scenario scenario) {
@@ -82,6 +82,7 @@ public class Hooks {
                 RetryMechanism.resetAttemptTracking();
                 ACTIVE_SCENARIO_KEY.set(scenarioKey);
             }
+            FAILURE_SCREENSHOT_BYTES.remove();
             String env = ConfigReader.get("env");
             if (env == null || env.isEmpty()) {
                 env = System.getProperty("env", "uat");
@@ -178,6 +179,7 @@ public class Hooks {
 
                     if (!isIntermediateRetry) {
                         ACTIVE_SCENARIO_KEY.remove();
+                        FAILURE_SCREENSHOT_BYTES.remove();
                         RetryMechanism.resetAttemptTracking();
                     }
                 }
@@ -236,46 +238,60 @@ public class Hooks {
 
     private void captureAndAttachScreenshot(Scenario scenario) {
         try {
-            // Check if driver is still responsive
+            byte[] cachedScreenshot = FAILURE_SCREENSHOT_BYTES.get();
+            if (cachedScreenshot != null && cachedScreenshot.length > 0
+                    && !ScreenshotUtils.isMostlyBlank(cachedScreenshot)) {
+                attachFailureScreenshot(scenario, cachedScreenshot);
+                return;
+            }
+
             if (!isDriverResponsive()) {
                 return;
             }
 
-            // Generate screenshot filename
-            String scenarioName = scenario.getName().replaceAll("[^a-zA-Z0-9\\s]", "_").replaceAll("\\s+", "_").trim();
-            if (scenarioName.length() > 40) {
-                scenarioName = scenarioName.substring(0, 40);
-            }
-            String timeStamp = new SimpleDateFormat("dd-MMM-yy_HH-mm-ss").format(new Date());
-            String fileName = scenarioName + "_" + timeStamp + ".png";
-
-            // Take screenshot
-            TakesScreenshot takesScreenshot = (TakesScreenshot) driver;
-            byte[] screenshotBytes = takesScreenshot.getScreenshotAs(OutputType.BYTES);
-
-            // Save screenshot to file
-            File screenshotFile = new File(SCREENSHOT_DIR, fileName);
-            FileUtils.writeByteArrayToFile(screenshotFile, screenshotBytes);
-
-            // Get relative path for ExtentReports
-            String relativePath = "./screenshots/" + fileName;
-
-            // Use MediaEntityBuilder for proper rendering without distortion
-            if (test != null) {
-                // Attach the screenshot using MediaEntityBuilder. This will now appear at the bottom.
-                test.fail("Failure Screenshot", MediaEntityBuilder.createScreenCaptureFromPath(relativePath).build());
+            byte[] captured = ScreenshotUtils.captureFailureScreenshotBytes(driver);
+            if (captured == null || captured.length == 0) {
+                if (test != null) {
+                    test.log(Status.WARNING, "Failure screenshot could not be captured.");
+                }
+                return;
             }
 
-            // Cucumber native screenshot attachment
-            scenario.attach(screenshotBytes, "image/png", "Failure Screenshot");
-
-
+            attachFailureScreenshot(scenario, captured);
         } catch (Exception e) {
             System.err.println("Screenshot capture failed: " + e.getMessage());
             if (test != null) {
                 test.log(Status.WARNING, "Screenshot capture failed: " + e.getMessage());
             }
             e.printStackTrace();
+        }
+    }
+
+    private void attachFailureScreenshot(Scenario scenario, byte[] screenshotBytes) throws Exception {
+        String scenarioName = scenario.getName().replaceAll("[^a-zA-Z0-9\\s]", "_").replaceAll("\\s+", "_").trim();
+        if (scenarioName.length() > 40) {
+            scenarioName = scenarioName.substring(0, 40);
+        }
+        String timeStamp = new SimpleDateFormat("dd-MMM-yy_HH-mm-ss").format(new Date());
+        String fileName = scenarioName + "_" + timeStamp + ".png";
+
+        File screenshotFile = new File(SCREENSHOT_DIR, fileName);
+        FileUtils.writeByteArrayToFile(screenshotFile, screenshotBytes);
+
+        if (test != null) {
+            String base64Screenshot = java.util.Base64.getEncoder().encodeToString(screenshotBytes);
+            test.fail("Failure Screenshot",
+                    MediaEntityBuilder.createScreenCaptureFromBase64String(base64Screenshot).build());
+        }
+
+        scenario.attach(screenshotBytes, "image/png", "Failure Screenshot");
+        System.out.println("Using step-failure screenshot saved at: " + screenshotFile.getAbsolutePath());
+    }
+
+    public static void cacheFailureScreenshot(byte[] screenshotBytes) {
+        if (screenshotBytes != null && screenshotBytes.length > 0
+                && !ScreenshotUtils.isMostlyBlank(screenshotBytes)) {
+            FAILURE_SCREENSHOT_BYTES.set(screenshotBytes);
         }
     }
 

@@ -2,8 +2,11 @@ package com.cc.automation.hooks;
 
 import com.aventstack.extentreports.ExtentTest;
 import com.aventstack.extentreports.Status;
+import com.cc.automation.utils.DriverFactory;
+import com.cc.automation.utils.ScreenshotUtils;
 import io.cucumber.plugin.EventListener;
 import io.cucumber.plugin.event.*;
+import org.openqa.selenium.WebDriver;
 
 public class ExtentCucumberStepListener implements EventListener {
 
@@ -41,6 +44,7 @@ public class ExtentCucumberStepListener implements EventListener {
                     if (event.getResult().getError() != null) {
                         currentTest.log(Status.FAIL, "Error: " + event.getResult().getError().getMessage());
                     }
+                    captureScreenshotAtStepFailure();
                     break;
                 case SKIPPED:
                     currentTest.log(Status.SKIP, fullStepText);
@@ -58,6 +62,19 @@ public class ExtentCucumberStepListener implements EventListener {
                     currentTest.log(Status.INFO, fullStepText);
                     break;
             }
+        }
+    }
+
+    private void captureScreenshotAtStepFailure() {
+        try {
+            WebDriver driver = DriverFactory.getDriver();
+            if (driver == null) {
+                return;
+            }
+            byte[] screenshotBytes = ScreenshotUtils.captureFailureScreenshotBytes(driver);
+            Hooks.cacheFailureScreenshot(screenshotBytes);
+        } catch (Exception e) {
+            System.out.println("Step-failure screenshot capture skipped: " + e.getMessage());
         }
     }
 }

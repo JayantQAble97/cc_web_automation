@@ -280,6 +280,26 @@ stages:
         } else {
             Write-Host "Reports ready: ExtentReport=$hasExtent ($extentSize bytes), cucumber.json=$hasCucumberJson"
         }
+
+        $screenshotDir = "reports/screenshots"
+        $screenshotCount = 0
+        if (Test-Path $screenshotDir) {
+            $screenshotCount = @(Get-ChildItem $screenshotDir -File -ErrorAction SilentlyContinue).Count
+        }
+        Write-Host "Failure screenshots on disk: $screenshotCount"
+        Write-Host "##vso[task.setvariable variable=SCREENSHOT_COUNT;isOutput=true]$screenshotCount"
+
+        $packageZip = "reports/TripStacc_Report_Package.zip"
+        $packageResult = & "$(Build.SourcesDirectory)/scripts/build-report-package.ps1" `
+            -ReportRoot "reports" `
+            -ZipPath $packageZip `
+            -IncludeScreenshots $true
+        if ($packageResult.Success) {
+            $zipSizeMb = [math]::Round((Get-Item $packageZip).Length / 1MB, 2)
+            Write-Host "Built report package ZIP: $packageZip ($zipSizeMb MB, $($packageResult.FileCount) files, $($packageResult.ScreenshotCount) screenshots)"
+        } else {
+            Write-Warning "Could not build report package ZIP at $packageZip"
+        }
       displayName: Collect and Validate Reports
       condition: always()
 
@@ -327,6 +347,10 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.SKIPPED_TESTS'] ]
   - name: TESTS_NOT_EXECUTED
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.TESTS_NOT_EXECUTED'] ]
+  - name: REPORT_TIMESTAMP
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TIMESTAMP'] ]
+  - name: REPORT_ARTIFACT_NAME
+    value: $[ format('test-reports-{0}-{1}', stageDependencies.AutomationTests.RunTests.outputs['setEnv.TEST_ENV'], stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TIMESTAMP']) ]
   - name: ACTUAL_TAGS
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_TAGS'] ]
   - name: SUITE_NAME
@@ -346,7 +370,9 @@ stages:
     timeoutInMinutes: 30
     continueOnError: true
     steps:
-    - checkout: none
+    - checkout: self
+      fetchDepth: 1
+      displayName: Checkout scripts for report packaging
 
     - task: DownloadPipelineArtifact@2
       displayName: Download Reports
@@ -380,48 +406,23 @@ stages:
                 [bool]$IncludeScreenshots = $true
             )
 
-            $staging = Join-Path $env:AGENT_TEMPDIRECTORY "email-report-staging"
-            if (Test-Path $staging) { Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue }
-            New-Item -ItemType Directory -Path $staging -Force | Out-Null
-
-            $extent = Join-Path $ReportRoot "ExtentReport.html"
-            if (Test-Path $extent) {
-                Copy-Item $extent -Destination $staging -Force
-            }
-
-            Get-ChildItem -Path $ReportRoot -File -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -match '^(cucumber.*\.(json|xml)|pipeline-status\.txt|execution-summary\.txt)$' } |
-                ForEach-Object { Copy-Item $_.FullName -Destination $staging -Force }
-
-            $logsDir = Join-Path $ReportRoot "logs"
-            if (Test-Path $logsDir) {
-                $stagingLogs = Join-Path $staging "logs"
-                Copy-Item $logsDir -Destination $stagingLogs -Recurse -Force
-                $logFileCount = @(Get-ChildItem $stagingLogs -Recurse -File -ErrorAction SilentlyContinue).Count
-                Write-Host "Included $logFileCount log file(s) in report ZIP"
-            }
-
-            $screenshotCount = 0
-            if ($IncludeScreenshots) {
-                $screenshotsDir = Join-Path $ReportRoot "screenshots"
-                if (Test-Path $screenshotsDir) {
-                    $stagingScreenshots = Join-Path $staging "screenshots"
-                    Copy-Item $screenshotsDir -Destination $stagingScreenshots -Recurse -Force
-                    $screenshotCount = @(Get-ChildItem $stagingScreenshots -Recurse -File -ErrorAction SilentlyContinue).Count
-                    Write-Host "Included $screenshotCount failure screenshot(s) in report ZIP"
-                } else {
-                    Write-Warning "No screenshots folder found at $screenshotsDir"
+            $prebuiltZip = Join-Path $ReportRoot "TripStacc_Report_Package.zip"
+            if (Test-Path $prebuiltZip) {
+                Copy-Item $prebuiltZip -Destination $ZipPath -Force
+                $screenshotDir = Join-Path $ReportRoot "screenshots"
+                $screenshotCount = 0
+                if (Test-Path $screenshotDir) {
+                    $screenshotCount = @(Get-ChildItem $screenshotDir -File -ErrorAction SilentlyContinue).Count
                 }
+                Write-Host "Using pre-built report package from pipeline artifact ($([math]::Round((Get-Item $ZipPath).Length / 1MB, 2)) MB)"
+                return @{ Success = $true; ScreenshotCount = $screenshotCount }
             }
 
-            if (-not (Get-ChildItem $staging -Recurse -File -ErrorAction SilentlyContinue)) {
-                return @{ Success = $false; ScreenshotCount = 0 }
-            }
-
-            if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force -ErrorAction SilentlyContinue }
-            Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $ZipPath -Force
-            Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
-            return @{ Success = $true; ScreenshotCount = $screenshotCount }
+            $result = & "$(Build.SourcesDirectory)/scripts/build-report-package.ps1" `
+                -ReportRoot $ReportRoot `
+                -ZipPath $ZipPath `
+                -IncludeScreenshots $IncludeScreenshots
+            return $result
         }
 
         function Send-SmtpReportEmail {
@@ -563,6 +564,18 @@ stages:
             $executionNote = "WARNING: Tests did not execute in this run (Maven failed before scenarios started). Counts below are 0. Check Execute Tests step logs and reports/logs/execution.log in the artifact."
         }
 
+        $collectionUri = "$(System.CollectionUri)".TrimEnd('/')
+        $teamProject = "$(System.TeamProject)"
+        $buildId = "$(Build.BuildId)"
+        $artifactName = "$(REPORT_ARTIFACT_NAME)"
+        if ([string]::IsNullOrWhiteSpace($artifactName)) {
+            $reportTs = "$(REPORT_TIMESTAMP)"
+            if ([string]::IsNullOrWhiteSpace($reportTs)) { $reportTs = "latest" }
+            $artifactName = "test-reports-$envName-$reportTs"
+        }
+        $artifactDownloadUrl = "$collectionUri/$teamProject/_build/results?buildId=$buildId&view=artifacts"
+        $buildSummaryUrl = "$collectionUri/$teamProject/_build/results?buildId=$buildId"
+
         # --- Package report ZIP for email (ExtentReport + failure screenshots + summary files) ---
         $zipPath = $null
         $screenshotCount = 0
@@ -593,18 +606,20 @@ stages:
                 "Tests did not execute. Check pipeline logs and execution.log in the report artifact."
             } elseif ($zipPath -and (Test-Path $zipPath)) {
                 if ($screenshotCount -gt 0) {
-                    "Report ZIP with $screenshotCount failure screenshot(s) is attached to the email notification."
+                    "Report ZIP with $screenshotCount failure screenshot(s) is attached to the email. You can also download the full report package from Azure DevOps using the button below."
                 } else {
-                    "Report ZIP is attached to the email notification."
+                    "Report ZIP is attached to the email. You can also download the full report package from Azure DevOps using the button below."
                 }
             } else {
-                "Report ZIP attachment is not available in this run."
+                "Report ZIP attachment is not available in this run. Download the report package from Azure DevOps using the button below."
             }
 
             Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
+            Write-Host "Artifact download URL: $artifactDownloadUrl"
 
             $message = @{
                 "@type"    = "MessageCard"
+                "@context" = "https://schema.org/extensions"
                 summary    = "$reportTitle - $envName"
                 themeColor = $themeColor
                 title      = $reportTitle
@@ -621,10 +636,33 @@ stages:
                         @{ name = "Passed";      value = $passed }
                         @{ name = "Failed";      value = $failed }
                         @{ name = "Skipped";     value = $skipped }
+                        @{ name = "Report Artifact"; value = $artifactName }
                     )
                     text = $teamsAttachmentText
                     markdown = $true
                 })
+                potentialAction = @(
+                    @{
+                        "@type" = "OpenUri"
+                        name = "Download Report Package"
+                        targets = @(
+                            @{
+                                os = "default"
+                                uri = $artifactDownloadUrl
+                            }
+                        )
+                    }
+                    @{
+                        "@type" = "OpenUri"
+                        name = "View Pipeline Run"
+                        targets = @(
+                            @{
+                                os = "default"
+                                uri = $buildSummaryUrl
+                            }
+                        )
+                    }
+                )
             }
 
             try {
@@ -690,9 +728,9 @@ stages:
 
                 $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
                     if ($screenshotCount -gt 0) {
-                        "Report ZIP attached (ExtentReport + $screenshotCount failure screenshot(s) + execution logs + summary files). No separate artifact download link is included in this email."
+                        "Report ZIP attached: ExtentReport (with embedded failure screenshots) + $screenshotCount screenshot file(s) + execution logs + summary files."
                     } else {
-                        "Report ZIP attached (ExtentReport + execution logs + summary files). No separate artifact download link is included in this email."
+                        "Report ZIP attached: ExtentReport (with embedded failure screenshots) + execution logs + summary files."
                     }
                 } else {
                     "Report ZIP could not be attached in this run."
