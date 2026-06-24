@@ -37,7 +37,22 @@ if (Test-Path $staging) {
 New-Item -ItemType Directory -Path $staging -Force | Out-Null
 
 try {
+    $embedScript = Join-Path (Split-Path $PSCommandPath -Parent) "embed-extent-screenshots.ps1"
+    $embeddedCount = 0
+    $missingEmbedCount = 0
+
     $extent = Join-Path $ReportRoot "ExtentReport.html"
+    if ((Test-Path $extent) -and (Test-Path $embedScript)) {
+        $embedResult = & $embedScript -ReportHtmlPath $extent -ReportRoot $ReportRoot
+        if ($embedResult) {
+            $embeddedCount = [int]$embedResult.EmbeddedCount
+            $missingEmbedCount = [int]$embedResult.MissingCount
+            Write-Host "Embedded $embeddedCount screenshot(s) into source ExtentReport.html (missing: $missingEmbedCount)"
+        }
+    } elseif (Test-Path $extent) {
+        Write-Warning "embed-extent-screenshots.ps1 not found - ExtentReport may show broken screenshot links"
+    }
+
     if (Test-Path $extent) {
         Copy-Item $extent -Destination $staging -Force
     }
@@ -56,15 +71,25 @@ try {
     }
 
     $screenshotCount = 0
+    $stagingScreenshots = Join-Path $staging "screenshots"
     if ($IncludeScreenshots) {
         $screenshotsDir = Find-Directory -Root $ReportRoot -Name "screenshots"
         if ($screenshotsDir) {
-            $stagingScreenshots = Join-Path $staging "screenshots"
             Copy-Item $screenshotsDir -Destination $stagingScreenshots -Recurse -Force
             $screenshotCount = @(Get-ChildItem $stagingScreenshots -Recurse -File -ErrorAction SilentlyContinue).Count
-            Write-Host "Included $screenshotCount failure screenshot(s)"
+            Write-Host "Included $screenshotCount failure screenshot(s) from screenshots folder"
         } else {
-            Write-Warning "No screenshots folder found under $ReportRoot"
+            $pngFiles = @(Get-ChildItem -Path $ReportRoot -Recurse -File -Filter "*.png" -ErrorAction SilentlyContinue)
+            if ($pngFiles.Count -gt 0) {
+                New-Item -ItemType Directory -Path $stagingScreenshots -Force | Out-Null
+                foreach ($png in $pngFiles) {
+                    Copy-Item $png.FullName -Destination (Join-Path $stagingScreenshots $png.Name) -Force
+                }
+                $screenshotCount = $pngFiles.Count
+                Write-Host "Included $screenshotCount failure screenshot(s) discovered under report root"
+            } else {
+                Write-Warning "No screenshots folder or PNG files found under $ReportRoot"
+            }
         }
     }
 
@@ -88,6 +113,8 @@ try {
     return @{
         Success = $true
         ScreenshotCount = $screenshotCount
+        EmbeddedCount = $embeddedCount
+        MissingEmbedCount = $missingEmbedCount
         LogCount = $logCount
         FileCount = $fileCount
     }

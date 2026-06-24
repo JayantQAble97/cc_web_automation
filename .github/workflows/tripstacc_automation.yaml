@@ -286,8 +286,12 @@ stages:
         if (Test-Path $screenshotDir) {
             $screenshotCount = @(Get-ChildItem $screenshotDir -File -ErrorAction SilentlyContinue).Count
         }
-        Write-Host "Failure screenshots on disk: $screenshotCount"
-        Write-Host "##vso[task.setvariable variable=SCREENSHOT_COUNT;isOutput=true]$screenshotCount"
+        $pngCount = @(Get-ChildItem "reports" -Recurse -File -Filter "*.png" -ErrorAction SilentlyContinue).Count
+        Write-Host "Failure screenshots on disk: $screenshotCount (total PNG files under reports: $pngCount)"
+        if ($pngCount -gt 0 -and $screenshotCount -eq 0) {
+            Write-Warning "PNG files exist outside reports/screenshots - packaging will still include them"
+        }
+        Write-Host "##vso[task.setvariable variable=SCREENSHOT_COUNT;isOutput=true]$pngCount"
 
         $packageZip = "reports/TripStacc_Report_Package.zip"
         $packageResult = & "$(Build.SourcesDirectory)/scripts/build-report-package.ps1" `
@@ -296,7 +300,7 @@ stages:
             -IncludeScreenshots $true
         if ($packageResult.Success) {
             $zipSizeMb = [math]::Round((Get-Item $packageZip).Length / 1MB, 2)
-            Write-Host "Built report package ZIP: $packageZip ($zipSizeMb MB, $($packageResult.FileCount) files, $($packageResult.ScreenshotCount) screenshots)"
+            Write-Host "Built report package ZIP: $packageZip ($zipSizeMb MB, $($packageResult.FileCount) files, $($packageResult.ScreenshotCount) screenshots, $($packageResult.EmbeddedCount) embedded in HTML)"
         } else {
             Write-Warning "Could not build report package ZIP at $packageZip"
         }
@@ -405,18 +409,6 @@ stages:
                 [string]$ZipPath,
                 [bool]$IncludeScreenshots = $true
             )
-
-            $prebuiltZip = Join-Path $ReportRoot "TripStacc_Report_Package.zip"
-            if (Test-Path $prebuiltZip) {
-                Copy-Item $prebuiltZip -Destination $ZipPath -Force
-                $screenshotDir = Join-Path $ReportRoot "screenshots"
-                $screenshotCount = 0
-                if (Test-Path $screenshotDir) {
-                    $screenshotCount = @(Get-ChildItem $screenshotDir -File -ErrorAction SilentlyContinue).Count
-                }
-                Write-Host "Using pre-built report package from pipeline artifact ($([math]::Round((Get-Item $ZipPath).Length / 1MB, 2)) MB)"
-                return @{ Success = $true; ScreenshotCount = $screenshotCount }
-            }
 
             $result = & "$(Build.SourcesDirectory)/scripts/build-report-package.ps1" `
                 -ReportRoot $ReportRoot `
@@ -527,6 +519,7 @@ stages:
 
         $teamsSent = $false
         $emailSent = $false
+        $embeddedCount = 0
         $downloadRoot = "$(Agent.TempDirectory)/report-download"
 
         $envName = "$(NOTIFY_TEST_ENV)"
@@ -586,8 +579,9 @@ stages:
             $zipResult = Build-EmailReportZip -ReportRoot $reportRoot -ZipPath $zipPath -IncludeScreenshots $true
             if ($zipResult.Success) {
                 $screenshotCount = $zipResult.ScreenshotCount
+                $embeddedCount = if ($zipResult.EmbeddedCount) { [int]$zipResult.EmbeddedCount } else { 0 }
                 $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-                Write-Host "Packaged email report ZIP from $reportRoot ($sizeMB MB, $screenshotCount failure screenshot(s) included)"
+                Write-Host "Packaged email report ZIP from $reportRoot ($sizeMB MB, $screenshotCount failure screenshot file(s), $embeddedCount embedded in ExtentReport)"
             } else {
                 Write-Warning "Could not build email ZIP from $reportRoot"
                 $zipPath = $null
@@ -605,8 +599,10 @@ stages:
             $teamsAttachmentText = if ($testsNotExecuted -eq "true") {
                 "Tests did not execute. Check pipeline logs and execution.log in the report artifact."
             } elseif ($zipPath -and (Test-Path $zipPath)) {
-                if ($screenshotCount -gt 0) {
-                    "Report ZIP with $screenshotCount failure screenshot(s) is attached to the email. You can also download the full report package from Azure DevOps using the button below."
+                if ($embeddedCount -gt 0) {
+                    "Report ZIP with failure screenshots embedded in ExtentReport.html is attached to the email. You can also download the full report package from Azure DevOps using the button below."
+                } elseif ($screenshotCount -gt 0) {
+                    "Report ZIP with $screenshotCount failure screenshot file(s) is attached to the email. You can also download the full report package from Azure DevOps using the button below."
                 } else {
                     "Report ZIP is attached to the email. You can also download the full report package from Azure DevOps using the button below."
                 }
@@ -700,7 +696,8 @@ stages:
                 "vivek.mehta@customer-capital.com"
             )
             $requiredRecipients = @(
-                "pragya.gupta@customer-capital.com"
+                "pragya.gupta@customer-capital.com",
+                "deepak.kumar.qa@customer-capital.com"
             )
             $recipientList = @(
                 $recipients.Split(',') |
@@ -727,10 +724,12 @@ stages:
                 }
 
                 $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
-                    if ($screenshotCount -gt 0) {
-                        "Report ZIP attached: ExtentReport (with embedded failure screenshots) + $screenshotCount screenshot file(s) + execution logs + summary files."
+                    if ($embeddedCount -gt 0) {
+                        "Report ZIP attached: ExtentReport.html (failure screenshots embedded inline) + cucumber reports + execution logs/summary files."
+                    } elseif ($screenshotCount -gt 0) {
+                        "Report ZIP attached: ExtentReport.html + $screenshotCount failure screenshot file(s) + execution logs + summary files."
                     } else {
-                        "Report ZIP attached: ExtentReport (with embedded failure screenshots) + execution logs + summary files."
+                        "Report ZIP attached: ExtentReport.html + execution logs + summary files."
                     }
                 } else {
                     "Report ZIP could not be attached in this run."
@@ -780,7 +779,7 @@ stages:
                         $liteResult = Build-EmailReportZip -ReportRoot $reportRoot -ZipPath $liteZipPath -IncludeScreenshots $false
                         if ($liteResult.Success) {
                             Write-Host "Retrying email with lightweight ZIP (no screenshots)..."
-                            $liteNote = "Report ZIP attached (ExtentReport + summary files, screenshots excluded due to size). No separate artifact download link is included in this email."
+                            $liteNote = "Report ZIP attached (ExtentReport with embedded failure screenshots + summary files; separate screenshot files excluded due to size)."
                             $liteBody = New-ReportEmailBody `
                                 -ReportTitle $reportTitle `
                                 -ExecutionMode $executionMode `
