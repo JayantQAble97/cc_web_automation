@@ -1,6 +1,7 @@
 package com.cc.automation.pages.Hotels;
 
 import com.cc.automation.base.BasePage;
+import com.cc.automation.utils.HotelSearchConfig;
 import org.openqa.selenium.By;
 import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
@@ -221,51 +222,11 @@ public class HotelGuestDetailsPage extends BasePage {
     }
 
     public void clickContinueButton() {
-        int maxAttempts = 6;
-        int attempt = 0;
-        int currentIndex = 0;
-
-        while (attempt < maxAttempts) {
-            try {
-                WebElement nextBtn = waitForElementVisible(continueButton);
-                System.out.println("Clicking Continue button to navigate on Guest Details Page | Attempt: "
-                        + (attempt + 1) + " | Hotel index: " + currentIndex);
-                jsScrollToElement(nextBtn);
-                jsClick(nextBtn);
-
-                if (hotelDetailsResultPage.isRoomRateErrorDisplayed()) {
-                    hotelDetailsResultPage.clickGoBackButton();
-                    hotelDetailsResultPage.waitForSRPLoader();
-                    currentIndex++;
-                    System.out.println("Retrying flow with hotel index: " + currentIndex);
-                    hotelDetailsResultPage.clickHotelByIndex(currentIndex);
-                    hotelDetailsPage.clickSelectRoomTab();
-
-                    attempt++;
-                    continue;
-                }
-                if (!isElementVisible(guestDetailsPageTitle, 10)) {
-                    System.out.println("Continue button click did not open Guest datails page, retrying...");
-                    attempt++;
-                    continue;
-                }
-
-                System.out.println("Continue button clicked and Guest Details Page opened successfully.");
-                return;
-
-            } catch (Exception e) {
-                System.out.println("Failed to click Continue button (attempt " + (attempt + 1) + ")");
-                e.printStackTrace();
-                attempt++;
-            }
-        }
-
-        throw new RuntimeException("FATAL: All " + maxAttempts
-                + " attempts to navigate to Guest Details Page failed due to Room Rate / click issues");
+        hotelDetailsPage.navigateToGuestDetailsWithRetry();
     }
 
     public boolean verifyGuestDetailsPageOpened() {
-        int maxAttempts = 6;
+        int maxAttempts = HotelSearchConfig.getHotelSelectionMaxRetries();
         int attempt = 0;
         int currentIndex = 0;
 

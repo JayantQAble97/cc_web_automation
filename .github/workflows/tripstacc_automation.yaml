@@ -4,8 +4,8 @@ trigger: none
 pr: none
 
 schedules:
-- cron: "30 1 * * *"
-  displayName: Daily 7 AM IST (env selected by day of week)
+- cron: "30 1 * * 1,3,5"
+  displayName: Mon/Wed/Fri 7 AM IST (UAT)
   branches:
     include:
     - main
@@ -59,27 +59,29 @@ stages:
       displayName: Verify Java and Maven
 
     - powershell: |
-        # Scheduled runs: pick environment by day of week.
+        # Scheduled runs (Mon/Wed/Fri): always UAT.
         # Manual runs: keep the environment selected in the Run pipeline dialog.
         $buildReason = "$(Build.Reason)"
+        $branch = "$(Build.SourceBranchName)"
+        if ([string]::IsNullOrWhiteSpace($branch)) { $branch = "unknown" }
+
         if ($buildReason -eq "Schedule") {
-            $day = (Get-Date).DayOfWeek
-            switch ($day) {
-                { $_ -in 'Monday','Wednesday','Friday' } { $env = "uat" }
-                { $_ -in 'Tuesday','Thursday','Saturday' } { $env = "qa" }
-                'Sunday' { $env = "prod" }
-            }
-            Write-Host "Scheduled run - Day: $day -> Environment: $env"
-            Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
-            Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$env"
+            $env = "uat"
+            $executionMode = "Scheduled pipeline (defined scheduler)"
+            Write-Host "Scheduled run - Environment: $env | Branch: $branch"
         } else {
             $env = "$(TEST_ENV)"
             if ([string]::IsNullOrWhiteSpace($env)) { $env = "uat" }
-            Write-Host "Manual run - Using selected environment: $env"
-            Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
-            Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$env"
+            $executionMode = "Manual pipeline run | Branch: $branch"
+            Write-Host "Manual run - Environment: $env | Branch: $branch"
         }
-      displayName: Set Environment by Schedule Day
+
+        Write-Host "Execution mode: $executionMode"
+        Write-Host "##vso[task.setvariable variable=TEST_ENV]$env"
+        Write-Host "##vso[task.setvariable variable=TEST_ENV;isOutput=true]$env"
+        Write-Host "##vso[task.setvariable variable=EXECUTION_MODE;isOutput=true]$executionMode"
+        Write-Host "##vso[task.setvariable variable=SOURCE_BRANCH;isOutput=true]$branch"
+      displayName: Set Environment and Execution Mode
       name: setEnv
 
     - task: Cache@2
@@ -173,9 +175,12 @@ stages:
           -replace '^flight\.roundtrip\.departure\.days=.*', "flight.roundtrip.departure.days=7" `
           -replace '^flight\.roundtrip\.return\.days\.after\.departure=.*', "flight.roundtrip.return.days.after.departure=2" `
           -replace '^flight\.search\.max\.retries=.*', "flight.search.max.retries=2" `
+          -replace '^hotel\.search\.max\.retries=.*', "hotel.search.max.retries=3" `
+          -replace '^hotel\.hotel\.selection\.max\.retries=.*', "hotel.hotel.selection.max.retries=5" `
+          -replace '^hotel\.room\.selection\.max\.retries=.*', "hotel.room.selection.max.retries=3" `
           | Set-Content config\config.properties
-        Write-Host "CI config: retry=1, departure=+7 days, flight search retries=2"
-        Get-Content config\config.properties | Select-String -Pattern '^(env|browserName|headless|test\.retry|flight\.)'
+        Write-Host "CI config: retry=1, departure=+7 days, flight/hotel search retries tuned"
+        Get-Content config\config.properties | Select-String -Pattern '^(env|browserName|headless|test\.retry|flight\.|hotel\.)'
       displayName: Update Config Properties
 
     - powershell: |
@@ -185,7 +190,14 @@ stages:
       displayName: Validate Environment File
 
     - powershell: |
-        mvn clean test `
+        New-Item -ItemType Directory -Path "reports" -Force | Out-Null
+        New-Item -ItemType Directory -Path "reports/logs" -Force | Out-Null
+
+        # Maven writes SLF4J warnings to stderr; do not let PowerShell treat them as fatal errors.
+        $ErrorActionPreference = 'Continue'
+        $logFile = "reports/logs/execution.log"
+
+        & mvn clean test `
           "-Denv=$(TEST_ENV)" `
           "-Dbrowser=$(TEST_BROWSER)" `
           "-Dcucumber.filter.tags=$(TEST_TAGS)" `
@@ -195,8 +207,23 @@ stages:
           "-Dflight.roundtrip.departure.days=7" `
           "-Dflight.roundtrip.return.days.after.departure=2" `
           "-Dflight.search.max.retries=2" `
+          "-Dhotel.search.max.retries=3" `
+          "-Dhotel.hotel.selection.max.retries=5" `
+          "-Dhotel.room.selection.max.retries=3" `
           "-Dmaven.test.failure.ignore=true" `
-          "-Dmaven.compiler.release=17"
+          "-Dmaven.compiler.release=17" 2>&1 |
+          ForEach-Object {
+            $line = if ($_ -is [System.Management.Automation.ErrorRecord]) { $_.ToString() } else { "$_" }
+            Add-Content -Path $logFile -Value $line -Encoding UTF8
+            Write-Host $line
+          }
+
+        $exitCode = $LASTEXITCODE
+        Write-Host "Maven finished with exit code: $exitCode"
+        if ($exitCode -ne 0) {
+          Write-Host "##vso[task.logissue type=warning]Maven test finished with exit code $exitCode (failures may still be reported below)"
+        }
+        exit $exitCode
       displayName: Execute Tests
       continueOnError: true
 
@@ -211,6 +238,29 @@ stages:
             Copy-Item "$cucumberDir/*" "reports/" -Recurse -Force -ErrorAction SilentlyContinue
             Write-Host "Copied cucumber reports from $cucumberDir"
         }
+
+        $logsDir = "reports/logs"
+        if (-not (Test-Path $logsDir)) {
+            New-Item -ItemType Directory -Path $logsDir -Force | Out-Null
+        }
+        if (Test-Path "target/surefire-reports") {
+            Copy-Item "target/surefire-reports/*" $logsDir -Recurse -Force -ErrorAction SilentlyContinue
+            Write-Host "Copied surefire logs to $logsDir"
+        }
+
+        $summaryPath = "reports/execution-summary.txt"
+        @(
+            "TripStacc Automation Execution Summary"
+            "====================================="
+            "Build ID      : $(Build.BuildId)"
+            "Branch        : $(Build.SourceBranchName)"
+            "Reason        : $(Build.Reason)"
+            "Environment   : $(TEST_ENV)"
+            "Browser       : $(TEST_BROWSER)"
+            "Tags          : $(TEST_TAGS)"
+            "Completed At  : $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
+        ) | Set-Content -Path $summaryPath -Encoding UTF8
+        Write-Host "Wrote $summaryPath"
 
         $hasExtent = Test-Path "reports/ExtentReport.html"
         $hasCucumberJson = (Test-Path "target/cucumber-reports/cucumber.json") -or (Test-Path "reports/cucumber.json")
@@ -229,6 +279,30 @@ stages:
             Write-Warning "ExtentReport.html exists but is very small ($extentSize bytes) - run may have been interrupted"
         } else {
             Write-Host "Reports ready: ExtentReport=$hasExtent ($extentSize bytes), cucumber.json=$hasCucumberJson"
+        }
+
+        $screenshotDir = "reports/screenshots"
+        $screenshotCount = 0
+        if (Test-Path $screenshotDir) {
+            $screenshotCount = @(Get-ChildItem $screenshotDir -File -ErrorAction SilentlyContinue).Count
+        }
+        $pngCount = @(Get-ChildItem "reports" -Recurse -File -Filter "*.png" -ErrorAction SilentlyContinue).Count
+        Write-Host "Failure screenshots on disk: $screenshotCount (total PNG files under reports: $pngCount)"
+        if ($pngCount -gt 0 -and $screenshotCount -eq 0) {
+            Write-Warning "PNG files exist outside reports/screenshots - packaging will still include them"
+        }
+        Write-Host "##vso[task.setvariable variable=SCREENSHOT_COUNT;isOutput=true]$pngCount"
+
+        $packageZip = "reports/TripStacc_Report_Package.zip"
+        $packageResult = & "$(Build.SourcesDirectory)/scripts/build-report-package.ps1" `
+            -ReportRoot "reports" `
+            -ZipPath $packageZip `
+            -IncludeScreenshots $true
+        if ($packageResult.Success) {
+            $zipSizeMb = [math]::Round((Get-Item $packageZip).Length / 1MB, 2)
+            Write-Host "Built report package ZIP: $packageZip ($zipSizeMb MB, $($packageResult.FileCount) files, $($packageResult.ScreenshotCount) screenshots, $($packageResult.EmbeddedCount) embedded in HTML)"
+        } else {
+            Write-Warning "Could not build report package ZIP at $packageZip"
         }
       displayName: Collect and Validate Reports
       condition: always()
@@ -275,6 +349,12 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.FAILED_TESTS'] ]
   - name: SKIPPED_TESTS
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.SKIPPED_TESTS'] ]
+  - name: TESTS_NOT_EXECUTED
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['testResults.TESTS_NOT_EXECUTED'] ]
+  - name: REPORT_TIMESTAMP
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TIMESTAMP'] ]
+  - name: REPORT_ARTIFACT_NAME
+    value: $[ format('test-reports-{0}-{1}', stageDependencies.AutomationTests.RunTests.outputs['setEnv.TEST_ENV'], stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TIMESTAMP']) ]
   - name: ACTUAL_TAGS
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_TAGS'] ]
   - name: SUITE_NAME
@@ -285,11 +365,18 @@ stages:
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['setEnv.TEST_ENV'] ]
   - name: NOTIFY_TEST_BROWSER
     value: $[ stageDependencies.AutomationTests.RunTests.outputs['resolveVars.TEST_BROWSER'] ]
+  - name: EXECUTION_MODE
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['setEnv.EXECUTION_MODE'] ]
+  - name: SOURCE_BRANCH
+    value: $[ stageDependencies.AutomationTests.RunTests.outputs['setEnv.SOURCE_BRANCH'] ]
   jobs:
   - job: SendNotifications
-    timeoutInMinutes: 15
+    timeoutInMinutes: 30
+    continueOnError: true
     steps:
-    - checkout: none
+    - checkout: self
+      fetchDepth: 1
+      displayName: Checkout scripts for report packaging
 
     - task: DownloadPipelineArtifact@2
       displayName: Download Reports
@@ -319,30 +406,15 @@ stages:
         function Build-EmailReportZip {
             param(
                 [string]$ReportRoot,
-                [string]$ZipPath
+                [string]$ZipPath,
+                [bool]$IncludeScreenshots = $true
             )
 
-            $staging = Join-Path $env:AGENT_TEMPDIRECTORY "email-report-staging"
-            if (Test-Path $staging) { Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue }
-            New-Item -ItemType Directory -Path $staging -Force | Out-Null
-
-            $extent = Join-Path $ReportRoot "ExtentReport.html"
-            if (Test-Path $extent) {
-                Copy-Item $extent -Destination $staging -Force
-            }
-
-            Get-ChildItem -Path $ReportRoot -File -ErrorAction SilentlyContinue |
-                Where-Object { $_.Name -match '^(cucumber.*\.(json|xml)|pipeline-status\.txt)$' } |
-                ForEach-Object { Copy-Item $_.FullName -Destination $staging -Force }
-
-            if (-not (Get-ChildItem $staging -File)) {
-                return $false
-            }
-
-            if (Test-Path $ZipPath) { Remove-Item $ZipPath -Force -ErrorAction SilentlyContinue }
-            Compress-Archive -Path (Join-Path $staging "*") -DestinationPath $ZipPath -Force
-            Remove-Item $staging -Recurse -Force -ErrorAction SilentlyContinue
-            return $true
+            $result = & "$(Build.SourcesDirectory)/scripts/build-report-package.ps1" `
+                -ReportRoot $ReportRoot `
+                -ZipPath $ZipPath `
+                -IncludeScreenshots $IncludeScreenshots
+            return $result
         }
 
         function Send-SmtpReportEmail {
@@ -356,7 +428,8 @@ stages:
                 [string]$Body,
                 [string]$ZipPath,
                 [switch]$IncludeAttachment,
-                [int]$TimeoutMs = 600000
+                [int]$TimeoutMs = 900000,
+                [double]$MaxAttachmentMb = 24
             )
 
             $mail = New-Object System.Net.Mail.MailMessage
@@ -373,13 +446,13 @@ stages:
             $attachmentAdded = $false
             if ($IncludeAttachment -and -not [string]::IsNullOrWhiteSpace($ZipPath) -and (Test-Path $ZipPath)) {
                 $zipSizeMb = (Get-Item $ZipPath).Length / 1MB
-                if ($zipSizeMb -lt 15) {
+                if ($zipSizeMb -lt $MaxAttachmentMb) {
                     $attachment = New-Object System.Net.Mail.Attachment($ZipPath)
                     $mail.Attachments.Add($attachment)
                     $attachmentAdded = $true
                     Write-Host "Email attachment added: $ZipPath ($([math]::Round($zipSizeMb, 2)) MB)"
                 } else {
-                    Write-Warning "ZIP is $([math]::Round($zipSizeMb, 2)) MB - skipping attachment for this attempt"
+                    Write-Warning "ZIP is $([math]::Round($zipSizeMb, 2)) MB - exceeds ${MaxAttachmentMb} MB limit for this attempt"
                 }
             }
 
@@ -400,6 +473,7 @@ stages:
         function New-ReportEmailBody {
             param(
                 [string]$ReportTitle,
+                [string]$ExecutionMode,
                 [string]$EnvName,
                 [string]$Browser,
                 [string]$SuiteName,
@@ -408,31 +482,44 @@ stages:
                 [string]$Passed,
                 [string]$Failed,
                 [string]$Skipped,
-                [string]$AttachmentNote
+                [string]$AttachmentNote,
+                [string]$ExecutionNote = ""
             )
 
-            return @(
+            $lines = @(
                 $ReportTitle
                 "==========================="
                 ""
+                "Execution   : $ExecutionMode"
                 "Environment : $EnvName"
                 "Browser     : $Browser"
                 "Suite       : $SuiteName"
                 "Tags        : $Tags"
                 ""
-                "Test Results (unique scenarios)"
-                "-------------------------------"
+            )
+
+            if (-not [string]::IsNullOrWhiteSpace($ExecutionNote)) {
+                $lines += $ExecutionNote
+                $lines += ""
+            }
+
+            $lines += @(
+                "Test Results (unique scenarios - retries not double-counted)"
+                "-----------------------------------------------------------"
                 "Total Tests : $Total"
                 "Passed      : $Passed"
                 "Failed      : $Failed"
                 "Skipped     : $Skipped"
                 ""
                 $AttachmentNote
-            ) -join [Environment]::NewLine
+            )
+
+            return ($lines -join [Environment]::NewLine)
         }
 
         $teamsSent = $false
         $emailSent = $false
+        $embeddedCount = 0
         $downloadRoot = "$(Agent.TempDirectory)/report-download"
 
         $envName = "$(NOTIFY_TEST_ENV)"
@@ -440,28 +527,61 @@ stages:
         $tags = "$(ACTUAL_TAGS)"
         $suiteName = "$(SUITE_NAME)"
         $reportTitle = "$(REPORT_TITLE)"
+        $executionMode = "$(EXECUTION_MODE)"
+        $sourceBranch = "$(SOURCE_BRANCH)"
+        $buildReason = "$(Build.Reason)"
 
         if ([string]::IsNullOrWhiteSpace($envName)) { $envName = "$(TEST_ENV)" }
         if ([string]::IsNullOrWhiteSpace($browser)) { $browser = "$(TEST_BROWSER)" }
         if ([string]::IsNullOrWhiteSpace($suiteName)) { $suiteName = "Sanity" }
         if ([string]::IsNullOrWhiteSpace($reportTitle)) { $reportTitle = "TripStacc Sanity Automation Report_Bobcard" }
         if ([string]::IsNullOrWhiteSpace($tags)) { $tags = "@prodsanity" }
+        if ([string]::IsNullOrWhiteSpace($sourceBranch)) { $sourceBranch = "$(Build.SourceBranchName)" }
+        if ([string]::IsNullOrWhiteSpace($executionMode)) {
+            if ($buildReason -eq "Schedule") {
+                $executionMode = "Scheduled pipeline (defined scheduler)"
+            } else {
+                $executionMode = "Manual pipeline run | Branch: $sourceBranch"
+            }
+        }
 
         $total   = "$(TOTAL_TESTS)"
         $passed  = "$(PASSED_TESTS)"
         $failed  = "$(FAILED_TESTS)"
         $skipped = "$(SKIPPED_TESTS)"
+        $testsNotExecuted = "$(TESTS_NOT_EXECUTED)"
         $failedCount = Convert-IntSafe $failed
 
-        # --- Package lightweight ZIP for email (ExtentReport + cucumber files, no screenshots) ---
+        $executionNote = ""
+        if ($testsNotExecuted -eq "true") {
+            $executionNote = "WARNING: Tests did not execute in this run (Maven failed before scenarios started). Counts below are 0. Check Execute Tests step logs and reports/logs/execution.log in the artifact."
+        }
+
+        $collectionUri = "$(System.CollectionUri)".TrimEnd('/')
+        $teamProject = "$(System.TeamProject)"
+        $buildId = "$(Build.BuildId)"
+        $artifactName = "$(REPORT_ARTIFACT_NAME)"
+        if ([string]::IsNullOrWhiteSpace($artifactName)) {
+            $reportTs = "$(REPORT_TIMESTAMP)"
+            if ([string]::IsNullOrWhiteSpace($reportTs)) { $reportTs = "latest" }
+            $artifactName = "test-reports-$envName-$reportTs"
+        }
+        $artifactDownloadUrl = "$collectionUri/$teamProject/_build/results?buildId=$buildId&view=artifacts"
+        $buildSummaryUrl = "$collectionUri/$teamProject/_build/results?buildId=$buildId"
+
+        # --- Package report ZIP for email (ExtentReport + failure screenshots + summary files) ---
         $zipPath = $null
+        $screenshotCount = 0
         $reportRoot = Get-ReportRoot $downloadRoot
         if ($reportRoot) {
             $zipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}.zip"
             $zipPath = Join-Path $env:AGENT_TEMPDIRECTORY $zipName
-            if (Build-EmailReportZip -ReportRoot $reportRoot -ZipPath $zipPath) {
+            $zipResult = Build-EmailReportZip -ReportRoot $reportRoot -ZipPath $zipPath -IncludeScreenshots $true
+            if ($zipResult.Success) {
+                $screenshotCount = $zipResult.ScreenshotCount
+                $embeddedCount = if ($zipResult.EmbeddedCount) { [int]$zipResult.EmbeddedCount } else { 0 }
                 $sizeMB = [math]::Round((Get-Item $zipPath).Length / 1MB, 2)
-                Write-Host "Packaged email report ZIP from $reportRoot ($sizeMB MB, screenshots excluded)"
+                Write-Host "Packaged email report ZIP from $reportRoot ($sizeMB MB, $screenshotCount failure screenshot file(s), $embeddedCount embedded in ExtentReport)"
             } else {
                 Write-Warning "Could not build email ZIP from $reportRoot"
                 $zipPath = $null
@@ -475,17 +595,27 @@ stages:
         if ([string]::IsNullOrEmpty($webhook)) {
             Write-Warning "Teams webhook not configured (teams-Tripstacc) - skipping Teams"
         } else {
-            $themeColor = if ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
-            $teamsAttachmentText = if ($zipPath -and (Test-Path $zipPath)) {
-                "Report ZIP is attached to the email notification."
+            $themeColor = if ($testsNotExecuted -eq "true") { "FFA500" } elseif ($failedCount -gt 0) { "FF0000" } else { "00CC00" }
+            $teamsAttachmentText = if ($testsNotExecuted -eq "true") {
+                "Tests did not execute. Check pipeline logs and execution.log in the report artifact."
+            } elseif ($zipPath -and (Test-Path $zipPath)) {
+                if ($embeddedCount -gt 0) {
+                    "Report ZIP with failure screenshots embedded in ExtentReport.html is attached to the email. You can also download the full report package from Azure DevOps using the button below."
+                } elseif ($screenshotCount -gt 0) {
+                    "Report ZIP with $screenshotCount failure screenshot file(s) is attached to the email. You can also download the full report package from Azure DevOps using the button below."
+                } else {
+                    "Report ZIP is attached to the email. You can also download the full report package from Azure DevOps using the button below."
+                }
             } else {
-                "Report ZIP attachment is not available in this run."
+                "Report ZIP attachment is not available in this run. Download the report package from Azure DevOps using the button below."
             }
 
             Write-Host "Teams payload: title=$reportTitle env=$envName suite=$suiteName tags=$tags"
+            Write-Host "Artifact download URL: $artifactDownloadUrl"
 
             $message = @{
                 "@type"    = "MessageCard"
+                "@context" = "https://schema.org/extensions"
                 summary    = "$reportTitle - $envName"
                 themeColor = $themeColor
                 title      = $reportTitle
@@ -493,6 +623,7 @@ stages:
                     activityTitle    = "Test Execution Completed"
                     activitySubtitle = "$envName | $browser | $suiteName"
                     facts = @(
+                        @{ name = "Execution";   value = $executionMode }
                         @{ name = "Environment"; value = $envName }
                         @{ name = "Browser";     value = $browser }
                         @{ name = "Suite";       value = $suiteName }
@@ -501,10 +632,33 @@ stages:
                         @{ name = "Passed";      value = $passed }
                         @{ name = "Failed";      value = $failed }
                         @{ name = "Skipped";     value = $skipped }
+                        @{ name = "Report Artifact"; value = $artifactName }
                     )
                     text = $teamsAttachmentText
                     markdown = $true
                 })
+                potentialAction = @(
+                    @{
+                        "@type" = "OpenUri"
+                        name = "Download Report Package"
+                        targets = @(
+                            @{
+                                os = "default"
+                                uri = $artifactDownloadUrl
+                            }
+                        )
+                    }
+                    @{
+                        "@type" = "OpenUri"
+                        name = "View Pipeline Run"
+                        targets = @(
+                            @{
+                                os = "default"
+                                uri = $buildSummaryUrl
+                            }
+                        )
+                    }
+                )
             }
 
             try {
@@ -538,15 +692,20 @@ stages:
             Write-Warning "SMTP password not configured (smtp-password) - skipping email"
         }
         else {
-            $excludedRecipient = "vivek.mehta@customer-capital.com"
-            $additionalRecipients = @("pragya.gupta@customer-capital.com")
+            $excludedRecipients = @(
+                "vivek.mehta@customer-capital.com"
+            )
+            $requiredRecipients = @(
+                "pragya.gupta@customer-capital.com",
+                "deepak.kumar.qa@customer-capital.com"
+            )
             $recipientList = @(
                 $recipients.Split(',') |
                 ForEach-Object { $_.Trim() } |
                 Where-Object { -not [string]::IsNullOrWhiteSpace($_) } |
-                Where-Object { $_.ToLowerInvariant() -ne $excludedRecipient }
+                Where-Object { $excludedRecipients -notcontains $_.ToLowerInvariant() }
             )
-            foreach ($add in $additionalRecipients) {
+            foreach ($add in $requiredRecipients) {
                 if ($recipientList -notcontains $add) {
                     $recipientList += $add
                 }
@@ -565,13 +724,20 @@ stages:
                 }
 
                 $attachmentNote = if ($zipPath -and (Test-Path $zipPath)) {
-                    "Report ZIP (ExtentReport + summary files) is attached to this email."
+                    if ($embeddedCount -gt 0) {
+                        "Report ZIP attached: ExtentReport.html (failure screenshots embedded inline) + cucumber reports + execution logs/summary files."
+                    } elseif ($screenshotCount -gt 0) {
+                        "Report ZIP attached: ExtentReport.html + $screenshotCount failure screenshot file(s) + execution logs + summary files."
+                    } else {
+                        "Report ZIP attached: ExtentReport.html + execution logs + summary files."
+                    }
                 } else {
                     "Report ZIP could not be attached in this run."
                 }
 
                 $body = New-ReportEmailBody `
                     -ReportTitle $reportTitle `
+                    -ExecutionMode $executionMode `
                     -EnvName $envName `
                     -Browser $browser `
                     -SuiteName $suiteName `
@@ -580,7 +746,8 @@ stages:
                     -Passed $passed `
                     -Failed $failed `
                     -Skipped $skipped `
-                    -AttachmentNote $attachmentNote
+                    -AttachmentNote $attachmentNote `
+                    -ExecutionNote $executionNote
 
                 [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.SecurityProtocolType]::Tls12
                 Write-Host "Sending email to: $($recipientList -join ', ') via ${smtpServer}:${smtpPort}"
@@ -603,42 +770,86 @@ stages:
                     if ($_.Exception.InnerException) {
                         $errorText = "$errorText | Inner: $($_.Exception.InnerException.Message)"
                     }
-                    Write-Warning "Email with attachment failed: $errorText"
-                    Write-Host "Retrying email without attachment so notification is still delivered..."
+                    Write-Warning "Email with full report ZIP failed: $errorText"
 
-                    $fallbackNote = "Report ZIP upload timed out or failed in this run."
-                    $fallbackBody = New-ReportEmailBody `
-                        -ReportTitle $reportTitle `
-                        -EnvName $envName `
-                        -Browser $browser `
-                        -SuiteName $suiteName `
-                        -Tags $tags `
-                        -Total $total `
-                        -Passed $passed `
-                        -Failed $failed `
-                        -Skipped $skipped `
-                        -AttachmentNote $fallbackNote
-
-                    try {
-                        Send-SmtpReportEmail `
-                            -RecipientList $recipientList `
-                            -From $from `
-                            -Password $password `
-                            -SmtpServer $smtpServer `
-                            -SmtpPort $smtpPort `
-                            -Subject $reportTitle `
-                            -Body $fallbackBody `
-                            -ZipPath $null `
-                            -TimeoutMs 120000 | Out-Null
-                        Write-Host "Email sent successfully on retry without attachment"
-                        $emailSent = $true
-                    } catch {
-                        $retryError = $_.Exception.Message
-                        if ($_.Exception.InnerException) {
-                            $retryError = "$retryError | Inner: $($_.Exception.InnerException.Message)"
+                    $liteZipPath = $null
+                    if ($reportRoot) {
+                        $liteZipName = "TripStacc_${suiteName}_Automation_Report_Bobcard_${envName}_lite.zip"
+                        $liteZipPath = Join-Path $env:AGENT_TEMPDIRECTORY $liteZipName
+                        $liteResult = Build-EmailReportZip -ReportRoot $reportRoot -ZipPath $liteZipPath -IncludeScreenshots $false
+                        if ($liteResult.Success) {
+                            Write-Host "Retrying email with lightweight ZIP (no screenshots)..."
+                            $liteNote = "Report ZIP attached (ExtentReport with embedded failure screenshots + summary files; separate screenshot files excluded due to size)."
+                            $liteBody = New-ReportEmailBody `
+                                -ReportTitle $reportTitle `
+                                -ExecutionMode $executionMode `
+                                -EnvName $envName `
+                                -Browser $browser `
+                                -SuiteName $suiteName `
+                                -Tags $tags `
+                                -Total $total `
+                                -Passed $passed `
+                                -Failed $failed `
+                                -Skipped $skipped `
+                                -AttachmentNote $liteNote `
+                                -ExecutionNote $executionNote
+                            try {
+                                $liteAttached = Send-SmtpReportEmail `
+                                    -RecipientList $recipientList `
+                                    -From $from `
+                                    -Password $password `
+                                    -SmtpServer $smtpServer `
+                                    -SmtpPort $smtpPort `
+                                    -Subject $reportTitle `
+                                    -Body $liteBody `
+                                    -ZipPath $liteZipPath `
+                                    -IncludeAttachment
+                                Write-Host "Email sent on retry with lightweight ZIP (attachment=$liteAttached)"
+                                $emailSent = $true
+                            } catch {
+                                Write-Warning "Lightweight ZIP email retry failed: $($_.Exception.Message)"
+                            }
                         }
-                        Write-Warning "Email retry failed: $retryError"
-                        Write-Host "##vso[task.logissue type=error]Email notification failed: $retryError"
+                    }
+
+                    if (-not $emailSent) {
+                        Write-Host "Retrying email without attachment so notification is still delivered..."
+                        $fallbackNote = "Report ZIP upload timed out or failed in this run. Test counts above are still valid (unique scenarios only)."
+                        $fallbackBody = New-ReportEmailBody `
+                            -ReportTitle $reportTitle `
+                            -ExecutionMode $executionMode `
+                            -EnvName $envName `
+                            -Browser $browser `
+                            -SuiteName $suiteName `
+                            -Tags $tags `
+                            -Total $total `
+                            -Passed $passed `
+                            -Failed $failed `
+                            -Skipped $skipped `
+                            -AttachmentNote $fallbackNote `
+                            -ExecutionNote $executionNote
+
+                        try {
+                            Send-SmtpReportEmail `
+                                -RecipientList $recipientList `
+                                -From $from `
+                                -Password $password `
+                                -SmtpServer $smtpServer `
+                                -SmtpPort $smtpPort `
+                                -Subject $reportTitle `
+                                -Body $fallbackBody `
+                                -ZipPath $null `
+                                -TimeoutMs 120000 | Out-Null
+                            Write-Host "Email sent successfully on retry without attachment"
+                            $emailSent = $true
+                        } catch {
+                            $retryError = $_.Exception.Message
+                            if ($_.Exception.InnerException) {
+                                $retryError = "$retryError | Inner: $($_.Exception.InnerException.Message)"
+                            }
+                            Write-Warning "Email retry failed: $retryError"
+                            Write-Host "##vso[task.logissue type=error]Email notification failed: $retryError"
+                        }
                     }
                 }
             }
@@ -653,3 +864,4 @@ stages:
         }
       displayName: Package Reports and Send Notifications
       condition: always()
+      continueOnError: true

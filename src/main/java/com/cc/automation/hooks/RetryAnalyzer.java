@@ -11,6 +11,18 @@ public class RetryAnalyzer implements IRetryAnalyzer {
 
     @Override
     public boolean retry(ITestResult result) {
+        int maxAttempts = RetryMechanism.getMaxAttempts();
+        int currentInvocation = 1;
+        try {
+            currentInvocation = result.getMethod().getCurrentInvocationCount();
+        } catch (Exception ignored) {
+        }
+
+        if (currentInvocation >= maxAttempts) {
+            RetryMechanism.resetAttemptTracking();
+            return false;
+        }
+
         if (!RetryMechanism.hasMoreAttempts()) {
             RetryMechanism.resetAttemptTracking();
             return false;
@@ -18,7 +30,7 @@ public class RetryAnalyzer implements IRetryAnalyzer {
 
         RetryMechanism.recordRetryScheduled();
         System.out.println("[RETRY] Attempt " + (RetryMechanism.getCurrentAttemptIndex() + 1) + " of "
-                + RetryMechanism.getMaxAttempts() + " for scenario: " + result.getName());
+                + maxAttempts + " for scenario: " + result.getName());
         return true;
     }
 }

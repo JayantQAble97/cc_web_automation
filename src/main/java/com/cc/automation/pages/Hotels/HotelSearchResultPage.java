@@ -11,10 +11,9 @@ import java.util.List;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.NoSuchElementException;
-import java.util.Arrays;
-import java.util.Random;
 
-import com.cc.automation.pages.Hotels.HotelSearchPage;
+import com.cc.automation.utils.ExtentLogger;
+import com.cc.automation.utils.HotelSearchConfig;
 
 import java.util.stream.Collectors;
 
@@ -64,41 +63,89 @@ public class HotelSearchResultPage extends BasePage {
         super(driver);
     }
 
-    private static final String[] FALLBACK_DESTINATIONS = {"Mumbai", "Delhi", "Bengaluru", "Chennai", "Pune"};
+    private void waitForSRPLoader() {
+        hotelDetailsResultPage.waitForSRPLoader();
+    }
 
     public boolean isResultsVisible() throws InterruptedException {
+        return waitForHotelResultsWithRetry();
+    }
+
+    public boolean waitForHotelResultsWithRetry() throws InterruptedException {
         String destination = HotelSearchPage.lastUsedDestination;
         if (destination == null || destination.trim().isEmpty()) {
             destination = "Mumbai";
         }
-        int maxAttempts = 10;
-        int attempt = 0;
-        while (attempt < maxAttempts) {
-            attempt++;
-            if (isNoResultsErrorPresent()) {
-                destination = getRandomDestinationExcluding(destination);
-                hotelDetailsPage.clickBackArrow();
-                hotelSearchPage.openHotelsTab();
-                hotelSearchPage.searchByDestination(destination);
-                hotelSearchPage.clickHotelSearch();
-                hotelDetailsResultPage.waitForSRPLoader();
+
+        int maxRetries = HotelSearchConfig.getMaxRetries();
+        for (int attempt = 1; attempt <= maxRetries; attempt++) {
+            waitForSRPLoader();
+
+            if (hasHotelSearchResults()) {
+                return true;
+            }
+
+            if (isNoResultsErrorPresent() || !hasHotelCards()) {
+                String message = isNoResultsErrorPresent()
+                        ? "No Results for Your Search"
+                        : "No hotel cards found on search results page";
+                ExtentLogger.logWarning("Hotel search for \"" + destination
+                        + "\" returned no results. Message: \"" + message
+                        + "\". Retrying with a different destination. Retry "
+                        + attempt + "/" + maxRetries + ".");
+
+                if (attempt >= maxRetries) {
+                    break;
+                }
+
+                destination = retrySearchWithNewDestination(destination, attempt);
                 continue;
             }
-            return isElementVisible(possibleSearchHeader);
+
+            if (isElementVisible(possibleSearchHeader, 3)) {
+                return true;
+            }
         }
-        throw new RuntimeException("ERROR: Search failed after " + maxAttempts + " retries");
+
+        return hasHotelSearchResults();
     }
 
-    private String getRandomDestinationExcluding(String currentDestination) {
-        List<String> candidates = new ArrayList<>(Arrays.asList(FALLBACK_DESTINATIONS));
-        if (currentDestination != null) {
-            candidates.removeIf(d -> d.equalsIgnoreCase(currentDestination.trim()));
+    private boolean hasHotelSearchResults() {
+        return isElementVisible(possibleSearchHeader, 5) && hasHotelCards();
+    }
+
+    private boolean hasHotelCards() {
+        try {
+            return !driver.findElements(hotelResultsData).isEmpty()
+                    || !driver.findElements(hotelCardLocator).isEmpty();
+        } catch (Exception e) {
+            return false;
         }
-        if (candidates.isEmpty()) {
-            return currentDestination != null ? currentDestination : "Mumbai";
+    }
+
+    private String retrySearchWithNewDestination(String currentDestination, int attempt)
+            throws InterruptedException {
+        String newDestination = HotelSearchConfig.getRandomDestinationExcluding(currentDestination);
+        int checkInDays = HotelSearchConfig.getCheckInDaysOffset() + attempt;
+        int checkOutDays = checkInDays + HotelSearchConfig.getCheckOutDaysAfterCheckIn();
+
+        System.out.println("Retrying hotel search with destination " + newDestination
+                + ", check-in +" + checkInDays + " days, check-out +" + checkOutDays + " days");
+
+        if (isElementVisible(editSearchButton, 3)) {
+            clickEditSearchButton();
+            editDestinationInModal(newDestination);
+            hotelSearchPage.selectCheckInAndCheckOutDates(checkInDays, checkOutDays);
+            clickUpdateSearchButton();
+        } else {
+            hotelSearchPage.openHotelsTabAndWait();
+            hotelSearchPage.selectCheckInAndCheckOutDates(checkInDays, checkOutDays);
+            hotelSearchPage.searchByDestination(newDestination);
+            hotelSearchPage.clickHotelSearch();
         }
-        Random random = new Random();
-        return candidates.get(random.nextInt(candidates.size()));
+
+        waitForSRPLoader();
+        return newDestination;
     }
 
     public boolean isNoResultsErrorPresent() {

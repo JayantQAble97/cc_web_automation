@@ -2,6 +2,7 @@ package com.cc.automation.pages.Hotels;
 
 import com.cc.automation.base.BasePage;
 import com.cc.automation.enums.CardType;
+import com.cc.automation.utils.HotelSearchConfig;
 import com.cc.automation.utils.ScreenshotUtils;
 import org.openqa.selenium.*;
 import org.openqa.selenium.support.ui.ExpectedConditions;
@@ -185,7 +186,7 @@ public class HotelDetailsResultPage extends BasePage {
 
     public void clickHotelByIndexWithErrorHandling(int startIndex, CardType selectedCard) {
         int currentIndex = startIndex;
-        int maxHotelsToTry = 50;
+        int maxHotelsToTry = HotelSearchConfig.getHotelSelectionMaxRetries();
         int hotelsTried = 0;
         
         while (hotelsTried < maxHotelsToTry) {
@@ -437,6 +438,11 @@ public class HotelDetailsResultPage extends BasePage {
         }
     }
     
+    public void prepareListingPageForNextHotel() {
+        ensureOnListingPage();
+        waitForSRPLoader();
+    }
+
     private void ensureOnListingPage() {
         try {
             // Wait a bit for navigation

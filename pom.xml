@@ -108,6 +108,13 @@
             <artifactId>datafaker</artifactId>
             <version>2.5.2</version>
         </dependency>
+        <!-- SLF4J binding so Maven/TestNG do not write stderr warnings that break PowerShell CI -->
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.13</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
