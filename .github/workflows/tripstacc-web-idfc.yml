@@ -15,7 +15,7 @@ concurrency:
 on:
   schedule:
     # 3:00 AM IST = 21:30 UTC (previous calendar day)
-    - cron: "30 21 * * *"
+    #- cron: "30 21 * * *"
 
   workflow_dispatch:
     inputs:
