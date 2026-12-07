@@ -3,12 +3,19 @@ const repository = process.env.GITHUB_REPOSITORY;
 const pullNumber = process.env.PR_NUMBER;
 const githubToken = process.env.GITHUB_TOKEN;
 const geminiKey = process.env.GEMINI_API_KEY;
-const model = process.env.GEMINI_MODEL || "gemini-3.8-flash";
+const models = (process.env.GEMINI_MODELS || "gemini-3.8-flash,gemini-3.5-flash-lite")
+  .split(",")
+  .map((model) => model.trim())
+  .filter(Boolean);
+const retryDelaysMs = [5000, 10000, 20000];
 
 if (!repository || !pullNumber || !githubToken || !geminiKey) {
   throw new Error(
     "Missing required environment variable: GITHUB_REPOSITORY, PR_NUMBER, GITHUB_TOKEN, or GEMINI_API_KEY."
   );
+}
+if (models.length === 0) {
+  throw new Error("GEMINI_MODELS must contain at least one model name.");
 }
 
 const headers = {
@@ -86,41 +93,141 @@ Review requirements:
 - Keep the review concise and constructive. Do not claim tests were run.
 - Format as a Markdown PR review report with sections: Summary, Findings, Positive notes, and Testing gaps.`;
 
-const geminiResponse = await fetch(
-  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
-  {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "x-goog-api-key": geminiKey,
-    },
-    body: JSON.stringify({
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-    }),
-  }
-);
-
-if (!geminiResponse.ok) {
-  throw new Error(
-    `Gemini API request failed (${geminiResponse.status}): ${await geminiResponse.text()}`
+function isQuotaExhausted(errorBody) {
+  const text = JSON.stringify(errorBody).toLowerCase();
+  return (
+    text.includes("quota_exceeded") ||
+    text.includes("billing") ||
+    text.includes("no credits") ||
+    text.includes("limit: 0") ||
+    text.includes("free_tier_requests")
   );
 }
 
-const geminiData = await geminiResponse.json();
-const review = geminiData.candidates?.[0]?.content?.parts
-  ?.map((part) => part.text || "")
-  .join("")
-  .trim();
-
-if (!review) {
-  const reason =
-    geminiData.promptFeedback?.blockReason ||
-    geminiData.candidates?.[0]?.finishReason ||
-    "No text content was returned.";
-  throw new Error(`Gemini returned an empty review. Reason: ${reason}`);
+function isRetryableStatus(status) {
+  return [408, 429, 500, 502, 503, 504].includes(status);
 }
 
-const commentBody = `## 🤖 AI Playwright Code Review\n\n${review}\n\n---\n_Reviewed against \`RULES.md\` and \`CLAUDE.md\` using model \`${model}\`. This is an automated review; validate findings before making changes._`;
+function delay(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function requestGemini(model) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
+
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+    try {
+      const response = await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "x-goog-api-key": geminiKey,
+        },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts: [{ text: prompt }] }],
+          generationConfig: { temperature: 0.1 },
+        }),
+        signal: AbortSignal.timeout(120000),
+      });
+
+      if (response.ok) {
+        const data = await response.json();
+        const text = data.candidates?.[0]?.content?.parts
+          ?.map((part) => part.text || "")
+          .join("")
+          .trim();
+
+        if (!text) {
+          const reason =
+            data.promptFeedback?.blockReason ||
+            data.candidates?.[0]?.finishReason ||
+            "No text content was returned.";
+          throw new Error(`Gemini model ${model} returned an empty review. Reason: ${reason}`);
+        }
+
+        return { review: text, model };
+      }
+
+      const rawBody = await response.text();
+      let errorBody;
+      try {
+        errorBody = JSON.parse(rawBody);
+      } catch {
+        errorBody = { message: rawBody };
+      }
+
+      if (isQuotaExhausted(errorBody)) {
+        throw new Error(
+          `Gemini quota is exhausted for this API project. Check Google AI Studio usage and billing. Details: ${rawBody}`
+        );
+      }
+
+      if (!isRetryableStatus(response.status)) {
+        const error = new Error(
+          `Gemini API request failed (${response.status}) for model ${model}: ${rawBody}`
+        );
+        error.tryNextModel = response.status === 404 || response.status === 503;
+        throw error;
+      }
+
+      if (attempt === retryDelaysMs.length) {
+        const error = new Error(
+          `Gemini API request failed (${response.status}) for model ${model} after ${attempt + 1} attempts: ${rawBody}`
+        );
+        error.tryNextModel = true;
+        throw error;
+      }
+
+      const waitMs = retryDelaysMs[attempt];
+      console.log(
+        `Gemini model ${model} returned HTTP ${response.status}. Retrying in ${waitMs / 1000}s (attempt ${attempt + 1}/${retryDelaysMs.length + 1}).`
+      );
+      await delay(waitMs);
+    } catch (error) {
+      if (error.message.includes("quota is exhausted")) throw error;
+      if (error.tryNextModel) throw error;
+
+      if (attempt === retryDelaysMs.length) {
+        error.tryNextModel = true;
+        throw error;
+      }
+
+      const waitMs = retryDelaysMs[attempt];
+      console.log(
+        `Gemini request to ${model} encountered a temporary network/API error. Retrying in ${waitMs / 1000}s (attempt ${attempt + 1}/${retryDelaysMs.length + 1}): ${error.message}`
+      );
+      await delay(waitMs);
+    }
+  }
+
+  throw new Error(`Gemini request failed for model ${model}.`);
+}
+
+let review;
+let modelUsed;
+const modelErrors = [];
+
+for (const model of models) {
+  try {
+    console.log(`Starting AI review with Gemini model: ${model}`);
+    const result = await requestGemini(model);
+    review = result.review;
+    modelUsed = result.model;
+    break;
+  } catch (error) {
+    if (error.message.includes("quota is exhausted")) throw error;
+    modelErrors.push(`${model}: ${error.message}`);
+    console.log(`Gemini model ${model} failed. ${models.length > 1 ? "Trying the next fallback model." : "No fallback model configured."}`);
+  }
+}
+
+if (!review) {
+  throw new Error(
+    `All configured Gemini models failed. Attempts: ${modelErrors.join(" | ")}`
+  );
+}
+
+const commentBody = `## 🤖 AI Playwright Code Review\n\n${review}\n\n---\n_Reviewed against \`RULES.md\` and \`CLAUDE.md\` using model \`${modelUsed}\`. This is an automated review; validate findings before making changes._`;
 
 await githubRequest(
   `${apiBase}/repos/${repository}/issues/${pullNumber}/comments`,
@@ -131,4 +238,4 @@ await githubRequest(
   }
 );
 
-console.log("AI review comment posted successfully.");
+console.log(`AI review comment posted successfully using Gemini model ${modelUsed}.`);
