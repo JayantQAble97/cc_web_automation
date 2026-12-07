@@ -3,44 +3,53 @@ import * as fs from 'fs';
 import * as path from 'path';
 import * as YAML from 'yaml';
 
-type ClientEnvConfig = { baseUrl: string };
+type EnvConfig = { baseUrl: string };
 
 type ProjectConfig = {
   testDir: string;
-  clients: Record<string, Record<string, ClientEnvConfig>>;
+  [environment: string]: any; // QA/UAT/PROD -> EnvConfig, testDir -> string
 };
 
 type ProjectsConfig = {
   projects: Record<string, ProjectConfig>;
 };
 
-function loadProjectsConfig(): ProjectsConfig {
-  const configPath = path.resolve(__dirname, '../cc.config.yaml');
+// Each client keeps its own project config file/folder, so BOB and IDFC URLs
+// can be edited independently without touching a shared yaml. Add a new
+// client by adding its folder here and creating cc.config.<client>.yaml.
+const CLIENT_CONFIG_PATH: Record<string, string> = {
+  BOB: '../config/bob/cc.config.bob.yaml',
+  IDFC: '../config/idfc/cc.config.idfc.yaml',
+};
+
+function loadProjectsConfig(client: string): ProjectsConfig {
+  const relativePath = CLIENT_CONFIG_PATH[client];
+  if (!relativePath) {
+    throw new Error(
+      `Unknown CLIENT "${client}" — add it to CLIENT_CONFIG_PATH in utils/projectsConfig.ts and create its config file.`
+    );
+  }
+  const configPath = path.resolve(__dirname, relativePath);
   return YAML.parse(fs.readFileSync(configPath, 'utf8'));
 }
 
-const PROJECTS_CONFIG = loadProjectsConfig();
-
-export function getProjectConfig(product: string): ProjectConfig {
-  const projectConfig = PROJECTS_CONFIG.projects[product];
+export function getProjectConfig(product: string, client: string): ProjectConfig {
+  const projectsConfig = loadProjectsConfig(client);
+  const projectConfig = projectsConfig.projects[product];
   if (!projectConfig) {
-    throw new Error(`Unknown PRODUCT "${product}" — add it under "projects" in cc.config.yaml.`);
+    throw new Error(
+      `Unknown PRODUCT "${product}" for CLIENT "${client}" — add it under "projects" in ${CLIENT_CONFIG_PATH[client]}.`
+    );
   }
   return projectConfig;
 }
 
 export function getBaseUrl(product: string, client: string, environment: string): string {
-  const projectConfig = getProjectConfig(product);
-  const clientConfig = projectConfig.clients[client];
-  if (!clientConfig) {
-    throw new Error(
-      `Invalid CLIENT "${client}" for product "${product}" — add it under projects.${product}.clients in cc.config.yaml.`
-    );
-  }
-  const envConfig = clientConfig[environment] || clientConfig.QA;
+  const projectConfig = getProjectConfig(product, client);
+  const envConfig: EnvConfig | undefined = projectConfig[environment] || projectConfig.QA;
   if (!envConfig) {
     throw new Error(
-      `No config for environment "${environment}" (or QA fallback) under projects.${product}.clients.${client} in cc.config.yaml.`
+      `No config for environment "${environment}" (or QA fallback) under projects.${product} in ${CLIENT_CONFIG_PATH[client]}.`
     );
   }
   return envConfig.baseUrl;

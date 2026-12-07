@@ -1,0 +1,6 @@
+projects:
+  tripstacc:
+    testDir: TripStacc/tests
+    QA:   { baseUrl: "https://qa-travel-1-6-bobcard.travel-loyalty.com/" }
+    UAT:  { baseUrl: "https://uat-travel-bobcard.travel-loyalty.com/" }
+    PROD: { baseUrl: "" }

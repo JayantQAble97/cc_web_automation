@@ -19,7 +19,10 @@ const CLIENT = process.env.CLIENT?.toUpperCase() || 'BOB';
 
 const parts = projectEnv.split('-');
 
-const product = parts[0]?.toLowerCase();
+// Falls back to the default product (matches utils/dataProvider.ts) so Playwright
+// CLI commands that don't set PROJECT (e.g. `playwright init-agents`) don't crash
+// while still evaluating this config file.
+const product = parts[0]?.toLowerCase() || 'tripstacc';
 const browserEnv = parts[1]?.toLowerCase();
 const environment = parts[2]?.toUpperCase();
 
@@ -73,9 +76,10 @@ const lambdaBrowserName =
     ? 'pw-webkit'
     : 'Chrome';
 
-// ✅ Test directory + base URL — both sourced from cc.config.yaml so new
-// clients/environments/products only require a yaml edit, no code changes.
-const testDir = getProjectConfig(product).testDir;
+// ✅ Test directory + base URL — both sourced from the CLIENT's own config
+// file (config/bob/cc.config.bob.yaml or config/idfc/cc.config.idfc.yaml) so
+// new environments/products only require a yaml edit, no code changes.
+const testDir = getProjectConfig(product, CLIENT).testDir;
 
 const baseURL = getBaseUrl(product, CLIENT, environment);
 

@@ -1,19 +1,8 @@
-projects:
-  tripstacc:
-    testDir: TripStacc/tests
-    clients:
-      BOB:
-        QA:   { baseUrl: "https://qa-travel-1-6-bobcard.travel-loyalty.com/" }
-        UAT:  { baseUrl: "https://uat-travel-bobcard.travel-loyalty.com/" }
-        PROD: { baseUrl: "" }
-      IDFC:
-        QA:   { baseUrl: "https://qa-travel-idfc.travel-loyalty.com/" }
-        UAT:  { baseUrl: "https://uat-travel-idfc.travel-loyalty.com/" }
-        PROD: { baseUrl: "" }
-      SBI:
-        QA:   { baseUrl: "" }   # to be filled in
-        UAT:  { baseUrl: "" }
-        PROD: { baseUrl: "" }
+# Per-client project config (testDir + baseUrl per environment) now lives in
+# its own file/folder instead of here, so BOB and IDFC can be edited
+# independently: config/bob/cc.config.bob.yaml and config/idfc/cc.config.idfc.yaml
+# (loaded by utils/projectsConfig.ts, picked by the CLIENT env var).
+# This file only keeps settings shared across all clients.
 
 defaults:
   browserName: chromium

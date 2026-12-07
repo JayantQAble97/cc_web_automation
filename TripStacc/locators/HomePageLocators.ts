@@ -43,6 +43,7 @@ export const HomePageLocators = {
   bestOfferCard: `//li[contains(@class,"bestValueModalBtn") or contains(@class,"bestValueHotelModalBtn")] >> visible=true >> nth=0`,
   bestOfferCardsAll: `//li[contains(@class,"bestValueModalBtn") or contains(@class,"bestValueHotelModalBtn")] >> visible=true`,
   bankOffersSection: `//section[contains(@class,"bank_offer")]`,
+  bankOffersImages: `//section[contains(@class,"bank_offer")]//img`,
   whyBookSection: `//div[@class="why_loyalty"]`,
   whyBookItems: `//div[@class="why_loyalty"]//h5`,
   faqSection: `//div[@class="api_faq"]`,

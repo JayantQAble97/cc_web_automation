@@ -47,8 +47,12 @@ export const FlightPageLocators = {
   phoneCopyButton: `//div[@class="calldatabox"]//span[@class="phone_copy"]`,
   emailCopyButton: `//div[@class="calldatabox"]//span[@class="email_copy"]`,
   firstFlightCard: `(//div[contains(@class,'flight') and contains(@class,'Card')])[1]`,
-  // One element per flight/fare on the results page, e.g. <div data-key="1143" data-ai_code="IX1347" class="flightInfoCard">
-  flightResultCards: `//div[contains(@class,'flightInfoCard')]`,
+  // One element per flight/fare on the results page.
+  // IDFC: <div data-key="1143" data-ai_code="IX1347" class="flightInfoCard"> (airline, times, price, Book Now)
+  // BOB: <div class="madgrid flCardRedesign"> wrapping <div class="flightCardNew">; the inner flightCardNew
+  // only holds airline/times, while price/fare/"Book Now" live on the outer flCardRedesign, so that's the
+  // one that matches "flightInfoCard" semantically (one full flight/fare card).
+  flightResultCards: `//div[contains(@class,'flightInfoCard')] | //div[contains(@class,'flCardRedesign')]`,
   // IDFC round trip results: onward/return tabs, one result column per leg (1 = onward, 2 = return)
   roundTripTab: (segment: 'onward' | 'return') => `//li[contains(@class,"domestic_round_segment") and @data-segment="${segment}"]`,
   roundTripResultColumn: (leg: number) => `//div[@id="t-w-i-${leg}"]`,
@@ -206,7 +210,9 @@ baggageSelectionOption: "//li[@class='baggage_li'] | //a[@class='btn btn-sm btn-
   weightincreaseplusbuttonmob: `(//span[@class='coplus'])[3]`,
  skipAndPayButton: "//a[@class='skipbtn skipToCheckout'] | //a[@id='check_selected']",
   travellerAndAddoneHeading: `//h4[text()="Travellers & Add-ons"]`,
-  travellersAndAddonsContinueButton: `//button[@class="bookcont continue_redm_button poptimemsg"] | //button[@class="flbookbtn extra_service_cont_btn"]`,
+  // Second alternative: the real button is <button class="flbookbtn" id="extra_service_cont_btn">
+  // (id, not part of the class) — confirmed via DevTools on the Seat/Meal add-ons page
+  travellersAndAddonsContinueButton: `//button[@class="bookcont continue_redm_button poptimemsg"] | //button[@id="extra_service_cont_btn"]`,
   noFlightsText: `//h5[@class="no_flts"]`,
   fromCityMobile: `//input[@id="from" and @placeholder="Select city or airport"]`,
   fromCitySearchMobile: `(//input[@id="from" and @placeholder="Search for city or airport"])[2]`,
@@ -222,7 +228,7 @@ baggageSelectionOption: "//li[@class='baggage_li'] | //a[@class='btn btn-sm btn-
   closeTravellerAndCabinButtonMobile: `(//span[text()="×"]/parent::button)[1]`,
   filterIconMobile: `//a[@class="filterbtn"]`,
   // Same alert element also shows "1 infant per adult allowed", so match the max-passenger text specifically
-  passengerAlert: `//span[@class="alert-content" and contains(normalize-space(),"Max 9 passengers")]`,
+  passengerAlert: `//span[@class="alert-content" and contains(normalize-space(),"Max 9 passengers")] | //span[@class="alert-content" and contains(normalize-space(),"Max 9 Passenger")]`,
   passnagermobile: `//input[@name='passenger_contact']`,
   doneTravellerAndCabinButtonMobile: `//a[@class="done1 comnbtn_room1"]`,
   filterButtonMobileForBOB: `//li[@class="sortli filt_mob filter_tab"]`,
@@ -235,8 +241,16 @@ baggageSelectionOption: "//li[@class='baggage_li'] | //a[@class='btn btn-sm btn-
   passportExpiryDayDropdown: `//div[@class='selectedwrap']//select[@name='passenger_passport_expiry_day[]']`,
   passportExpiryMonthDropdown: `//div[@class='selectedwrap']//select[@name='passenger_passport_expiry_month[]']`,
   passportExpiryYearDropdown: `//div[@class='selectedwrap']//select[@name='passenger_passport_expiry_year[]']`,
-  passportnumbertravellerpage:`//input[@name='passport_number']`,
-passportcountrytravllerpage:`//select[@name='passport_issuing_country']`,
-passportexpirytravellerpage:`//input[@name='passport_expiry_date']`,
-dateofbirthtravellerpage:`//input[@name='date_of_birth']`,
+  passportnumbertravellerpage: `//input[@name='passport_number']`,
+  passportcountrytravllerpage: `//select[@name='passport_issuing_country']`,
+  passportexpirytravellerpage: `//input[@name='passport_expiry_date']`,
+  dateofbirthtravellerpage: `//input[@name='date_of_birth']`,
+  gstValidMessage: `//p[text()="GST number is valid"]`,
+  availableFreeSeat: `(//div[@class="columninnebox freebox"])[1]`,
+  selectedSeatCell: `//div[contains(@class,"columninnebox") and contains(@class,"selected")]`,
+  seatTooltipNumber: `//span[@class="seatnumb"] >> visible=true >> nth=0`,
+  seatTooltipLocation: `//span[@class="seatloca"] >> visible=true >> nth=0`,
+  seatTooltipPrice: `//span[@class="seatextrprice"] >> visible=true >> nth=0`,
+  mealSelectionOption: "//li[@class='meal_li'] | //a[@class='btn btn-sm btn-default meal_tab']",
+  mealOptionCards: `//div[contains(@class,"selemeal_card")]`,
 }

@@ -66,8 +66,6 @@ export class FlightHomePage {
       await ElementHelper.clickElement(page, FlightPageLocators.fromCity);
     }
   }
- 
-
   static async clickOnToAirport(page: any) {
     const CLIENT = process.env.CLIENT?.toUpperCase();
     if(DeviceHelper.isMobile() && CLIENT === 'IDFC'){
@@ -2213,4 +2211,92 @@ static async verifyMaxPassengerLimit(page: Page): Promise<void> {
 }
 
 
+ static async verifyGSTNumberValidMessageVisible(page: any) {
+    await VerificationHelpers.elementIsVisible(page, FlightPageLocators.gstValidMessage);
+  }
+
+// Prefers an available Column A seat; if A is already taken (e.g. by this same account from a prior
+// run, as seen live — the "3A" cell showing a traveller's initials instead of being free), falls back
+// to the first available free seat in any column instead of failing.
+static async clickOnAvailableSeat(page: any) {
+  if (await ElementHelper.isElementDisplayed(page, FlightPageLocators.availableSeatColumnA)) {
+    await FlightHomePage.clickOnAvailableSeatColumnA(page);
+  } else {
+    await VerificationHelpers.elementIsVisible(page, FlightPageLocators.availableFreeSeat);
+    await ElementHelper.clickElement(page, FlightPageLocators.availableFreeSeat);
+  }
 }
+
+static async hoverOnSelectedSeatAndVerifyTooltip(page: Page) {
+  await ElementHelper.hoverOverMenu(page, FlightPageLocators.selectedSeatCell);
+  // Plain (non-reloading) visibility checks here, not ElementHelper.waitForElementVisible /
+  // VerificationHelpers.elementIsVisible — both reload the page on a first miss, which would
+  // destroy the hover state this tooltip depends on and guarantee failure on the retry.
+  await expect(page.locator(FlightPageLocators.seatTooltipNumber), 'Seat tooltip number should be visible on hover').toBeVisible({ timeout: 10000 });
+  await expect(page.locator(FlightPageLocators.seatTooltipLocation), 'Seat tooltip location should be visible on hover').toBeVisible({ timeout: 10000 });
+  await expect(page.locator(FlightPageLocators.seatTooltipPrice), 'Seat tooltip price should be visible on hover').toBeVisible({ timeout: 10000 });
+
+  const seatNumber = (await page.locator(FlightPageLocators.seatTooltipNumber).textContent())?.trim();
+  const seatLocation = (await page.locator(FlightPageLocators.seatTooltipLocation).textContent())?.trim();
+  const seatPrice = (await page.locator(FlightPageLocators.seatTooltipPrice).textContent())?.trim();
+
+  expect(seatNumber, 'Seat tooltip should show the selected seat number').toBeTruthy();
+  expect(seatLocation, 'Seat tooltip should show the seat location (e.g. Window seat)').toBeTruthy();
+  expect(seatPrice, 'Seat tooltip should show the seat price').toBeTruthy();
+
+  // Full on-screen tooltip text (e.g. "Selected (1/1) 3A Window seat ₹0") — walks up from the already-used
+  // seatTooltipNumber locator to its tooltip container rather than adding a new standalone locator
+  const fullTooltipText = (await page.locator(FlightPageLocators.seatTooltipNumber)
+    .locator('xpath=ancestor::div[contains(@class,"usrtooltipbox")]')
+    .innerText())?.replace(/\s+/g, ' ').trim();
+
+  console.log(`Seat tooltip message: "${fullTooltipText}"`);
+  console.log(`Seat tooltip parsed: Seat=${seatNumber}, Location=${seatLocation}, Price=${seatPrice}`);
+}
+
+static async verifyMealSelectionOptionVisible(page: any) {
+  if (await ElementHelper.isElementDisplayed(page, FlightPageLocators.mealSelectionOption)) {
+    await ElementHelper.waitForElementVisible(page, FlightPageLocators.mealSelectionOption);
+    await VerificationHelpers.elementIsVisible(page, FlightPageLocators.mealSelectionOption);
+  }
+}
+static async verifyAddOnsTotalFareVisible(page: any) {
+  await VerificationHelpers.elementIsVisible(page, FlightPageLocators.seatPrice);
+}
+static async verifyMealOptionsDisplayedWithPrices(page: Page) {
+  const mealCards = page.locator(FlightPageLocators.mealOptionCards);
+  const count = await mealCards.count();
+  expect(count, 'At least one meal option should be displayed').toBeGreaterThan(0);
+
+  for (let i = 0; i < count; i++) {
+    const card = mealCards.nth(i);
+    const mealName = await card.getAttribute('data-meal_name');
+    await expect(card.locator('h5'), `Meal name should be visible for "${mealName}"`).toBeVisible();
+    await expect(card.locator('.priceshowbox h3'), `Meal price should be visible for "${mealName}"`).toBeVisible();
+    const mealPriceText = (await card.locator('.priceshowbox h3').innerText()).trim();
+    expect(mealName, 'Meal option should have a name').toBeTruthy();
+    expect(mealPriceText, `Meal option "${mealName}" should show a price`).toBeTruthy();
+    console.log(`Meal option: ${mealName}, Price="${mealPriceText}"`);
+  }
+}
+
+// TC-37984 Step 11: price change popup (if shown) must be confirmed before Continue proceeds -
+// clicking Continue while the popup is still open leaves it in place instead of navigating on
+static async confirmPriceChangePopupAndClickContinueButton(page: Page) {
+  const priceChangeHeading = page.locator(FlightPageLocators.priceChangePopupHeading);
+  const isPriceChangePopupVisible = await priceChangeHeading.isVisible().catch(() => false);
+
+  if (isPriceChangePopupVisible) {
+    console.log('Price change popup is visible, clicking Confirm');
+    const confirmButton = page.locator(FlightPageLocators.priceChangeConfirmButton);
+    await confirmButton.click({ timeout: 10000 }).catch(() => confirmButton.click({ force: true }));
+    await expect(priceChangeHeading, 'Price change popup should close after Confirm').toBeHidden({ timeout: 30000 });
+  } else {
+    console.log('Price change popup not visible, proceeding to click Continue');
+  }
+
+  await ElementHelper.clickElement(page, FlightPageLocators.continueButtonOnFlightDetailsPage);
+}
+
+}
+

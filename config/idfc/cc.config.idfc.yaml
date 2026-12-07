@@ -1,0 +1,6 @@
+projects:
+  tripstacc:
+    testDir: TripStacc/tests
+    QA:   { baseUrl: "https://qa-travel-idfc.travel-loyalty.com/" }
+    UAT:  { baseUrl: "https://uat-travel-idfc.travel-loyalty.com/" }
+    PROD: { baseUrl: "" }
