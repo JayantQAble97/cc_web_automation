@@ -66,6 +66,8 @@ export class FlightHomePage {
       await ElementHelper.clickElement(page, FlightPageLocators.fromCity);
     }
   }
+ 
+
   static async clickOnToAirport(page: any) {
     const CLIENT = process.env.CLIENT?.toUpperCase();
     if(DeviceHelper.isMobile() && CLIENT === 'IDFC'){

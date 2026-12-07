@@ -90,5 +90,6 @@ test.skip(CLIENT === 'IDFC', 'Skipping this test for IDFC');
   await test.step('Step 5: Handle post-login flow (IDFC / BOB)', async () => {
     await page.waitForLoadState('domcontentloaded')
     await HomePage.handlePostLoginFlow(page);
+    await page.waitForTimeout(5000);
   });
 });
