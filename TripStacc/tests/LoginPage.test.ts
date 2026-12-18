@@ -91,5 +91,8 @@ test.skip(CLIENT === 'IDFC', 'Skipping this test for IDFC');
     await page.waitForLoadState('domcontentloaded')
     await HomePage.handlePostLoginFlow(page);
     await page.waitForTimeout(5000);
+    await page.waitForTimeout(5000);
+    await page.waitForTimeout(5000);
+    
   });
 });
