@@ -86,8 +86,6 @@ test('SC:013: Booking Status on My Account Section', { tag: ['@idfc', '@bob', '@
   await test.step('Step 17: Verify Hotel Bookings', async () => {
     await page.waitForTimeout(6000);
     await MyAccountPage.verifyHotelBookings(page);
-    await page.waitForTimeout(6000);
-    await page.waitForTimeout(6000);
   });
 
 });
