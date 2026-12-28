@@ -812,6 +812,8 @@ test('SC_018: Domestic booking without PAN and international booking with PAN', 
     await page.waitForTimeout(3000);
     await HotelBookingPage.verifyPanCardVisibleAndRequired(page);
     await page.waitForTimeout(1000);
+    await page.waitForTimeout(5000);
+    await page.waitForTimeout(5000);
   });
 
 });
