@@ -145,6 +145,7 @@ test('SC_010: Flight - Checkout with and without Promo Codes', { tag: ['@idfc', 
   await test.step("Step 28: verify Error Message Visible", async () => {
     await PaymentPage.verifyErrorMessageVisible(page);
     await page.waitForTimeout(5000);
+    await page.waitForTimeout(5000);
   });
 });
 
