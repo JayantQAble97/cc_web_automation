@@ -26,7 +26,7 @@ const isRealDeviceRun =
 // Only real-device runs use this extended `test` — every other run (local,
 // desktop grid, mobile-emulation grid) imports the untouched Playwright
 // `test`, so their behavior is unaffected.
-export const test = isRealDeviceRun
+export const test: typeof base = isRealDeviceRun
   ? base.extend({
       browser: async ({}, use, testInfo) => {
         const shim = {
