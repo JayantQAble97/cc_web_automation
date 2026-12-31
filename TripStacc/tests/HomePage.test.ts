@@ -60,5 +60,6 @@ test('TS_HP_001: Validate promotional offers / rewards banners are displayed', {
 test('TS_HP_002: Validate FAQ General/Flights/Hotels tabs switch and questions expand/collapse', { tag: ['@idfc', '@bob', '@common', '@homepage', '@smoke', '@sanity'] }, async () => {
   await test.step('Step 1: Verify FAQ section is visible with General, Flights and Hotels tabs', async () => {
     await HomePage.verifyFaqTabsSwitchAndAccordion(page);
+    await page.waitForTimeout(2000);
   });
 });
